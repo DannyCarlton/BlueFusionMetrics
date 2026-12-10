@@ -1,0 +1,105 @@
+{
+  "title": "Using OpenSchoolhouse",
+  "questions": [
+    {
+      "question": "What is a course made of?",
+      "options": [
+        "Units, each holding lessons",
+        "Folders, each holding files",
+        "Days, each holding hours",
+        "Grades, each holding marks"
+      ],
+      "correct": 0
+    },
+    {
+      "question": "How does a pupil finish a lesson that has a quiz?",
+      "options": [
+        "By pressing \"I've finished this lesson\"",
+        "By passing its quiz",
+        "By opening the next lesson",
+        "By asking the teacher"
+      ],
+      "correct": 1
+    },
+    {
+      "question": "How many quizzes can one lesson have?",
+      "options": [
+        "None",
+        "At most one",
+        "Up to four",
+        "As many as you like"
+      ],
+      "correct": 1
+    },
+    {
+      "question": "A lesson set to open after another one is...",
+      "options": [
+        "hidden from teachers",
+        "locked for a pupil until they finish the lesson it waits for",
+        "deleted after a week",
+        "open to everyone at once"
+      ],
+      "correct": 1
+    },
+    {
+      "question": "How many choices does each quiz question have?",
+      "options": [
+        "Two",
+        "Three",
+        "Four, exactly one of them right",
+        "Any number"
+      ],
+      "correct": 2
+    },
+    {
+      "question": "When does Finish work on a checked quiz?",
+      "options": [
+        "At any time",
+        "Once every answer is right and enough time has passed",
+        "Only on the teacher's page",
+        "After a practice is finished"
+      ],
+      "correct": 1
+    },
+    {
+      "question": "What does a finished practice do to its lesson?",
+      "options": [
+        "Finishes it",
+        "Locks it",
+        "Nothing: a practice is self-reported and never finishes the lesson",
+        "Gives it a final grade"
+      ],
+      "correct": 2
+    },
+    {
+      "question": "Which of these can Import questions read?",
+      "options": [
+        "Moodle GIFT",
+        "A photo of a page",
+        "A spoken recording",
+        "A spreadsheet's charts"
+      ],
+      "correct": 0
+    },
+    {
+      "question": "Who sees a pupil's row of the gradebook?",
+      "options": [
+        "Every pupil on the course",
+        "The pupil, the course's teachers, and a parent acting for them",
+        "Anyone on the site",
+        "Nobody"
+      ],
+      "correct": 1
+    },
+    {
+      "question": "Where does a course's final grade show with Homeschool Records?",
+      "options": [
+        "On the home page only",
+        "On the child's year summary and transcript, when the course is inside a School year",
+        "In the Site log",
+        "Nowhere"
+      ],
+      "correct": 1
+    }
+  ]
+}

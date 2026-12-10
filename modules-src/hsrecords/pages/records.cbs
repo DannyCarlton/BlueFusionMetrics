@@ -1,0 +1,71 @@
+{data years
+    from   year
+    where  school_year = $project.id
+}
+
+{data lines
+    from   student
+    where  school_year = $project.id
+    order  id
+}
+
+{data done_today
+    from   day
+    where  school_year = $project.id and on = $today.day
+    order  id
+    index  student
+}
+
+{data totals
+    from   day
+    where  school_year = $project.id
+    count  rows
+    sum    hours
+    group  student
+    index  student
+}
+
+{data course_lines
+    from   course_line
+    order  id
+}
+
+{data course_total
+    from   course_hours
+    sum    hours
+    group  course_line
+    index  course_line
+}
+
+{page project}
+<h2>Records</h2>
+{if years}
+{each y in years}<p class="year-dates">This school year runs from {y.first_day|date format long} to {y.last_day|date format long}. <a href="./records/year/{y.id}">The year's dates</a></p>
+{/each}
+{else}
+<p class="year-dates">This school year has no first and last day yet.</p>
+{part form set_year}
+{/if}
+<h3>Today ({$today.day})</h3>
+{if lines}
+<ol class="records-lines">
+{each s in lines}<li class="records-line"><span class="records-child">{s.pupil|person}</span>{if done_today[s.id]} <span class="records-today">today: {done_today[s.id].hours|rounded 2} hours. <a href="./records/day/{done_today[s.id].id}">That day</a></span>{else} <span class="records-today">today: nothing yet.</span>{/if}{part form add_day}{part form my_day}</li>
+{/each}
+</ol>
+<p class="records-note">One line a child a day: a day already recorded is changed on its own page (This week, or Days).</p>
+<h3>This school year so far</h3>
+<div class="table-responsive">
+<table class="table records-totals">
+<thead><tr><th>Child</th><th>Days</th><th>Hours</th><th>Hours by course</th></tr></thead>
+<tbody>
+{each s in lines}<tr><th>{s.pupil|person}</th><td class="records-days-total">{if totals[s.id]}{totals[s.id].count}{else}0{/if}</td><td class="records-hours-total">{if totals[s.id]}{totals[s.id].sum|rounded 2}{else}0{/if}</td><td class="records-by-course"><ul class="records-courses">{each c in projects}{if c.parent = $project.id}{each l in course_lines}{if l.course = c.id and l.pupil = s.pupil}<li>{c.name}: {if course_total[l.id]}{course_total[l.id].sum|rounded 2}{else}0{/if} hours</li>{/if}{/each}{/if}{/each}</ul></td></tr>
+{/each}
+</tbody>
+</table>
+</div>
+<p class="records-note">Days are the days recorded here, one a child a day; hours are their total. Every day recorded in this school year counts, a day outside its first and last day too (the Days tab lists those apart). Hours by course are those written on each Course's Hours tab, for the Courses inside this school year.</p>
+{else}
+<p class="records-note">No child keeps records here yet.</p>
+{/if}
+{part add_members}
+{/page}

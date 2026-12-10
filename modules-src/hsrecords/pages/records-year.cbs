@@ -1,0 +1,12 @@
+{data this
+    from   year
+    where  id = $at.id
+}
+
+{page project}
+<h2>The year's dates</h2>
+{each y in this}<p class="year-dates">From {y.first_day|date format long} to {y.last_day|date format long}.</p>
+{/each}
+{part form change_year}
+<p><a href="../../records">Records</a></p>
+{/page}

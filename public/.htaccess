@@ -1,0 +1,37 @@
+# Front controller: any request that is not a real file or directory goes to
+# index.php. install.php and theme assets are real files and are served as-is.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Where this folder sits in the URL, worked out per request, so the site
+    # works at a host's root and in a subfolder (an Alias such as
+    # /installtest, or a shared host's /pm/) with no RewriteBase to edit.
+    # It compares the full URL path with the part inside this folder; what is
+    # left in front is the folder's URL. At the root nothing is left, BASE
+    # stays unset, and the rule below becomes "/index.php".
+    RewriteCond %{REQUEST_URI}::$0 ^(/.+)/(.*)::\2$
+    RewriteRule .* - [E=BFM_BASE:%1]
+
+    # Leave real files and directories alone (install.php, assets).
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^ %{ENV:BFM_BASE}/index.php [QSA,L]
+</IfModule>
+
+# -Indexes: no directory listings.
+# -MultiViews: without this, Apache can match /install to install.php (or
+# /index to index.php) on its own, before the rewrite rules above see the
+# request. Set here, not only in the vhost, so it holds on servers we do not
+# control.
+Options -Indexes -MultiViews
+
+# Security headers for everything Apache serves directly (CSS, JS, images).
+# PHP sets the same headers on generated pages (A1 Q8), because some hosts do
+# not load mod_headers and these lines then do nothing.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

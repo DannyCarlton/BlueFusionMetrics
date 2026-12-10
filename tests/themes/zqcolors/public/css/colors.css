@@ -1,0 +1,31 @@
+/*
+ * The zqcolors test theme (M3 Parts 1 and 3): colors only, loaded after the
+ * default theme's stylesheets, so these settings win. A warm page and a
+ * green accent, far enough from the default's that a check can tell them
+ * apart. Written in tokens.css's three blocks, the two dark ones the same.
+ * tests/themes/zqcolors/ holds it; public/ here is what goes to
+ * public/themes/zqcolors/ when the theme is installed.
+ */
+
+:root {
+  --bfm-bg: #fff4d6;
+  --bfm-accent: #1d6b3a;
+  --bfm-link: #1d6b3a;
+  --bfm-focus: #1d6b3a;
+}
+
+:root[data-bs-theme="dark"] {
+  --bfm-bg: #2a2310;
+  --bfm-accent: #6fcf97;
+  --bfm-link: #6fcf97;
+  --bfm-focus: #6fcf97;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) {
+    --bfm-bg: #2a2310;
+    --bfm-accent: #6fcf97;
+    --bfm-link: #6fcf97;
+    --bfm-focus: #6fcf97;
+  }
+}

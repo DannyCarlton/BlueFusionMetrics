@@ -1,0 +1,11 @@
+{data notes
+    from   note
+    where  course = $project.id
+    order  title
+}
+
+{page project}
+<h2>Test notes</h2>
+<ul class="bfmtesta-notes">{each n in notes}<li><a href="./note/{n.id}">{n.title}</a>{if n.done} (done){/if}</li>{/each}</ul>
+{part form add_note}
+{/page}

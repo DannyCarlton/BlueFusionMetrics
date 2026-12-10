@@ -1,0 +1,26 @@
+{data this
+    from   unit
+    where  id = $at.id
+}
+
+{data lessons
+    from   lesson
+    where  unit = $at.id
+    order  position
+}
+
+{page project}
+{each u in this}<h2>Unit: {u.title}</h2>{/each}
+<p><a href="../../teach">All units and lessons</a></p>
+<h3>Its lessons</h3>
+<ol class="lessons">{each l in lessons}<li class="lesson"><a href="../lesson/{l.id}">{l.title}</a></li>{/each}</ol>
+<h3>Change this unit</h3>
+{part form change_unit}
+<h3>Put this unit in the bin</h3>
+{if lessons}
+<p class="bin-note">This unit still holds these lessons. Move each to another unit, or put it in the bin, before this unit can go:</p>
+<ul class="bin-holds">{each l in lessons}<li><a href="../lesson/{l.id}">{l.title}</a></li>{/each}</ul>
+{else}
+{part form remove_unit}
+{/if}
+{/page}

@@ -1,0 +1,81 @@
+{data this
+    from   drill
+    where  id = $at.id
+}
+
+{data own
+    from   drill
+    where  id = $at.id and pupil = $reader.id and finished = 0
+}
+
+{data quizzes
+    from   quiz
+    where  course = $project.id
+    index  id
+}
+
+{data lessons
+    from   lesson
+    where  course = $project.id
+    index  id
+}
+
+{data questions
+    from   question
+    where  course = $project.id
+    order  position
+}
+
+{data rights
+    from   choice
+    where  course = $project.id and correct = 1
+    index  question
+}
+
+{data counts
+    from   question
+    where  course = $project.id
+    group  quiz
+    count  rows
+    index  quiz
+}
+
+{behavior reveal  content "answer" control "show-answer" within "card"}
+{behavior step    items "card" progress "count" done "finish"}
+{behavior requeue items "card" action answer_drill field knew values "no"}
+{behavior post    action answer_drill}
+
+{page project}
+{each d in this}
+<h2>Practice: {quizzes[d.quiz].title}</h2>
+<p class="lesson">Lesson: <a href="../lesson/{d.lesson}">{lessons[d.lesson].title}</a></p>
+{if d.finished}
+<p class="finished">You have finished this practice. It is self-reported, so it never finishes the lesson.</p>
+{else}
+{if own}
+{if not counts[d.quiz]}
+<p class="empty">This quiz has no questions yet.</p>
+{else}
+<p class="how">The answers are hidden: think of yours, show the answer, and say whether you knew it. A question you did not know comes back later. Practice never finishes the lesson.</p>
+<p class="count"></p>
+<ol class="list-unstyled questions">
+{each q in questions}{if q.quiz = d.quiz}
+<li class="card"><div class="card-body">
+<p class="question">{q.title}</p>
+<p class="answer">{rights[q.id].text}</p>
+<p><span class="show-answer">Show the answer</span></p>
+{part form answer_drill}
+</div></li>
+{/if}{/each}
+</ol>
+<div class="finish">
+<p>That was the last question.</p>
+{part form finish_drill}
+</div>
+{/if}
+{else}
+<p class="started">Started, not finished yet.</p>
+{/if}
+{/if}
+{/each}
+{/page}

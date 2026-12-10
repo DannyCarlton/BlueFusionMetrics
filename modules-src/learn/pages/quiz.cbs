@@ -1,0 +1,82 @@
+{data this
+    from   sitting
+    where  id = $at.id
+}
+
+{data own
+    from   sitting
+    where  id = $at.id and pupil = $reader.id and finished = 0
+}
+
+{data quizzes
+    from   quiz
+    where  course = $project.id
+    index  id
+}
+
+{data lessons
+    from   lesson
+    where  course = $project.id
+    index  id
+}
+
+{data mine
+    from   done
+    where  pupil = $reader.id and course = $project.id
+    index  lesson
+}
+
+{data questions
+    from   question
+    where  course = $project.id
+    order  position
+}
+
+{data counts
+    from   question
+    where  course = $project.id
+    group  quiz
+    count  rows
+    index  quiz
+}
+
+{behavior step  items "card" progress "count" done "finish"}
+{behavior post  action answer_quiz}
+{behavior check items "card" action answer_quiz right choice.correct}
+
+{page project}
+{each s in this}
+<h2>Quiz: {quizzes[s.quiz].title}</h2>
+<p class="lesson">Lesson: <a href="../lesson/{s.lesson}">{lessons[s.lesson].title}</a></p>
+{if s.finished}
+<p class="finished">This quiz is finished.</p>
+{else}
+{if own}
+{if mine[s.lesson]}
+<p class="finished">You have finished this lesson, so this quiz is closed. Practice with the answers hidden stays open on <a href="../lesson/{s.lesson}">the lesson's page</a>.</p>
+{else}
+{if not counts[s.quiz]}
+<p class="empty">This quiz has no questions yet.</p>
+{else}
+<p class="how">One question at a time. A wrong answer comes back later; finish once every question has a right answer.</p>
+<p class="count"></p>
+<ol class="list-unstyled questions">
+{each q in questions}{if q.quiz = s.quiz}
+<li class="card"><div class="card-body">
+<p class="question">{q.title}</p>
+{part form answer_quiz}
+</div></li>
+{/if}{/each}
+</ol>
+<div class="finish">
+<p>That was the last question.</p>
+{part form finish_quiz}
+</div>
+{/if}
+{/if}
+{else}
+<p class="started">Started, not finished yet.</p>
+{/if}
+{/if}
+{/each}
+{/page}

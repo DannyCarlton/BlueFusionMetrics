@@ -1,0 +1,34 @@
+{data this
+    from   work
+    where  id = $at.id
+}
+
+{data lines
+    from   enrollment
+    where  course = $project.id
+    order  id
+}
+
+{data marks
+    from   mark
+    where  work = $at.id
+    index  enrollment
+}
+
+{page project}
+{each w in this}<h2>Graded work: {w.title}</h2>
+<p class="work-out-of">Out of {w.out_of|rounded 4}.{if w.item} <a href="../../../items/{w.item}">The Assignment</a>{/if}</p>{/each}
+<p><a href="../../gradebook">The whole gradebook</a></p>
+{if lines}
+<ol class="marking">
+{each g in lines}<li class="marking-line"><span class="pupil">{g.pupil|person}</span>{if marks[g.id]} <span class="mark">{marks[g.id].points|rounded 4}</span>{if marks[g.id].comment} <span class="comment">{marks[g.id].comment}</span>{/if} <a class="change" href="../mark/{marks[g.id].id}">Change</a>{else}{part form add_mark}{/if}</li>
+{/each}
+</ol>
+{else}
+<p class="gradebook-note">Nobody is on this gradebook yet.</p>
+{/if}
+<h3>Change this graded work</h3>
+{part form change_work}
+<h3>Put it in the bin</h3>
+{part form remove_work}
+{/page}

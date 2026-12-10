@@ -1,0 +1,11 @@
+{
+	"name": "openschoolhouse",
+	"title": "OpenSchoolhouse",
+	"version": "1.0.0",
+	"description": "A schoolhouse-red top bar on a warm paper page, with a slate-blue accent: the look the OpenSchoolhouse bundle offers. Colors only; every page is the standard one.",
+	"author": "Carlton Web Development",
+	"licence": "Apache-2.0",
+	"needs": "0.14.0",
+	"styles": ["css/openschoolhouse.css"],
+	"dark": true
+}

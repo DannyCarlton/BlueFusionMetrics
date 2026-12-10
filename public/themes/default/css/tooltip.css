@@ -1,0 +1,140 @@
+/*
+ * Tooltip.
+ *
+ * Why this does not look like a Bootstrap tooltip:
+ *
+ *   - The arrow is narrow and deliberately skewed. Its base sits slightly off
+ *     the tooltip's center while its tip aims at the center of the trigger, so
+ *     it leans rather than standing symmetrically. That also makes it honest:
+ *     when the box shifts sideways to stay on screen, the arrow keeps pointing
+ *     at what it describes instead of at empty space.
+ *   - Not pure black. #000 at 0.9 opacity is harsh against a light page; a dark
+ *     slate with a hairline border reads as a surface rather than a blob.
+ *   - Real padding and a readable line height, so multi-word content does not
+ *     look cramped.
+ *   - Two-layer shadow (see tokens.css) rather than one soft blur.
+ *   - Appears with a short fade plus 2px of travel. No scale, no bounce.
+ *
+ * Geometry lives in JS because the skew depends on where the trigger is.
+ * Color lives here, so a theme controls it.
+ *
+ * Positioning is done in JS. CSS anchor positioning would be the right tool but
+ * is not yet available across Firefox and Safari.
+ */
+
+.bfm-tooltip {
+  /* Positioned by script; these are the resting styles. */
+  position: fixed;
+  z-index: 9999;
+  top: 0;
+  left: 0;
+
+  max-width: 20rem;
+  padding: var(--bfm-space-2) var(--bfm-space-3);
+
+  font-family: var(--bfm-font);
+  font-size: var(--bfm-text-sm);
+  line-height: 1.45;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  overflow: visible;        /* the arrow hangs outside the box */
+
+  color: var(--bfm-ink-inverse);
+  background: var(--bfm-inverse);
+  border: 1px solid var(--bfm-line-inverse);
+  border-radius: var(--bfm-radius);
+  box-shadow: var(--bfm-shadow-2);
+
+  pointer-events: none;   /* never eat a click meant for the page */
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity   var(--bfm-duration-fast) var(--bfm-ease),
+    transform var(--bfm-duration-fast) var(--bfm-ease);
+}
+
+/* Flipped above the trigger: travel comes from the other direction. */
+.bfm-tooltip[data-placement="top"] {
+  transform: translateY(-2px);
+}
+
+.bfm-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* --- arrow ---------------------------------------------------------------
+ *
+ * An SVG rather than the traditional border-triangle hack. A skewed triangle
+ * is not expressible with border widths, and the SVG stays crisp at any angle
+ * and lets the two slanted edges carry the border while the base does not.
+ */
+
+.bfm-tooltip__arrow {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* Fill matches the box; the hairline matches the box border. The base edge is
+   left unstroked because it sits against the box, not against the page. */
+.bfm-tooltip__arrow .bfm-tooltip__arrow-fill {
+  fill: var(--bfm-inverse);
+}
+
+.bfm-tooltip__arrow .bfm-tooltip__arrow-edge {
+  fill: none;
+  stroke: var(--bfm-line-inverse);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+/* When the element is in the top layer (native popover), the UA gives it a
+   default border and padding that must be cleared. */
+.bfm-tooltip:popover-open {
+  margin: 0;
+  border: 1px solid var(--bfm-line-inverse);
+  padding: var(--bfm-space-2) var(--bfm-space-3);
+  overflow: visible;
+}
+
+/* A tooltip trigger should look interrogable without shouting. */
+[data-tooltip] {
+  cursor: help;
+}
+
+/* Triggers that are already interactive keep their own cursor. */
+a[data-tooltip],
+button[data-tooltip],
+[role="button"][data-tooltip] {
+  cursor: pointer;
+}
+
+/* Motion is decoration here; the information is the point. */
+@media (prefers-reduced-motion: reduce) {
+  .bfm-tooltip {
+    transition: none;
+    transform: none;
+  }
+  .bfm-tooltip[data-placement="top"] {
+    transform: none;
+  }
+}
+
+/* Forced-colors mode strips backgrounds; restore a visible boundary. */
+@media (forced-colors: active) {
+  .bfm-tooltip {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .bfm-tooltip__arrow .bfm-tooltip__arrow-fill {
+    fill: Canvas;
+  }
+  .bfm-tooltip__arrow .bfm-tooltip__arrow-edge {
+    stroke: CanvasText;
+  }
+}

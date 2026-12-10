@@ -1,0 +1,20 @@
+{data questions
+    from   question
+    where  course = $project.id
+    order  position
+}
+{behavior step  items "qcard"}
+{behavior post  action pick}
+{behavior check items "qcard" action pick right choice.correct}
+
+{page project}
+<h2>Test quiz {$at.id}</h2>
+<ol>
+{each q in questions}
+<li class="qcard">
+<p>{q.title}</p>
+{part form pick}
+</li>
+{/each}
+</ol>
+{/page}

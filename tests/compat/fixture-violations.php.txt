@@ -1,0 +1,186 @@
+<?php
+// FIXTURE -- NOT EXECUTABLE CODE. NOT LOADED BY THE APPLICATION.
+//
+// Deliberately broken input for bin/compat-selftest.php. Every rule in
+// bin/compat-check.php has at least one positive case here, and the patterns
+// most likely to produce false positives have negative cases.
+//
+// Saved as .php.txt so the normal compat-check scan (which matches *.php)
+// never sees it. Do not rename it.
+//
+// The trailing comment on each line names the rule that must fire. Lines
+// marked OK must produce no finding at all.
+
+declare(strict_types=1);
+
+// ---------------------------------------------------------------- positives
+
+$a = (integer) '5';                      // non-canonical-cast
+$b = (boolean) 1;                        // non-canonical-cast
+$c = (double) '1.5';                     // non-canonical-cast
+$d = (binary) 'x';                       // non-canonical-cast
+
+$listing = `dir`;                        // backtick-operator
+
+$name = 'world';
+$greet = "hello ${name}";                // dollar-curly
+
+$legacy = utf8_encode('cafe');           // deprecated-function
+
+error_reporting(E_ALL & ~E_STRICT);      // deprecated-constant
+$f = filter_var($a, FILTER_DEFAULT);     // deprecated-constant
+$g = filter_var($a);                     // filter-default
+
+$cb = 'self::handle';                    // partial-callable
+$cb2 = 'parent::handle';                 // partial-callable
+
+switch ($a) {
+    case 1;                              // case-semicolon
+        break;
+    default;                             // case-semicolon
+        break;
+}
+
+$inc = str_increment('a');               // unshimmed-function (8.3)
+$pow = fpow(2, 8);                       // unshimmed-function (8.4)
+
+class FixtureBase
+{
+    protected string $inherited = '';
+}
+
+class FixtureTarget
+{
+    private string $declared = '';
+    private int $count = 0;
+
+    public function __construct(private readonly string $promoted = '')
+    {
+    }
+
+    public function implicitNullable(FixtureBase $base = null): void   // implicit-nullable
+    {
+        $this->undeclaredHere = $base;                                 // dynamic-property
+    }
+
+    public function unionImplicitNullable(FixtureBase|FixtureTarget $x = null): void  // implicit-nullable
+    {
+    }
+
+    public function __sleep(): array                                   // legacy-serialization
+    {
+        return ['declared'];
+    }
+}
+
+// ---------------------------------------------------------------- negatives
+//
+// Nothing below may produce a finding. Each is a pattern that a naive
+// implementation of the corresponding rule would flag.
+
+$ok1 = (bool) 1;                         // OK canonical cast
+$ok2 = (int) '5';                        // OK
+$ok3 = (float) '1.5';                    // OK
+$ok4 = (string) 1;                       // OK
+
+$ok5 = "hello {$name}";                  // OK correct interpolation
+
+$ok6 = 'self::';                         // OK bare prefix, not a callable
+$ok7 = 'static::';                       // OK -- this exact case was a real false positive
+
+$ok8 = filter_var($a, FILTER_VALIDATE_INT);   // OK filter named
+
+$ok9 = array_find([1, 2, 3], static fn ($v) => $v > 1);   // OK shimmed in core/polyfill.php
+$ok10 = json_validate('{}');                              // OK shimmed
+$ok11 = array_first([1, 2]);                              // OK shimmed
+$ok12 = mb_trim('  x  ');                                 // OK shimmed
+
+class FixtureClean
+{
+    private string $declared = '';
+
+    public function __construct(private readonly int $promoted = 0)
+    {
+    }
+
+    public function explicitNullable(?FixtureBase $base = null): void  // OK explicit ?
+    {
+        $this->declared = 'x';                                         // OK declared
+        $this->promoted = 1;                                           // OK promoted ctor property
+    }
+
+    public function mixedDefault(mixed $x = null): void                // OK mixed includes null
+    {
+    }
+
+    public function noType($x = null): void                            // OK untyped
+    {
+    }
+
+    public function compare(): bool
+    {
+        return $this->declared == 'x';                                 // OK == is not assignment
+    }
+}
+
+class FixtureMagic
+{
+    public function __set(string $k, mixed $v): void { }
+
+    public function write(): void
+    {
+        $this->anything = 1;                                           // OK __set present
+    }
+}
+
+#[\AllowDynamicProperties]
+class FixtureAllowed
+{
+    public function write(): void
+    {
+        $this->anything = 1;                                           // OK attribute present
+    }
+}
+
+enum FixtureEnum: string
+{
+    case First = 'first';                                              // OK enum case, not switch
+    case Second = 'second';                                            // OK
+}
+
+// ---------------------------------------------------- positives next to OKs
+//
+// Added 2026-09-22 with the enum-case and attribute fixes. Each rule-marked
+// line below must fire on exactly that line; OK lines must stay silent.
+
+enum FixturePure
+{
+    case Alpha;                                                        // OK pure enum case
+    case Beta;                                                         // OK
+
+    public function label(int $n): string
+    {
+        switch ($n) {
+            case 1;                                                    // case-semicolon (switch inside an enum method)
+                return 'one';
+        }
+        return 'other';
+    }
+}
+
+#[AllowDynamicProperties]
+final class FixtureAllowedShort
+{
+    public function write(): void
+    {
+        $this->anything = 1;                                           // OK attribute, unqualified, before final
+    }
+}
+
+class FixtureAfterAllowed
+{
+    public function write(): void
+    {
+        $this->leaked = 1;                                             // dynamic-property (attribute above must not leak)
+    }
+}

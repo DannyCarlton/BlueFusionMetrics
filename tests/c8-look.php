@@ -1,0 +1,376 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * C8 self-test, M3 Part 6d: two accounts choosing their looks differently
+ * (M3-BUILDPLAN.md Part 6d, Q7 A, Q8 A). In two throwaway accounts removed
+ * at the end, each with its own Owner. Included by bin/c8-selftest.php,
+ * which supplies $check(name, ok, detail), $throws(fn, class) and
+ * $basePath.
+ *
+ * The Look tab's own checks are elsewhere: template-selftest (ThemeCheck,
+ * the logo's setting, the accent color's refusals) and, through Apache on
+ * installtest, devstatus/scripts/m3p6a-look.php, m3p6b-logo.php (the
+ * logo's file checks) and m3p6c-accent.php. This one asks only what a
+ * single-account install cannot: that one account's choice never reaches
+ * another's pages.
+ *
+ * One throwaway theme, a copy of tests/themes/zqcolors named zq6d<hex>, is
+ * put in themes/ and public/themes/ for the run and removed in finally
+ * (with any zq6d theme a stopped run left behind).
+ *
+ *   LA  account A: its Owner chooses zq6d, an accent color and a logo;
+ *       account B: an accent color and a logo of its own, the theme left
+ *       as config.php's; each account's settings, stored files and Site
+ *       log lines are its own; each Owner's Look tab and every page's
+ *       stylesheets and top bar show only its own account's look; one
+ *       account's logo and stylesheet addresses are 404 for the other
+ *   LB  they swap: B chooses zq6d, A goes back to the default theme; each
+ *       change reaches only its own account; the logos removed, their
+ *       pictures gone from storage; AC every action written is declared
+ */
+
+use Bfm\Core\Auth\AuthConfig;
+use Bfm\Core\Auth\PasswordHasher;
+use Bfm\Core\Auth\SessionContext;
+use Bfm\Core\Auth\SessionStore;
+use Bfm\Core\Container;
+use Bfm\Core\Db\TenantContext;
+use Bfm\Core\Deps;
+use Bfm\Core\Files\UploadSource;
+use Bfm\Core\Http\Request;
+use Bfm\Core\Settings\LookService;
+use Bfm\Core\Settings\SiteAccent;
+use Bfm\Core\Settings\SiteLogo;
+use Bfm\Core\Settings\ThemeChoice;
+
+require_once dirname(__DIR__) . '/tests/throwaway-accounts.php';
+require_once $basePath . '/core/pages/settings-look.php';
+
+(static function () use ($check, $basePath): void
+	{
+	$cfg  = bfm_config();
+	$boot = new Container();
+	((require $basePath . '/core/services.php')($cfg))($boot);
+	$pdo    = $boot->get(\PDO::class);
+	$appUrl = (string) ($cfg['app']['url'] ?? '');
+
+	$q = static function (string $sql, array $p = []) use ($pdo): \PDOStatement
+		{
+		$s = $pdo->prepare($sql);
+		$s->execute($p);
+		return $s;
+		};
+
+	$sep   = DIRECTORY_SEPARATOR;
+	$theme = 'zq6d' . bin2hex(random_bytes(3));
+	$dirs  = static fn (string $name): array => [
+		$basePath . $sep . 'themes' . $sep . $name,
+		$basePath . $sep . 'public' . $sep . 'themes' . $sep . $name,
+		];
+	$rmTree = static function (string $dir) use (&$rmTree): void
+		{
+		if (!is_dir($dir))
+			{
+			return;
+			}
+
+		foreach (scandir($dir) ?: [] as $f)
+			{
+			if ($f === '.' || $f === '..')
+				{
+				continue;
+				}
+
+			$p = $dir . DIRECTORY_SEPARATOR . $f;
+			is_dir($p) ? $rmTree($p) : @unlink($p);
+			}
+
+		@rmdir($dir);
+		};
+	$dropLeftThemes = static function () use ($basePath, $sep, $dirs, $rmTree): void
+		{
+		foreach (glob($basePath . $sep . 'themes' . $sep . 'zq6d*', GLOB_ONLYDIR) ?: [] as $d)
+			{
+			foreach ($dirs(basename($d)) as $x)
+				{
+				$rmTree($x);
+				}
+			}
+
+		foreach (glob($basePath . $sep . 'public' . $sep . 'themes' . $sep . 'zq6d*', GLOB_ONLYDIR) ?: [] as $d)
+			{
+			$rmTree($d);
+			}
+		};
+
+	$accountA = null;
+	$accountB = null;
+	$pngs     = [];
+
+	try
+		{
+		$dropLeftThemes();
+
+		// The throwaway theme: zqcolors under another name.
+		$json          = json_decode((string) file_get_contents($basePath . '/tests/themes/zqcolors/theme.json'), true);
+		$json['name']  = $theme;
+		$json['title'] = 'Two accounts check ' . $theme;
+		[$tDir, $pDir] = $dirs($theme);
+		@mkdir($tDir, 0775, true);
+		@mkdir($pDir . $sep . 'css', 0775, true);
+		file_put_contents($tDir . $sep . 'theme.json', json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+		copy($basePath . '/tests/themes/zqcolors/public/css/colors.css', $pDir . $sep . 'css' . $sep . 'colors.css');
+
+		$mkAccount = static function (string $name) use ($pdo): int
+			{
+			$pdo->prepare('INSERT INTO accounts (name, slug, timezone, created_at) VALUES (:n, :s, :z, NOW())')
+				->execute(['n' => $name, 's' => 'selftest-' . bin2hex(random_bytes(4)), 'z' => 'America/Chicago']);
+			return (int) $pdo->lastInsertId();
+			};
+		$accountA = $mkAccount('The Look School A');
+		$accountB = $mkAccount('The Look School B');
+		$keysA    = bfm_selftest_seed($pdo, $accountA);
+		$keysB    = bfm_selftest_seed($pdo, $accountB);
+
+		$mkOwner = static function (int $account, array $keys, string $login, string $name) use ($pdo): int
+			{
+			$pdo->prepare(
+				'INSERT INTO users (account_id, login_name, display_name, password_hash, limit_id, is_owner, is_active, created_at)'
+				. ' VALUES (:a, :l, :d, :h, :lim, 1, 1, NOW())'
+			)->execute(['a' => $account, 'l' => $login, 'd' => $name, 'h' => PasswordHasher::hash('Owner-pass-look-77'), 'lim' => $keys['full']]);
+			return (int) $pdo->lastInsertId();
+			};
+		$ownerA = $mkOwner($accountA, $keysA, 'owner@look-a.local', 'Ada Owner');
+		$ownerB = $mkOwner($accountB, $keysB, 'owner@look-b.local', 'Ben Owner');
+
+		// A container a request, logged in as $uid in $account: shared
+		// services (ThemeChoice, ThemeAssets, SiteAccent, SiteLogo) are read
+		// once a request, so each look is asked in a fresh one.
+		$as = static function (int $account, int $uid) use ($basePath, $cfg, $pdo): Container
+			{
+			$c = new Container();
+			((require $basePath . '/core/services.php')($cfg))($c);
+			$c->get(TenantContext::class)->bind($account);
+			$t = new TenantContext();
+			$t->bind($account);
+			$sessions = new SessionStore($pdo, $t, AuthConfig::fromConfig([]));
+			$new = $sessions->create($uid, 'browser', 'password', '192.0.2.9', 'c8-selftest');
+			[$rec, $user] = $sessions->find($new->token);
+			$c->get(SessionContext::class)->bind($rec, $user);
+
+			return $c;
+			};
+		$req = static function (string $method, string $path) use ($appUrl): Request
+			{
+			return new Request($method, $path, [], [], ['REQUEST_METHOD' => $method, 'REMOTE_ADDR' => '192.0.2.10', 'HTTP_USER_AGENT' => 'c8-selftest'], [], $appUrl);
+			};
+
+		// What a page of $account loads and shows: its stylesheets (in order)
+		// and its top bar's logo, from the Look tab drawn for its Owner.
+		$page = static function (int $account, int $uid) use ($as, $req): array
+			{
+			$c = $as($account, $uid);
+			$r = settings_look($req('GET', '/admin/settings/look'), $c->get(Deps::class));
+			preg_match_all('~<link rel="stylesheet" href="([^"]+)">~', $r->body(), $m);
+			preg_match('~<img class="site-logo" src="([^"]+)"~', $r->body(), $lm);
+
+			return ['status' => $r->status, 'styles' => $m[1], 'logo' => $lm[1] ?? null, 'body' => $r->body()];
+			};
+		$fresh = static function (int $account, int $uid) use ($as): array
+			{
+			$c = $as($account, $uid);
+
+			return [
+				'theme'  => $c->get(ThemeChoice::class)->active(),
+				'stored' => $c->get(ThemeChoice::class)->stored(),
+				'accent' => $c->get(SiteAccent::class)->current(),
+				'aurl'   => $c->get(SiteAccent::class)->forPage(),
+				'logo'   => $c->get(SiteLogo::class)->forPage(),
+				];
+			};
+		$settings = static function (int $account) use ($q): array
+			{
+			$rows = $q("SELECT setting_key, setting_value FROM settings WHERE account_id = :a AND setting_key LIKE 'look.%' ORDER BY setting_key", ['a' => $account])
+				->fetchAll(\PDO::FETCH_KEY_PAIR);
+
+			return array_map('strval', $rows);
+			};
+		$lookLog = static function (int $account) use ($q): array
+			{
+			$out = [];
+
+			foreach ($q("SELECT details FROM activity_log WHERE account_id = :a AND action = 'setting.changed' ORDER BY id", ['a' => $account])->fetchAll(\PDO::FETCH_COLUMN) as $d)
+				{
+				$j = json_decode((string) $d, true);
+
+				if (is_array($j) && str_starts_with((string) ($j['setting'] ?? ''), 'look.'))
+					{
+					$out[] = $j['setting'] . ':' . $j['to'];
+					}
+				}
+
+			return $out;
+			};
+		$png = static function (int $w, int $h, array $rgb) use (&$pngs): string
+			{
+			$img = imagecreatetruecolor($w, $h);
+			imagefill($img, 0, 0, imagecolorallocate($img, $rgb[0], $rgb[1], $rgb[2]));
+			$p = tempnam(sys_get_temp_dir(), 'c8look');
+			imagepng($img, $p);
+			$pngs[] = $p;
+
+			return $p;
+			};
+
+		// ============================================================== LA
+		$lookA = $as($accountA, $ownerA)->get(LookService::class);
+		$lookB = $as($accountB, $ownerB)->get(LookService::class);
+		$check('LA both Owners may use the Look tab', $lookA->mayUse() && $lookB->mayUse());
+		$check('LA the throwaway theme is installed for both', in_array($theme, array_column($lookA->overview()['themes'], 'name'), true)
+			&& in_array($theme, array_column($lookB->overview()['themes'], 'name'), true));
+
+		$check('LA A chooses the throwaway theme', $lookA->choose($theme) === true);
+		$check('LA A: accent #8e44ad', $lookA->setAccent('#8e44ad') === true);
+		$check('LA B: accent #0b6e4f', $lookB->setAccent('#0b6e4f') === true);
+
+		$gd = function_exists('imagecreatetruecolor');
+		$check('LA GD is here to make the test logos', $gd);
+		$madeA = $gd ? $lookA->uploadLogo(UploadSource::local($png(300, 100, [200, 30, 30]), 'look-school-a-logo.png')) : null;
+		$madeB = $gd ? $lookB->uploadLogo(UploadSource::local($png(120, 120, [30, 30, 200]), 'look-school-b-logo.png')) : null;
+		$check('LA each logo kept at its own size', $madeA !== null && $madeA['width'] === 300 && $madeA['height'] === 100
+			&& $madeB !== null && $madeB['width'] === 120 && $madeB['height'] === 120, json_encode([$madeA, $madeB]));
+
+		$sA = $settings($accountA);
+		$sB = $settings($accountB);
+		$check('LA A\'s settings: its theme, its color, its logo', ($sA[ThemeChoice::KEY] ?? null) === $theme && ($sA[SiteAccent::KEY] ?? null) === '#8e44ad'
+			&& isset($sA[SiteLogo::KEY]), json_encode($sA));
+		$check('LA B\'s settings: no theme chosen, its own color and logo', !isset($sB[ThemeChoice::KEY]) && ($sB[SiteAccent::KEY] ?? null) === '#0b6e4f'
+			&& isset($sB[SiteLogo::KEY]) && $sB[SiteLogo::KEY] !== $sA[SiteLogo::KEY], json_encode($sB));
+
+		$idA = (int) explode(' ', $sA[SiteLogo::KEY] ?? '0')[0];
+		$idB = (int) explode(' ', $sB[SiteLogo::KEY] ?? '0')[0];
+		$check('LA each logo is a stored file of its own account', $idA > 0 && $idB > 0
+			&& (int) $q('SELECT account_id FROM stored_files WHERE id = :i', ['i' => $idA])->fetchColumn() === $accountA
+			&& (int) $q('SELECT account_id FROM stored_files WHERE id = :i', ['i' => $idB])->fetchColumn() === $accountB, "{$idA} {$idB}");
+
+		$fA = $fresh($accountA, $ownerA);
+		$fB = $fresh($accountB, $ownerB);
+		$check('LA a new request in A: the throwaway theme, #8e44ad, A\'s logo', $fA['theme'] === $theme && $fA['stored'] === $theme
+			&& $fA['accent'] === '#8e44ad' && $fA['aurl'] !== null && $fA['logo'] !== null && $fA['logo']['width'] === 300, json_encode($fA));
+		$check('LA a new request in B: config.php\'s theme, #0b6e4f, B\'s logo', $fB['theme'] === $as($accountB, $ownerB)->get(ThemeChoice::class)->configured()
+			&& $fB['stored'] === null && $fB['accent'] === '#0b6e4f' && $fB['logo'] !== null && $fB['logo']['width'] === 120, json_encode($fB));
+		$check('LA the two accounts\' addresses differ', $fA['aurl'] !== $fB['aurl'] && $fA['logo']['src'] !== $fB['logo']['src']);
+
+		$pA = $page($accountA, $ownerA);
+		$pB = $page($accountB, $ownerB);
+		$zq = '/themes/' . $theme . '/css/colors.css';
+		$endsWith = static fn (array $list, string $tail): bool => $list !== [] && str_ends_with((string) end($list), $tail);
+		// U1 Part 0a: a theme file's address ends in its version mark (?v=...); read it without.
+		$hasTail  = static fn (array $list, string $tail): bool => array_filter($list, static fn (string $h): bool
+			=> str_ends_with((string) preg_replace('~\?v=[0-9a-f]{8}\z~', '', $h), $tail)) !== [];
+		$check('LA A\'s page: the theme\'s stylesheet, then A\'s accent last; A\'s logo in the top bar', $pA['status'] === 200
+			&& $hasTail($pA['styles'], $zq) && $endsWith($pA['styles'], '/' . $fA['aurl'])
+			&& $pA['logo'] !== null && str_ends_with($pA['logo'], '/' . $fA['logo']['src']), json_encode([$pA['styles'], $pA['logo']]));
+		$check('LA A\'s page: nothing of B\'s', !str_contains($pA['body'], (string) $fB['aurl']) && !str_contains($pA['body'], $fB['logo']['src'])
+			&& !str_contains($pA['body'], '#0b6e4f'));
+		$check('LA B\'s page: no throwaway theme, B\'s accent last, B\'s logo', $pB['status'] === 200
+			&& !$hasTail($pB['styles'], $zq) && $endsWith($pB['styles'], '/' . $fB['aurl'])
+			&& $pB['logo'] !== null && str_ends_with($pB['logo'], '/' . $fB['logo']['src']), json_encode([$pB['styles'], $pB['logo']]));
+		$check('LA B\'s page: nothing of A\'s', !str_contains($pB['body'], (string) $fA['aurl']) && !str_contains($pB['body'], $fA['logo']['src'])
+			&& !str_contains($pB['body'], '#8e44ad'));
+
+		$vA = substr((string) $fA['aurl'], strlen('look/accent/'));
+		$vB = substr((string) $fB['aurl'], strlen('look/accent/'));
+		$lA = substr($fA['logo']['src'], strlen('look/logo/'));
+		$lB = substr($fB['logo']['src'], strlen('look/logo/'));
+		$cA = $as($accountA, $ownerA);
+		$cB = $as($accountB, $ownerB);
+		$check('LA each account serves its own stylesheet and logo', $cA->get(SiteAccent::class)->file($vA) !== null && $cB->get(SiteAccent::class)->file($vB) !== null
+			&& $cA->get(SiteLogo::class)->file($lA) !== null && $cB->get(SiteLogo::class)->file($lB) !== null);
+		$check('LA ... and not the other\'s (404 at the other\'s addresses)', $cA->get(SiteAccent::class)->file($vB) === null && $cB->get(SiteAccent::class)->file($vA) === null
+			&& $cA->get(SiteLogo::class)->file($lB) === null && $cB->get(SiteLogo::class)->file($lA) === null);
+		$aCss = (string) ($cA->get(SiteAccent::class)->file($vA)['css'] ?? '');
+		$check('LA A\'s stylesheet is made from A\'s color only', str_contains($aCss, '#8e44ad') && !str_contains($aCss, '#0b6e4f'));
+
+		$logA = $lookLog($accountA);
+		$logB = $lookLog($accountB);
+		$check('LA the Site log: A\'s three changes in A', count($logA) === 3 && in_array(ThemeChoice::KEY . ':' . $theme, $logA, true)
+			&& in_array(SiteAccent::KEY . ':#8e44ad', $logA, true), json_encode($logA));
+		$check('LA the Site log: B\'s two in B, none of A\'s', count($logB) === 2 && in_array(SiteAccent::KEY . ':#0b6e4f', $logB, true)
+			&& !in_array(ThemeChoice::KEY . ':' . $theme, $logB, true), json_encode($logB));
+
+		// ============================================================== LB
+		$lookA = $as($accountA, $ownerA)->get(LookService::class);
+		$lookB = $as($accountB, $ownerB)->get(LookService::class);
+		$check('LB B chooses the throwaway theme', $lookB->choose($theme) === true);
+		$check('LB A goes back to the default theme', $lookA->choose('default') === true);
+		$gA = $fresh($accountA, $ownerA);
+		$gB = $fresh($accountB, $ownerB);
+		$check('LB A: the default theme; its color and logo as they were', $gA['theme'] === 'default' && $gA['stored'] === 'default'
+			&& $gA['accent'] === '#8e44ad' && $gA['logo']['src'] === $fA['logo']['src'], json_encode($gA));
+		$check('LB B: the throwaway theme; its color and logo as they were', $gB['theme'] === $theme && $gB['stored'] === $theme
+			&& $gB['accent'] === '#0b6e4f' && $gB['logo']['src'] === $fB['logo']['src'], json_encode($gB));
+		$check('LB each accent address changed with its own theme only', $gA['aurl'] !== $fA['aurl'] && $gB['aurl'] !== $fB['aurl']);
+		$check('LB the pages follow: the theme\'s stylesheet in B\'s, not in A\'s', $hasTail($page($accountB, $ownerB)['styles'], $zq)
+			&& !$hasTail($page($accountA, $ownerA)['styles'], $zq));
+
+		$pathA = (string) ($cA->get(SiteLogo::class)->file($lA)['path'] ?? '');
+		$pathB = (string) ($cB->get(SiteLogo::class)->file($lB)['path'] ?? '');
+		$check('LB A removes its logo', $as($accountA, $ownerA)->get(LookService::class)->removeLogo() === true);
+		$hB = $fresh($accountB, $ownerB);
+		$check('LB ... A has none, B keeps its own', $fresh($accountA, $ownerA)['logo'] === null && $hB['logo'] !== null
+			&& $hB['logo']['src'] === $fB['logo']['src']);
+		clearstatcache();
+		$check('LB ... A\'s picture gone from storage, B\'s still there', $pathA !== '' && !is_file($pathA) && $pathB !== '' && is_file($pathB), "{$pathA} | {$pathB}");
+		$removedB = $as($accountB, $ownerB)->get(LookService::class)->removeLogo();
+		clearstatcache();
+		$check('LB B removes its logo: its picture gone too', $removedB === true && !is_file($pathB));
+		}
+	catch (\Throwable $e)
+		{
+		$check('c8-look ran to the end', false, get_class($e) . ': ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine());
+		}
+	finally
+		{
+		foreach (array_filter([$accountA, $accountB]) as $aid)
+			{
+			if ($pdo->inTransaction())
+				{
+				$pdo->rollBack();
+				}
+
+			$declared = require $basePath . '/core/Log/action-list.php';
+			$written  = $q('SELECT DISTINCT action FROM activity_log WHERE account_id = :a', ['a' => $aid])->fetchAll(\PDO::FETCH_COLUMN);
+			$check('AC (look) every action this test wrote is in the action list', array_diff($written, array_keys($declared)) === [], implode(',', array_diff($written, array_keys($declared))));
+
+			// A logo a failed run left: its picture, then its row (purge).
+			foreach ($q('SELECT storage_name FROM stored_files WHERE account_id = :a', ['a' => $aid])->fetchAll(\PDO::FETCH_COLUMN) as $name)
+				{
+				try
+					{
+					$boot->get(\Bfm\Core\Files\FileStorage::class)->delete($aid, (string) $name);
+					}
+				catch (\Throwable)
+					{
+					}
+				}
+
+			bfm_selftest_purge($pdo, $aid);
+			$pdo->prepare('DELETE FROM accounts WHERE id = :a')->execute(['a' => $aid]);
+			}
+
+		foreach ($dirs($theme) as $d)
+			{
+			$rmTree($d);
+			}
+
+		$dropLeftThemes();
+		$check('LB the throwaway theme removed', !is_dir($dirs($theme)[0]) && !is_dir($dirs($theme)[1]));
+
+		foreach ($pngs as $p)
+			{
+			@unlink($p);
+			}
+		}
+	})();

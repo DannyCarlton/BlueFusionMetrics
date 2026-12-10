@@ -1,0 +1,195 @@
+<?php
+declare(strict_types=1);
+
+namespace Bfm\Core\Template;
+
+/**
+ * The stylesheets and scripts every page loads (M3 Part 1, Q6 A): the
+ * default theme's, then the active theme's when it is another, each in its
+ * theme.json's order. layout.tpl prints the two lists ($themeStyles,
+ * $themeScripts, shared by core/services.php), so no layout names a theme's
+ * folder by address (template-check rule 11).
+ *
+ * A theme that only changes colors is then one theme.json and one
+ * stylesheet: its rules load after the default theme's and win, and every
+ * template still comes from the default theme (ThemeResolver).
+ *
+ * Faults:
+ *   - the default theme's theme.json faulty: TemplateError naming each fault.
+ *     Every page depends on it; the site is not installed right.
+ *   - the active theme's faulty (or missing): the default theme's lists alone,
+ *     and one warning a request through $warn naming the faults. (Since M3
+ *     Part 6a the account's choice, Settings\ThemeChoice, already falls back
+ *     to the default theme for a faulty one; this stays for a resolver given
+ *     a name directly.) A theme
+ *     folder edited by hand must not take every page down with it; the Look
+ *     tab (Part 6) refuses to choose such a theme in the first place.
+ *
+ * Read once a request (the object lives one request), two small JSON files.
+ *
+ * VERSION MARKS (U1 Part 0a; M3-DECISIONS-TO-CHECK.md item 1, Danny
+ * 2026-12-03): every address this class gives ends in ?v= and a short mark
+ * of the file's time and size (mark()), so a browser fetches a changed file
+ * at once instead of drawing its cached copy. The theme lists get theirs in
+ * urls(); core's own scripts and the icon sprite through asset(), which
+ * templates call as bfm_asset($base, 'js/files.js'). A file that is not there gets
+ * no mark (the address is printed as it was, and the browser's 404 says so).
+ */
+final class ThemeAssets
+	{
+	public const DEFAULT_THEME = 'default';
+
+	/** @var array{styles:list<string>, scripts:list<string>}|null paths from the install's root */
+	private ?array $lists = null;
+
+	/** @var string|\Closure(): string */
+	private string|\Closure $activeTheme;
+
+	/** Whether the theme whose styles load last has a dark look (its theme.json's "dark"). */
+	private bool $dark = false;
+
+	/**
+	 * @param string|(\Closure(): string) $activeTheme the theme's name, or (M3 Part 6a) a closure asked on first use
+	 * @param (\Closure(string): void)|null $warn where a faulty active theme is reported
+	 */
+	public function __construct(
+		private readonly string $basePath,
+		string|\Closure $activeTheme,
+		private readonly string $coreVersion,
+		private readonly ?\Closure $warn = null,
+	)
+		{
+		$this->activeTheme = $activeTheme;
+		}
+
+	/**
+	 * Paths from the install's root, "themes/default/css/app.css": the public
+	 * folder is the web root, so a page prints {{ $base }}/ before each.
+	 *
+	 * @return array{styles:list<string>, scripts:list<string>}
+	 */
+	public function lists(): array
+		{
+		if ($this->lists !== null)
+			{
+			return $this->lists;
+			}
+
+		$default = ThemeManifest::load($this->basePath, self::DEFAULT_THEME, $this->coreVersion);
+
+		if ($default['manifest'] === null)
+			{
+			throw new TemplateError('The default theme\'s ' . ThemeManifest::FILE . ' is faulty: ' . implode(' ', $default['faults']));
+			}
+
+		$themes = [$default['manifest']];
+		$name   = $this->activeTheme instanceof \Closure ? (string) ($this->activeTheme)() : $this->activeTheme;
+
+		if ($name !== self::DEFAULT_THEME)
+			{
+			$active = ThemeManifest::load($this->basePath, $name, $this->coreVersion);
+
+			if ($active['manifest'] !== null)
+				{
+				$themes[] = $active['manifest'];
+				}
+			elseif ($this->warn !== null)
+				{
+				($this->warn)('The theme "' . $name . '" in use is faulty, so pages use the default theme\'s styles alone: '
+					. implode(' ', $active['faults']));
+				}
+			}
+
+		$out        = ['styles' => [], 'scripts' => []];
+		$this->dark = $themes[count($themes) - 1]->dark;
+
+		foreach ($themes as $m)
+			{
+			foreach ($m->styles as $path)
+				{
+				$out['styles'][] = 'themes/' . $m->name . '/' . $path;
+				}
+
+			foreach ($m->scripts as $path)
+				{
+				$out['scripts'][] = 'themes/' . $m->name . '/' . $path;
+				}
+			}
+
+		return $this->lists = $out;
+		}
+
+	/**
+	 * Whether the theme in use has a dark look (M3 Part 6c: the accent
+	 * color's stylesheet writes its dark blocks only then): the active
+	 * theme's theme.json, or the default's when it is the default or the
+	 * active one is faulty.
+	 */
+	public function dark(): bool
+		{
+		$this->lists();
+
+		return $this->dark;
+		}
+
+	/**
+	 * The two lists as addresses under the install's folder ($base, '' at a
+	 * host's root).
+	 *
+	 * @return array{styles:list<string>, scripts:list<string>}
+	 */
+	public function urls(string $base): array
+		{
+		$lists = $this->lists();
+
+		$public = rtrim(str_replace('\\', '/', $this->basePath), '/') . '/public/';
+		$url    = static fn (string $p): string => $base . '/' . $p . self::mark($public . $p);
+
+		return [
+			'styles'  => array_map($url, $lists['styles']),
+			'scripts' => array_map($url, $lists['scripts']),
+			];
+		}
+
+	/**
+	 * ?v= and a short mark of a file's time and size (8 hex digits), or ''
+	 * when the file is not there. Not kept between calls: PHP's own stat cache
+	 * makes the twenty or so a page asks for cheap, and a long BFM Cron process
+	 * still sees a file changed under it.
+	 */
+	public static function mark(string $file): string
+		{
+		if (!is_file($file))
+			{
+			return '';
+			}
+
+		$time = @filemtime($file);
+		$size = @filesize($file);
+
+		return ($time === false || $size === false) ? '' : '?v=' . hash('crc32b', $time . '-' . $size);
+		}
+
+	/**
+	 * The address of one of core's own files in the default theme's public
+	 * folder ('js/files.js') under the install's folder ($base, '' at a host's
+	 * root), with its mark: what bfm_asset($base, 'js/files.js') prints. The
+	 * file is looked for in this install's own public folder (next to core/),
+	 * whatever theme is in use: core's files are always the default theme's.
+	 */
+	public static function asset(string $base, string $path): string
+		{
+		return self::coreAssets($base) . '/' . $path
+			. self::mark(\dirname(__DIR__, 2) . '/public/themes/' . self::DEFAULT_THEME . '/' . $path);
+		}
+
+	/**
+	 * The address of core's own scripts (cron.js, switcher.js and the rest a
+	 * layout loads on conditions): the default theme's public folder, which
+	 * Part 2 makes core's. One place to change if that folder ever moves.
+	 */
+	public static function coreAssets(string $base): string
+		{
+		return $base . '/themes/' . self::DEFAULT_THEME;
+		}
+	}

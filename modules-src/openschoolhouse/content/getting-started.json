@@ -1,0 +1,69 @@
+{
+  "project": {
+    "name": "Getting started with OpenSchoolhouse",
+    "kind": "learn_course",
+    "description": "A sample course from the OpenSchoolhouse bundle: how lessons, quizzes and the gradebook work. Change it, or put it in the bin, as you like."
+  },
+  "rows": [
+    {
+      "name": "u1",
+      "add": "learn.add_unit",
+      "fields": {
+        "title": "How a course works",
+        "position": 1
+      }
+    },
+    {
+      "name": "l1",
+      "add": "learn.add_lesson",
+      "fields": {
+        "title": "Lessons and their locks",
+        "body": "Welcome. This sample course shows how a course works, from the inside: you are reading a lesson right now.\n\n## Units and lessons\n\nA course is made of **units**, and each unit holds **lessons**. The Lessons tab lists them in order: units from the lowest position number up, and each unit's lessons the same way.\n\n## Finishing a lesson\n\nA pupil finishes a lesson in one of two ways:\n\n- with the **I've finished this lesson** button, when the lesson has no quiz;\n- by passing its **quiz**, when it has one. A lesson has at most one quiz.\n\nThe course's Lessons tab and the home page show how far each pupil has come (\"2 of 3 lessons done, 67%\"). Each pupil sees only their own progress.\n\n## Locks\n\nA lesson can be set to **open after** another one. A pupil then sees it locked until they finish the lesson it waits for. The next lesson in this course is locked that way: it opens once this one is finished. Teachers open every lesson, whatever its lock, from the Teach tab.",
+        "position": 1,
+        "unit": "u1"
+      }
+    },
+    {
+      "name": "l2",
+      "add": "learn.add_lesson",
+      "fields": {
+        "title": "Quizzes, checked and practice",
+        "body": "This lesson opened because the first one was finished.\n\n## A lesson's quiz\n\nA teacher adds a quiz on a lesson's page on the Teach tab, then its questions. Each question has **four choices, exactly one of them right**. Questions can also be brought in from a file with **Import questions**: a quiz JSON file, a CSV, Moodle GIFT or Moodle XML, up to 140 questions at a time.\n\n## Taking it, checked\n\nA pupil takes the quiz one question at a time, the questions shuffled. A wrong answer is marked and the question comes back later. **Finish** works only once every answer is right and enough time has passed (a few seconds a question, a setting an Owner can change). Finishing the quiz finishes the lesson and opens whatever waits for it.\n\n## Practising it\n\nA pupil can also **practise** a quiz with the answers hidden: read the question, show the answer, and say whether they knew it. A missed question comes back later. A finished practice is marked self-reported and never finishes the lesson; only the checked quiz does.",
+        "position": 2,
+        "unit": "u1",
+        "opens_after": "l1"
+      }
+    },
+    {
+      "name": "l3",
+      "add": "learn.add_lesson",
+      "fields": {
+        "title": "The gradebook and final grades",
+        "body": "This lesson has a quiz: finish it to finish the course's lessons.\n\n## The gradebook\n\nEvery pupil on a course has a **gradebook line**. A teacher adds them with **Add everyone who can take this course**, and someone who joins the course gets a line of their own. The Gradebook tab shows a grid: each pupil by lesson (finished, practised, or not yet) and each pupil by graded work.\n\n## Graded work and marks\n\n**Graded work** is anything marked by hand: an essay, a project, a test on paper. Each piece is marked **out of** a number of points. A teacher gives each pupil a mark, with a comment if they like.\n\n## Final grades\n\nAt the end, a teacher gives each pupil a **final grade** and the **credits** the course is worth. With Homeschool Records, a course kept inside a **School year** shows on each child's year summary and transcript, with its final grade and credits.\n\nEach pupil sees only their own row of the gradebook; a parent sees a child's by acting for them.",
+        "position": 3,
+        "unit": "u1"
+      }
+    },
+    {
+      "name": "q1",
+      "add": "learn.add_quiz",
+      "at": "l3",
+      "fields": {
+        "title": "Using OpenSchoolhouse"
+      }
+    },
+    {
+      "questions": "getting-started-quiz.json",
+      "at": "q1"
+    },
+    {
+      "name": "w1",
+      "add": "learn.add_work",
+      "fields": {
+        "title": "Plan your first course",
+        "out_of": 10,
+        "position": 1
+      }
+    }
+  ]
+}

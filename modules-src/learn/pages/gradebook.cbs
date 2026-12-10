@@ -1,0 +1,116 @@
+{data lines
+    from   enrollment
+    where  course = $project.id
+    order  id
+}
+
+{data results
+    from   result
+    where  course = $project.id
+    index  enrollment
+}
+
+{data works
+    from   work
+    where  course = $project.id
+    order  position
+}
+
+{data units
+    from   unit
+    where  course = $project.id
+    order  position
+}
+
+{data lessons
+    from   lesson
+    where  course = $project.id
+    order  position
+}
+
+{data done_by
+    from   done
+    where  course = $project.id
+    order  id
+    index  pupil, lesson
+}
+
+{data practised_by
+    from   drill
+    where  course = $project.id and finished = 1
+    order  id
+    index  pupil, lesson
+}
+
+{data marked
+    from   mark
+    where  course = $project.id
+    order  id
+    index  enrollment, work
+}
+
+{data lesson_total
+    from   lesson
+    where  course = $project.id
+    count  rows
+}
+
+{data lessons_done
+    from   done
+    where  course = $project.id
+    count  rows
+    group  pupil
+    index  pupil
+}
+
+{data points
+    from   mark
+    where  course = $project.id
+    sum    points
+    group  enrollment
+    index  enrollment
+}
+
+{data possible
+    from   work
+    where  course = $project.id
+    sum    out_of
+}
+
+{page project}
+<h2>Gradebook</h2>
+{if lines}
+{if lessons}
+<h3>Lessons</h3>
+<div class="table-responsive">
+<table class="table gradebook-grid lessons-grid">
+<thead><tr><th>Pupil</th>{each u in units}{each l in lessons}{if l.unit = u.id}<th>{l.title}</th>{/if}{/each}{/each}<th>Lessons done</th></tr></thead>
+<tbody>
+{each g in lines}<tr><th><a href="./gradebook/line/{g.id}">{g.pupil|person}</a></th>{each u in units}{each l in lessons}{if l.unit = u.id}<td>{if done_by[g.pupil, l.id]}<span class="badge text-bg-success cell-finished">finished</span>{else}{if practised_by[g.pupil, l.id]}<span class="badge text-bg-info cell-practised">practice finished (self-reported)</span>{else}<span class="badge text-bg-secondary cell-not-yet">not yet</span>{/if}{/if}</td>{/if}{/each}{/each}<td class="total">{if lessons_done[g.pupil]}{lessons_done[g.pupil].count} of {lesson_total.count}, {lessons_done[g.pupil].count|percent_of lesson_total.count|rounded 0}%{else}0 of {lesson_total.count}, 0%{/if}</td></tr>
+{/each}
+</tbody>
+</table>
+</div>
+{/if}
+{if works}
+<h3>Graded work</h3>
+<div class="table-responsive">
+<table class="table gradebook-grid work-grid">
+<thead><tr><th>Pupil</th>{each w in works}<th>{w.title} (out of {w.out_of|rounded 4}){if w.item} <a href="../items/{w.item}">the Assignment</a>{/if}</th>{/each}<th>Points so far (work not yet marked counts as 0)</th></tr></thead>
+<tbody>
+{each g in lines}<tr><th><a href="./gradebook/line/{g.id}">{g.pupil|person}</a></th>{each w in works}<td>{if marked[g.id, w.id]}<span class="cell-points">{marked[g.id, w.id].points|rounded 4}</span>{else}<span class="badge text-bg-secondary cell-not-yet">not yet marked</span>{/if}</td>{/each}<td class="total">{if points[g.id]}{points[g.id].sum|rounded 4}{else}0{/if} of {possible.sum|rounded 4}{if possible.sum}, {if points[g.id]}{points[g.id].sum|percent_of possible.sum|rounded 0}{else}0{/if}%{/if}</td></tr>
+{/each}
+</tbody>
+</table>
+</div>
+{/if}
+<h3>Final grades</h3>
+<ol class="gradebook-lines">
+{each g in lines}<li class="gradebook-line"><a href="./gradebook/line/{g.id}">{g.pupil|person}</a>{if results[g.id]} <span class="final-grade">Final grade: {results[g.id].grade}{if results[g.id].credits} (credits: {results[g.id].credits|rounded 4}){/if}</span>{else}{part form add_result}{/if}</li>
+{/each}
+</ol>
+{else}
+<p class="gradebook-note">Nobody is on this gradebook yet.</p>
+{/if}
+{part add_members}
+{/page}

@@ -1,0 +1,12 @@
+{
+	"name": "default",
+	"title": "BlueFusionMetrics",
+	"version": "0.1.0",
+	"description": "The standard look, and the templates every other theme falls back to.",
+	"author": "Carlton Web Development",
+	"licence": "Apache-2.0",
+	"needs": "0.14.0",
+	"styles": ["vendor/bootstrap/bootstrap.min.css", "vendor/bootstrap/bootstrap-device-dark.css", "css/tokens.css", "css/app.css", "css/password-field.css"],
+	"scripts": ["js/password-field.js"],
+	"dark": true
+}

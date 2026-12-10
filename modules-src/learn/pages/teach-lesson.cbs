@@ -1,0 +1,47 @@
+{data this
+    from   lesson
+    where  id = $at.id
+    index  id
+}
+
+{data units
+    from   unit
+    where  course = $project.id
+    index  id
+}
+
+{data named
+    from   lesson
+    where  course = $project.id
+    index  id
+}
+
+{data quizzes
+    from   quiz
+    where  lesson = $at.id
+}
+
+{page project}
+{each l in this}
+<h2>Lesson: {l.title}</h2>
+<p class="unit">Unit: <a href="../unit/{l.unit}">{units[l.unit].title}</a></p>
+{if l.opens_after}{if named[l.opens_after]}<p class="lock">Pupils can open it after finishing <a href="./{l.opens_after}">{named[l.opens_after].title}</a>. You see it whatever the lock.</p>{else}<p class="lock">It opens after a lesson that is in the bin, so pupils can open it now. Restoring that lesson locks it again.</p>{/if}{/if}
+<div class="body">{l.body|markdown}</div>
+{/each}
+<p><a href="../../teach">All units and lessons</a> · <a href="../../lesson/{$at.id}">This lesson as pupils see it</a></p>
+<h3>Quiz</h3>
+{if quizzes}
+{each z in quizzes}<p class="quiz"><a href="../quiz/{z.id}">{z.title}</a>. Pupils finish this lesson by its quiz.</p>{/each}
+{else}
+<p class="quiz-note">No quiz yet, so pupils finish this lesson with "I've finished this lesson". A lesson has at most one quiz; once it has one, pupils finish the lesson by the quiz instead.</p>
+{part form add_quiz}
+{/if}
+<h3>Change this lesson</h3>
+{part form change_lesson}
+<h3>Put this lesson in the bin</h3>
+<p class="bin-note">Pupils' finished marks for it are hidden while it is in the bin, and come back if it is restored from the course's Bin page.</p>
+{part form remove_lesson}
+{part files}
+{part tags}
+{part comments}
+{/page}

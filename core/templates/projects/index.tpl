@@ -1,0 +1,137 @@
+{{-- The person's projects as a tree (C1 Q10 C; default theme): the home
+     page after login and /projects. Data:
+       $notice         message after a change, or null
+       $rows           ProjectService::tree() plus words: [id, name, depth,
+                       parentId, color, priority, dueOn, completed, status
+                       ([label, tone] or null), dueText, priorityText,
+                       countText ("4 of 7 done" over its items with
+                       nothing beneath, C2 Q11 B; null when it has none or
+                       the person may not see its items)].
+                       Visible, unarchived projects only, siblings High,
+                       Normal, Low, then by name; depth counts only the
+                       projects shown
+       $archivedCount  archived projects the person may see
+       $binCount       binned projects the person may restore
+       $canCreate      projects.create (a top-level project)
+       $kinds          the kinds of the modules on here (M1 Part 13 step 23b,
+                       P13-Q3 A, Q7 A): a "New <label>" button each beside
+                       "New project", and the Kind filter while there is any
+       $kindFilter     the filter chosen: '' all, 'plain', or a kind's name;
+                       each row's kindLabel is its kind's label or null
+       $due, $dueActing  "due for me" (C2 plan section 9), drawn by
+                       projects/due above the tree; $due null for nobody
+       $feed           the latest activity across every project the person
+                       sees (C5 Q9 B): FeedService::home() with 20 lines
+                       and times, drawn by feed/lines; moreUrl continues
+                       on /activity (null when there is no more)
+     @plugins('home.blocks') (M2 Part 3 step 3d): what modules add to the
+     home page, under "due for me". This is the home page after login, so
+     the point is here as well as in home.tpl (a visitor's). --}}
+@extends('layout')
+
+@section('title', bfm_label('project', true))
+
+@section('content')
+<main class="boot account has-side">
+	<h1>{{ bfm_label('project', true) }}</h1>
+
+	@if ($notice !== null)
+	<p class="alert alert-success" role="status">{{ $notice }}</p>
+	@endif
+
+	{{-- The look (M3 Part 5b, Danny 11-30 A): ProjectCamp's main column and side column, as on a project's
+	     overview. The side column's top part (the New buttons, Archived, Bin, the Kind filter) comes first on a
+	     phone; its rest (Recent activity) after the main column. --}}
+	<div class="page-cols">
+	<div class="page-side page-side-top">
+		<p class="projects-actions">
+			@if ($canCreate)
+			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new">@icon('plus-lg')New {{ bfm_label('project', false, true) }}</a>
+			@foreach ($kinds as $k)
+			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new?kind={{ $k['name'] }}">@icon('plus-lg')New {{ $k['label'] }}</a>
+			@endforeach
+			@endif
+			<a href="{{ $base }}/projects/archived">Archived ({{ $archivedCount }})</a>
+			<a href="{{ $base }}/projects/bin">Bin ({{ $binCount }})</a>
+		</p>
+
+		@if ($kinds !== [])
+		<form method="get" action="{{ $base }}/projects" class="d-flex flex-wrap align-items-center gap-2 kind-filter">
+			<label class="form-label mb-0" for="kind-filter">Kind</label>
+			<select class="form-select" id="kind-filter" name="kind">
+				<option value="" {{ $kindFilter === '' ? 'selected' : '' }}>All</option>
+				<option value="plain" {{ $kindFilter === 'plain' ? 'selected' : '' }}>Plain {{ bfm_label('project', true, true) }}</option>
+				@foreach ($kinds as $k)
+				<option value="{{ $k['name'] }}" {{ $kindFilter === $k['name'] ? 'selected' : '' }}>{{ $k['plural'] }}</option>
+				@endforeach
+			</select>
+			<button type="submit" class="btn btn-secondary btn-sm">Show</button>
+		</form>
+		@endif
+	</div>
+
+	<div class="page-main">
+		@if ($due !== null)
+		@include('projects/due')
+		@endif
+
+		@plugins('home.blocks')
+
+		<h2>All {{ bfm_label('project', true, true) }}</h2>
+		@if ($rows === [] && $kindFilter !== '')
+		<p class="current-value">None of that kind that you can see.</p>
+		@elseif ($rows === [])
+		<p class="current-value">No {{ bfm_label('project', true, true) }} you can see yet.</p>
+		@else
+		<ul class="ptree">
+			@foreach ($rows as $r)
+			<li class="depth-{{ min($r['depth'], 6) }}{{ $r['completed'] ? ' done' : '' }}">
+				<a class="pname" href="{{ $base }}/projects/{{ $r['id'] }}">
+					@if ($r['color'] !== null)
+					<span class="pcolor pcolor-{{ $r['color'] }}" aria-hidden="true"></span>
+					@endif
+					{{ $r['name'] }}
+				</a>
+				@if ($r['kindLabel'] !== null)
+				<span class="pmeta">{{ $r['kindLabel'] }}</span>
+				@endif
+				@if ($r['status'] !== null)
+				<span class="tone tone-{{ $r['status']['tone'] }}">{{ $r['status']['label'] }}<span class="visually-hidden"> ({{ ucfirst($r['status']['tone']) }})</span></span>
+				@endif
+				@if ($r['priority'] === 1)
+				<span class="pmeta pmeta-high">High priority</span>
+				@elseif ($r['priority'] === 3)
+				<span class="pmeta">Low priority</span>
+				@endif
+				@if ($r['dueText'] !== null)
+				<span class="pmeta">Due {{ $r['dueText'] }}</span>
+				@endif
+				@if ($r['countText'] !== null)
+				<span class="pmeta">{{ $r['countText'] }}</span>
+				@endif
+				@if ($r['completed'])
+				<span class="badge text-bg-success">Done</span>
+				@endif
+			</li>
+			@endforeach
+		</ul>
+		@endif
+	</div>
+
+	<div class="page-side page-side-rest">
+		@if ($feed['lines'] !== [])
+		<section class="recent-block" aria-labelledby="home-feed-heading">
+			<h2 id="home-feed-heading">Recent activity</h2>
+			@include('feed/lines', ['feedLines' => $feed['lines']])
+			<p class="button-row">
+				<a class="btn-link-plain" href="{{ $base }}/activity">All activity, with filters</a>
+				@if ($feed['moreUrl'] !== null)
+				<a class="btn-link-plain" href="{{ $base }}{{ $feed['moreUrl'] }}">Older</a>
+				@endif
+			</p>
+		</section>
+		@endif
+	</div>
+	</div>
+</main>
+@endsection

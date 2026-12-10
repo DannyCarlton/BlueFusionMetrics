@@ -1,0 +1,489 @@
+{action add_unit
+    kind    add
+    table   unit
+    fields  title, position
+    with    course = $project.id
+    allow   learn.teach
+    log     learn.unit.added
+}
+
+{action change_unit
+    kind    change
+    table   unit
+    fields  title, position
+    allow   learn.teach
+    rows    any
+    log     learn.unit.changed
+}
+
+{action remove_unit
+    kind    remove
+    table   unit
+    allow   learn.teach
+    rows    any
+    log     learn.unit.removed
+}
+
+{action add_lesson
+    kind    add
+    table   lesson
+    fields  title, body, position, unit, opens_after
+    with    course = $project.id
+    allow   learn.teach
+    log     learn.lesson.added
+}
+
+{action change_lesson
+    kind    change
+    table   lesson
+    fields  title, body, position, unit, opens_after
+    allow   learn.teach
+    rows    any
+    log     learn.lesson.changed
+}
+
+{action remove_lesson
+    kind    remove
+    table   lesson
+    allow   learn.teach
+    rows    any
+    log     learn.lesson.removed
+}
+
+{action finish
+    kind    add
+    table   done
+    fields  finished
+    with    lesson = $at.id
+    with    pupil = $reader.id
+    with    course = $project.id
+    allow   learn.take
+    log     learn.lesson.finished
+}
+
+{action add_quiz
+    kind    add
+    table   quiz
+    fields  title
+    with    lesson = $at.id
+    with    course = $project.id
+    allow   learn.teach
+    log     learn.quiz.added
+    opens
+}
+
+{action change_quiz
+    kind    change
+    table   quiz
+    fields  title
+    allow   learn.teach
+    rows    any
+    log     learn.quiz.changed
+}
+
+{action remove_quiz
+    kind    remove
+    table   quiz
+    allow   learn.teach
+    rows    any
+    log     learn.quiz.removed
+}
+
+{action add_question
+    kind    add
+    table   question
+    fields  title, position
+    with    quiz = $at.id
+    with    course = $project.id
+    allow   learn.teach
+    log     learn.question.added
+    opens
+}
+
+{action change_question
+    kind    change
+    table   question
+    fields  title, position
+    allow   learn.teach
+    rows    any
+    log     learn.question.changed
+}
+
+{action remove_question
+    kind    remove
+    table   question
+    allow   learn.teach
+    rows    any
+    log     learn.question.removed
+}
+
+{action add_choice
+    kind    add
+    table   choice
+    fields  text, correct
+    beside  question
+    with    course = $project.id
+    allow   learn.teach
+    log     learn.choice.added
+}
+
+{action change_choice
+    kind    change
+    table   choice
+    fields  text, correct
+    allow   learn.teach
+    rows    any
+    log     learn.choice.changed
+}
+
+{action remove_choice
+    kind    remove
+    table   choice
+    allow   learn.teach
+    rows    any
+    log     learn.choice.removed
+}
+
+{field unit.title
+    required
+    length  2 200
+}
+
+{field unit.position
+    between 0 1000
+}
+
+{field lesson.title
+    required
+    length  2 200
+}
+
+{field lesson.position
+    between 0 1000
+}
+
+{field lesson.unit
+    required
+    one_of  unit
+}
+
+{field lesson.opens_after
+    one_of  lesson
+    no_loop
+}
+
+{field done.finished
+    required
+}
+
+{field quiz.title
+    required
+    length  2 200
+}
+
+{field question.title
+    required
+    length  2 500
+}
+
+{field question.position
+    between 0 1000
+}
+
+{field choice.text
+    required
+    length  1 500
+}
+
+{action start_quiz
+    kind    add
+    table   sitting
+    fields  quiz
+    with    lesson = $at.id
+    with    pupil = $reader.id
+    with    course = $project.id
+    allow   learn.take
+    log     learn.quiz.started
+    opens
+}
+
+{action start_drill
+    kind    add
+    table   drill
+    fields  quiz
+    with    lesson = $at.id
+    with    pupil = $reader.id
+    with    course = $project.id
+    allow   learn.take
+    self_reported
+    log     learn.drill.started
+    opens
+}
+
+{action answer_drill
+    kind    add
+    table   drill_answer
+    fields  knew
+    beside  question
+    with    drill = $at.id
+    with    course = $project.id
+    allow   learn.take
+    self_reported
+    log     learn.drill.answered
+}
+
+{action finish_drill
+    kind    set
+    table   drill
+    fields  finished
+    allow   learn.take
+    rows    own
+    self_reported
+    log     learn.drill.finished
+    all_steps_seen  question by quiz, drill_answer by drill, right knew yes
+}
+
+{field sitting.quiz
+    required
+    one_of  quiz matching lesson
+}
+
+{field drill.quiz
+    required
+    one_of  quiz matching lesson
+}
+
+{field drill_answer.question
+    one_of  question
+}
+
+{field drill_answer.knew
+    required
+    choices "yes" "no"
+}
+
+{action answer_quiz
+    kind    add
+    table   answer
+    fields  choice
+    beside  question
+    with    sitting = $at.id
+    with    course = $project.id
+    allow   learn.take
+    log     learn.quiz.answered
+}
+
+{action finish_quiz
+    kind    set
+    table   sitting
+    fields  finished
+    allow   learn.take
+    rows    own
+    log     learn.quiz.finished
+    all_steps_seen  question by quiz, answer by sitting, right choice.correct
+    at_least  learn_seconds seconds per step
+}
+
+{field choice.question
+    one_of  question
+}
+
+{field answer.question
+    one_of  question
+}
+
+{field answer.choice
+    required
+    one_of  choice matching question
+}
+
+{field sitting.finished
+    required
+}
+
+{action mark_done
+    kind    add
+    table   done
+    fields  lesson, pupil, course
+    allow   learn.take
+    log     learn.lesson.finished
+}
+
+{field done.lesson
+    one_of  lesson
+}
+
+{on learn.quiz.finished
+    run   mark_done
+    with  lesson = $event.row.lesson
+    with  pupil  = $event.person
+    with  course = $event.project
+}
+
+{field drill.finished
+    required
+}
+
+{cleanup sitting
+    older  30 days
+    where  finished = 0
+}
+
+{cleanup drill
+    older  30 days
+    where  finished = 0
+}
+
+{action enroll
+    kind    add
+    table   enrollment
+    fields  pupil
+    with    course = $project.id
+    allow   learn.teach
+    log     learn.enrollment.added
+    for     pupil
+    once    course, pupil
+}
+
+{action join
+    kind    add
+    table   enrollment
+    fields  pupil, course
+    allow   learn.take
+    log     learn.enrollment.joined
+    once    course, pupil
+}
+
+{action take_off
+    kind    remove
+    table   enrollment
+    allow   learn.teach
+    rows    any
+    log     learn.enrollment.removed
+}
+
+{field enrollment.pupil
+    required
+}
+
+{on core.member.added
+    run   join
+    with  pupil  = $event.person
+    with  course = $event.project
+}
+
+{action add_work
+    kind    add
+    table   work
+    fields  title, out_of, position, item
+    with    course = $project.id
+    allow   learn.teach
+    log     learn.work.added
+    opens
+}
+
+{action change_work
+    kind    change
+    table   work
+    fields  title, out_of, position, item
+    allow   learn.teach
+    rows    any
+    log     learn.work.changed
+}
+
+{action remove_work
+    kind    remove
+    table   work
+    allow   learn.teach
+    rows    any
+    log     learn.work.removed
+}
+
+{field work.title
+    required
+    length  2 200
+}
+
+{field work.out_of
+    required
+}
+
+{field work.position
+    between 0 1000
+}
+
+{action add_mark
+    kind    add
+    table   mark
+    fields  points, comment
+    with    work = $at.id
+    with    course = $project.id
+    allow   learn.teach
+    log     learn.mark.added
+    beside  enrollment
+    for     pupil from enrollment
+    once    enrollment, work
+}
+
+{action change_mark
+    kind    change
+    table   mark
+    fields  points, comment
+    allow   learn.teach
+    rows    any
+    log     learn.mark.changed
+}
+
+{action remove_mark
+    kind    remove
+    table   mark
+    allow   learn.teach
+    rows    any
+    log     learn.mark.removed
+}
+
+{field mark.enrollment
+    one_of  enrollment
+}
+
+{field mark.points
+    required
+}
+
+{action add_result
+    kind    add
+    table   result
+    fields  grade, credits
+    with    course = $project.id
+    allow   learn.teach
+    log     learn.result.added
+    beside  enrollment
+    for     pupil from enrollment
+    once    enrollment
+}
+
+{action change_result
+    kind    change
+    table   result
+    fields  grade, credits
+    allow   learn.teach
+    rows    any
+    log     learn.result.changed
+}
+
+{action remove_result
+    kind    remove
+    table   result
+    allow   learn.teach
+    rows    any
+    log     learn.result.removed
+}
+
+{field result.enrollment
+    one_of  enrollment
+}
+
+{field result.grade
+    required
+    length  1 20
+}

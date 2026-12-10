@@ -1,0 +1,9 @@
+{data notes
+    from   note
+    order  title
+    load   request
+}
+
+{on home.blocks}
+<div class="bfmtest0"><p>Notes for {$reader.name} at {$account.name}</p><p class="setting">{$setting.bfmtest0_greeting} {$setting.bfmtest0_count} [{$setting.bfmtestx_other}]</p><ul>{each n in notes}<li>{n.title}</li>{/each}</ul></div>
+{/on}

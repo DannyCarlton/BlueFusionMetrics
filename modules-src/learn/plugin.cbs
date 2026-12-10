@@ -1,0 +1,27 @@
+{data courses
+    from   lesson
+    group  course
+    count  rows
+    order  course
+}
+
+{data finished
+    from   done
+    where  pupil = $reader.id
+    group  course
+    count  rows
+    index  course
+}
+
+{on home.blocks}
+{if courses}
+<div class="learn-progress">
+<h2>Your lessons</h2>
+<ul>
+{each c in courses}
+<li><a href="./projects/{c.course}/learn/lessons">{c.course|project}</a>: {if finished[c.course]}{finished[c.course].count} of {c.count} lessons done, {finished[c.course].count|percent_of c.count|rounded 0}%{else}0 of {c.count} lessons done, 0%{/if}</li>
+{/each}
+</ul>
+</div>
+{/if}
+{/on}

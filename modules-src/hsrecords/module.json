@@ -1,0 +1,102 @@
+{
+	"id": "hsrecords",
+	"name": "Homeschool Records",
+	"version": "1.0.0",
+	"core": "1.0.0",
+	"needs": {"learn": "1.0.0"},
+	"permissions": [
+		{"name": "hsrecords.keep", "scope": "project", "label": "Keep records",
+		 "description": "Set a school year's first and last day, and write any child's day and hours in it.",
+		 "roles": ["lead", "full"]},
+		{"name": "hsrecords.see", "scope": "project", "label": "See records",
+		 "description": "See every child's days and hours in a school year, not only one's own.",
+		 "roles": ["lead", "full"]},
+		{"name": "hsrecords.own", "scope": "project", "label": "Write my own day",
+		 "description": "Write one's own day and hours in a school year.",
+		 "roles": ["contributor", "full", "restricted"]},
+		{"name": "hsrecords.transcript", "scope": "site", "label": "See my transcript",
+		 "description": "Open the Transcript page: one's own school years, days, hours, courses, final grades and credits. A parent sees a child's while acting for them.",
+		 "roles": ["basic", "member"]}
+	],
+	"kinds": [
+		{"name": "hsrecords_year", "label": "School year", "plural": "School years",
+		 "levels": [{"name": "Task", "plural": "Tasks"}],
+		 "words": {"member": {"singular": "Family member", "plural": "Family"},
+		           "item": {"singular": "Task", "plural": "Tasks"}}}
+	],
+	"pages": [
+		{"path": "records", "sheet": "records.cbs", "kind": "project", "permission": "project.view", "title": "Records",
+		 "tab": "Records", "kinds": ["hsrecords_year"]},
+		{"path": "records/year/#", "sheet": "records-year.cbs", "kind": "project", "permission": "project.view",
+		 "title": "The year's dates", "row": "year", "kinds": ["hsrecords_year"]},
+		{"path": "records/week", "sheet": "records-week.cbs", "kind": "project", "permission": "project.view", "title": "This week",
+		 "tab": "This week", "kinds": ["hsrecords_year"]},
+		{"path": "records/days", "sheet": "records-days.cbs", "kind": "project", "permission": "project.view", "title": "Days",
+		 "tab": "Days", "kinds": ["hsrecords_year"]},
+		{"path": "records/day/#", "sheet": "records-day.cbs", "kind": "project", "permission": "project.view", "title": "A day",
+		 "row": "day", "kinds": ["hsrecords_year"], "after_remove": "records/days"},
+		{"path": "records/summary", "sheet": "records-summary.cbs", "kind": "project", "permission": "project.view",
+		 "title": "Year summary", "tab": "Year summary", "kinds": ["hsrecords_year"]},
+		{"path": "transcript", "sheet": "transcript.cbs", "kind": "site", "permission": "hsrecords.transcript", "title": "Transcript"},
+		{"path": "hours", "sheet": "hours.cbs", "kind": "project", "permission": "project.view", "title": "Hours",
+		 "tab": "Hours", "kinds": ["learn_course"]},
+		{"path": "hours/#", "sheet": "hours-day.cbs", "kind": "project", "permission": "project.view", "title": "Hours on a day",
+		 "row": "course_hours", "kinds": ["learn_course"], "after_remove": "hours"}
+	],
+	"add_members": [
+		{"action": "enroll", "holding": "hsrecords.own", "says": "Add every child who keeps records here", "kinds": ["hsrecords_year"]},
+		{"action": "enroll_course", "holding": "hsrecords.own", "says": "Add every child who keeps hours here", "kinds": ["learn_course"]}
+	],
+	"help": {
+		"groups": [
+			{"name": "parent", "title": "Keeping homeschool records", "for": "Parents keeping records",
+			 "needs": ["project:hsrecords.keep"],
+			 "topics": ["records-start", "school-years", "recording-days", "course-hours", "week-days", "year-summary", "transcript",
+			            "printing"]},
+			{"name": "child", "title": "Your school days", "for": "Children keeping their own records",
+			 "needs": ["project:hsrecords.own"],
+			 "topics": ["my-days"]}
+		],
+		"pages": {
+			"records": ["recording-days", "my-days"], "records/year/#": ["school-years", "my-days"],
+			"records/week": ["week-days", "my-days"], "records/days": ["week-days", "my-days"],
+			"records/day/#": ["recording-days", "my-days"], "records/summary": ["year-summary", "my-days"],
+			"transcript": ["transcript", "my-days"], "hours": ["course-hours", "my-days"], "hours/#": ["course-hours", "my-days"]
+		}
+	},
+	"tables": {
+		"year": {"label": "School year's dates", "plural": "School years' dates",
+			"fields": {
+				"first_day": {"label": "First day", "help": "The school year's first day."},
+				"last_day": {"label": "Last day", "help": "The school year's last day."}}},
+		"student": {"see_all": "hsrecords.see", "label": "Records line", "plural": "Records lines",
+			"fields": {
+				"pupil": {"label": "Child"}}},
+		"day": {"shows": "pupil", "see_all": "hsrecords.see", "label": "Day", "plural": "Days",
+			"names": {"student": "student"},
+			"fields": {
+				"on": {"label": "Day", "help": "The day the school work was done."},
+				"hours": {"label": "Hours", "help": "From 0 to 24; 1.5 is an hour and a half."},
+				"note": {"label": "Note", "help": "Optional, up to 500 characters: what was done."}}},
+		"course_line": {"see_all": "hsrecords.see", "label": "Hours line", "plural": "Hours lines",
+			"fields": {
+				"pupil": {"label": "Child"}}},
+		"course_hours": {"shows": "pupil", "see_all": "hsrecords.see", "label": "Hours on a day", "plural": "Hours on days",
+			"names": {"course_line": "course_line"},
+			"fields": {
+				"on": {"label": "Day", "help": "The day the hours were spent on this course."},
+				"hours": {"label": "Hours", "help": "From 0 to 24; 1.5 is an hour and a half."}}}
+	},
+	"log": [
+		{"name": "hsrecords.year.set", "says": "set the first and last day of the {project}"},
+		{"name": "hsrecords.year.changed", "says": "changed the first and last day of the {project}"},
+		{"name": "hsrecords.student.added", "says": "added a child's records line to the {project}"},
+		{"name": "hsrecords.day.added", "says": "recorded a day in the {project}"},
+		{"name": "hsrecords.day.changed", "says": "changed a recorded day in the {project}"},
+		{"name": "hsrecords.day.removed", "says": "put a recorded day in the bin"},
+		{"name": "hsrecords.course_line.added", "says": "added a child's hours line to the {project}"},
+		{"name": "hsrecords.hours.added", "says": "recorded hours in the {project}"},
+		{"name": "hsrecords.hours.changed", "says": "changed recorded hours in the {project}"},
+		{"name": "hsrecords.hours.removed", "says": "put recorded hours in the bin"}
+	]
+}

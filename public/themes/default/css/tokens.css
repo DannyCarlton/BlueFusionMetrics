@@ -1,0 +1,336 @@
+/*
+ * Theme settings (M3 Part 3, Q9 A): the one set of colors and sizes the
+ * whole page reads. Components read only from here and never hardcode a
+ * color, size, radius or duration: changing this file changes the page.
+ *
+ * EVERY THEME DEFINES EVERY COLOR SETTING in two blocks, with exactly these
+ * selectors (core/Template/ThemeTokens checks both, and that text can be
+ * read on its backgrounds):
+ *
+ *   :root { ... }                        light, and the shared sizes
+ *   :root[data-bs-theme="dark"] { ... }  dark, when the person chose Dark
+ *
+ * and, when theme.json says "dark": true, the same dark values a second
+ * time inside the device media query below, on
+ * :root:not([data-bs-theme="light"]), for people on "Same as my device"
+ * (layout.tpl prints no attribute for them). The two dark blocks must hold
+ * the same values. A theme that only changes colors writes just the
+ * settings it changes, in the same three blocks: its file loads after this
+ * one (theme.json order) and wins.
+ *
+ * Each setting is one plain value: a color as #rgb, #rrggbb or #rrggbbaa,
+ * a size, a font list. No var() or color-mix() inside a setting, so the
+ * check can read it.
+ *
+ * Bootstrap 5.3 reads its own --bs-* variables; the hand-over block at the
+ * bottom feeds them from these settings, so its parts follow the theme
+ * without overriding Bootstrap's selectors.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* --- surface ------------------------------------------------------- */
+  --bfm-bg:            #ebf0f7;
+  --bfm-surface:       #ffffff;
+  --bfm-surface-sunk:  #f0f4fa;
+  --bfm-inverse:       #14284a;   /* dark surface on a light theme (tooltips) */
+
+  /* --- ink ----------------------------------------------------------- */
+  --bfm-ink:           #17202b;
+  --bfm-ink-muted:     #526175;
+  --bfm-ink-inverse:   #f3f6fb;
+
+  /* --- line ---------------------------------------------------------- */
+  --bfm-line:          #d6dfeb;
+  --bfm-line-strong:   #b6c4d7;
+  --bfm-line-inverse:  #ffffff14;   /* a faint edge on --bfm-inverse */
+
+  /* --- accent, links, focus ------------------------------------------ */
+  --bfm-accent:        #1557c2;
+  --bfm-accent-ink:    #ffffff;   /* text on --bfm-accent */
+  --bfm-link:          #1557c2;
+  --bfm-link-hover:    #0d3d8c;
+  --bfm-focus:         #1557c2;   /* the focus outline */
+
+  /* --- tones: good, watch, problem, information ----------------------- */
+  /* Each as text on the surface, its ink as text on the tone itself, and a
+     soft background for a box or a highlighted line. */
+  --bfm-ok:            #1d7834;
+  --bfm-ok-ink:        #ffffff;
+  --bfm-ok-soft:       #e4f3e7;
+  --bfm-warn:          #ad5100;
+  --bfm-warn-ink:      #ffffff;
+  --bfm-warn-soft:     #fcede0;
+  --bfm-bad:           #c42b29;
+  --bfm-bad-ink:       #ffffff;
+  --bfm-bad-soft:      #fbeaea;
+  --bfm-info:          #1d62bd;
+  --bfm-info-ink:      #ffffff;
+  --bfm-info-soft:     #e5eefa;
+
+  /* --- the note box -------------------------------------------------- */
+  --bfm-note-bg:       #fff8e1;
+  --bfm-note-line:     #efdca2;
+  --bfm-note-ink:      #674f00;
+
+  /* --- the top bar (M3 Part 5a, Danny 11-30: set 2, the blue bar) ----- */
+  --bfm-bar-bg:         #1557c2;
+  --bfm-bar-ink:        #ffffff;   /* its name and Menu button */
+  --bfm-bar-link:       #e2ebfb;   /* its links */
+  --bfm-bar-link-hover: #ffffff;   /* a link under the pointer */
+  --bfm-bar-line:       #1557c2;   /* the line under it */
+  --bfm-bar-muted:      #d0def7;   /* your name in it */
+
+  /* --- project colors (C1 P-6 A) ------------------------------------- */
+  /* Stored by name; shown as a mark beside the name, never as the name's
+     text color. Every shade has at least 3:1 contrast against
+     --bfm-surface (WCAG 1.4.11, non-text). */
+  --bfm-project-red:    #d32f2f;
+  --bfm-project-orange: #e65100;
+  --bfm-project-amber:  #b26a00;
+  --bfm-project-yellow: #8f7a00;
+  --bfm-project-lime:   #5b8c00;
+  --bfm-project-green:  #2e7d32;
+  --bfm-project-teal:   #00796b;
+  --bfm-project-cyan:   #0083a3;
+  --bfm-project-blue:   #1e63c4;
+  --bfm-project-indigo: #3f4fb3;
+  --bfm-project-purple: #7b3fb0;
+  --bfm-project-gray:   #6b7280;
+
+  /* --- elevation ----------------------------------------------------- */
+  /* Two-layer shadows. A single large blur is what makes a popup look flat
+     and cheap; a tight contact shadow plus a soft ambient one reads as a real
+     object sitting above the page. */
+  --bfm-shadow-1: 0 1px 2px #1018281a;
+  --bfm-shadow-2: 0 1px 2px #1018281a, 0 6px 16px -4px #1018282e;
+  --bfm-shadow-3: 0 1px 3px #1018281f, 0 12px 28px -6px #10182838;
+
+  /* --- type (Q14 A: the device's own font) ---------------------------- */
+  --bfm-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bfm-font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
+  --bfm-text-xs:   0.75rem;
+  --bfm-text-sm:   0.8125rem;
+  --bfm-text-base: 1rem;
+  --bfm-text-lg:   1.125rem;
+  --bfm-h1:        1.4rem;
+  --bfm-h2:        1.2rem;
+  --bfm-h3:        1.05rem;
+  --bfm-line-height:       1.55;
+  --bfm-line-height-tight: 1.25;
+  --bfm-focus-width: 2px;
+
+  /* --- widths --------------------------------------------------------- */
+  /* M3 Part 5b (Danny 11-30 A): every page in ProjectCamp's frame, its 1170
+     pixels; a page with a side column (a project's overview, the Projects
+     home) gives it ProjectCamp's share. Forms and long text keep to
+     --bfm-page-width inside the frame, so a line stays readable. */
+  --bfm-frame-width:  73.125rem; /* the page's box, at most */
+  --bfm-side-width:   19.5rem;   /* the side column */
+  --bfm-page-width:   44rem;     /* the longest a form or a line of text runs */
+  --bfm-column-width: 24rem;     /* a narrow form (the login box) */
+
+  /* --- boxes and heading bars (M3 Part 5b) ---------------------------- */
+  /* ProjectCamp's proportions at its 13px text, scaled to 16px (Danny
+     11-30 A): its 20px box padding, 40px heading bars with an 18px title,
+     and 25px side-column bars with a 12px title. */
+  --bfm-box-pad:         1.5rem;
+  --bfm-head-bar-height: 3.0625rem;
+  --bfm-head-bar-size:   1.375rem;
+  --bfm-side-bar-height: 1.9375rem;
+  --bfm-side-bar-size:   0.9375rem;
+
+  /* --- space --------------------------------------------------------- */
+  --bfm-space-1: 0.25rem;
+  --bfm-space-2: 0.5rem;
+  --bfm-space-3: 0.75rem;
+  --bfm-space-4: 1rem;
+  --bfm-space-6: 1.5rem;
+
+  /* --- shape --------------------------------------------------------- */
+  --bfm-radius-sm: 4px;
+  --bfm-radius:    6px;
+  --bfm-radius-lg: 10px;
+
+  /* --- motion -------------------------------------------------------- */
+  /* Short and linear-ish. Anything with overshoot or above ~150ms on a hover
+     affordance feels sluggish once you have seen it fifty times in a session. */
+  --bfm-duration-fast: 110ms;
+  --bfm-duration:      180ms;
+  --bfm-ease: cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+:root[data-bs-theme="dark"] {
+  color-scheme: dark;
+
+  --bfm-bg:            #0e131a;
+  --bfm-surface:       #161d27;
+  --bfm-surface-sunk:  #1d2531;
+  --bfm-inverse:       #e9eff7;
+
+  --bfm-ink:           #e5ebf3;
+  --bfm-ink-muted:     #9babbf;
+  --bfm-ink-inverse:   #161d27;
+
+  --bfm-line:          #263142;
+  --bfm-line-strong:   #374459;
+  --bfm-line-inverse:  #0000001f;
+
+  --bfm-accent:        #5a9bff;
+  --bfm-accent-ink:    #09101b;
+  --bfm-link:          #82b4ff;
+  --bfm-link-hover:    #b0cfff;
+  --bfm-focus:         #82b4ff;
+
+  /* Tones light enough to read on the dark surface. */
+  --bfm-ok:            #5cc96e;
+  --bfm-ok-ink:        #09101b;
+  --bfm-ok-soft:       #15291c;
+  --bfm-warn:          #ffa35c;
+  --bfm-warn-ink:      #09101b;
+  --bfm-warn-soft:     #32240f;
+  --bfm-bad:           #ff7577;
+  --bfm-bad-ink:       #09101b;
+  --bfm-bad-soft:      #381a1c;
+  --bfm-info:          #6aa6f5;
+  --bfm-info-ink:      #09101b;
+  --bfm-info-soft:     #16243a;
+
+  --bfm-note-bg:       #2f2814;
+  --bfm-note-line:     #4a4020;
+  --bfm-note-ink:      #e8c25a;
+
+  /* --- the top bar (M3 Part 5a, Danny 11-30: set 2, the blue bar) ----- */
+  --bfm-bar-bg:         #123068;
+  --bfm-bar-ink:        #ffffff;   /* its name and Menu button */
+  --bfm-bar-link:       #c3d7fa;   /* its links */
+  --bfm-bar-link-hover: #ffffff;   /* a link under the pointer */
+  --bfm-bar-line:       #123068;   /* the line under it */
+  --bfm-bar-muted:      #b2c6ea;   /* your name in it */
+
+  --bfm-project-red:    #f26b6b;
+  --bfm-project-orange: #ff8a3d;
+  --bfm-project-amber:  #f0a92e;
+  --bfm-project-yellow: #e8d23a;
+  --bfm-project-lime:   #a3d94a;
+  --bfm-project-green:  #5cc46a;
+  --bfm-project-teal:   #3cc1b0;
+  --bfm-project-cyan:   #4fc8e8;
+  --bfm-project-blue:   #6aa2f2;
+  --bfm-project-indigo: #8c96f0;
+  --bfm-project-purple: #c08af0;
+  --bfm-project-gray:   #9aa4b0;
+
+  --bfm-shadow-1: 0 1px 2px #00000066;
+  --bfm-shadow-2: 0 1px 2px #00000066, 0 6px 16px -4px #0000008c;
+  --bfm-shadow-3: 0 1px 3px #00000073, 0 12px 28px -6px #00000099;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) {
+    color-scheme: dark;
+
+    --bfm-bg:            #0e131a;
+    --bfm-surface:       #161d27;
+    --bfm-surface-sunk:  #1d2531;
+    --bfm-inverse:       #e9eff7;
+
+    --bfm-ink:           #e5ebf3;
+    --bfm-ink-muted:     #9babbf;
+    --bfm-ink-inverse:   #161d27;
+
+    --bfm-line:          #263142;
+    --bfm-line-strong:   #374459;
+    --bfm-line-inverse:  #0000001f;
+
+    --bfm-accent:        #5a9bff;
+    --bfm-accent-ink:    #09101b;
+    --bfm-link:          #82b4ff;
+    --bfm-link-hover:    #b0cfff;
+    --bfm-focus:         #82b4ff;
+
+    /* Tones light enough to read on the dark surface. */
+    --bfm-ok:            #5cc96e;
+    --bfm-ok-ink:        #09101b;
+    --bfm-ok-soft:       #15291c;
+    --bfm-warn:          #ffa35c;
+    --bfm-warn-ink:      #09101b;
+    --bfm-warn-soft:     #32240f;
+    --bfm-bad:           #ff7577;
+    --bfm-bad-ink:       #09101b;
+    --bfm-bad-soft:      #381a1c;
+    --bfm-info:          #6aa6f5;
+    --bfm-info-ink:      #09101b;
+    --bfm-info-soft:     #16243a;
+
+    --bfm-note-bg:       #2f2814;
+    --bfm-note-line:     #4a4020;
+    --bfm-note-ink:      #e8c25a;
+
+    /* --- the top bar (M3 Part 5a, Danny 11-30: set 2, the blue bar) ----- */
+    --bfm-bar-bg:         #123068;
+    --bfm-bar-ink:        #ffffff;   /* its name and Menu button */
+    --bfm-bar-link:       #c3d7fa;   /* its links */
+    --bfm-bar-link-hover: #ffffff;   /* a link under the pointer */
+    --bfm-bar-line:       #123068;   /* the line under it */
+    --bfm-bar-muted:      #b2c6ea;   /* your name in it */
+
+    --bfm-project-red:    #f26b6b;
+    --bfm-project-orange: #ff8a3d;
+    --bfm-project-amber:  #f0a92e;
+    --bfm-project-yellow: #e8d23a;
+    --bfm-project-lime:   #a3d94a;
+    --bfm-project-green:  #5cc46a;
+    --bfm-project-teal:   #3cc1b0;
+    --bfm-project-cyan:   #4fc8e8;
+    --bfm-project-blue:   #6aa2f2;
+    --bfm-project-indigo: #8c96f0;
+    --bfm-project-purple: #c08af0;
+    --bfm-project-gray:   #9aa4b0;
+
+    --bfm-shadow-1: 0 1px 2px #00000066;
+    --bfm-shadow-2: 0 1px 2px #00000066, 0 6px 16px -4px #0000008c;
+    --bfm-shadow-3: 0 1px 3px #00000073, 0 12px 28px -6px #00000099;
+  }
+}
+
+/* Hand the settings to Bootstrap so its parts follow the theme without
+   selector overrides (Part 4 extends this to everything those parts read).
+
+   The second selector is on purpose (M3 Part 4a, 11-27). Bootstrap sets its
+   own values on [data-bs-theme=dark], and bootstrap-device-dark.css sets
+   them for Same as my device on :root:not([data-bs-theme=light]), which
+   outranks a plain :root whatever the load order. Without it, a dark
+   device would draw Bootstrap's grays (#212529, #495057) where Dark draws
+   the theme's. With it, this block matches with that same weight in both
+   dark ways and, loading after Bootstrap's files, wins in all three looks.
+   Bootstrap reads links through --bs-link-color-rgb, which cannot be made
+   from a #rrggbb setting here: app.css colors links itself. */
+:root,
+:root:not([data-bs-theme="light"]) {
+  --bs-body-bg: var(--bfm-bg);
+  --bs-body-color: var(--bfm-ink);
+  --bs-body-font-family: var(--bfm-font);
+  --bs-body-font-size: var(--bfm-text-base);
+  --bs-body-line-height: var(--bfm-line-height);
+  --bs-emphasis-color: var(--bfm-ink);
+  --bs-secondary-color: var(--bfm-ink-muted);
+  --bs-secondary-bg: var(--bfm-surface-sunk);
+  --bs-tertiary-color: var(--bfm-ink-muted);
+  --bs-tertiary-bg: var(--bfm-surface-sunk);
+  --bs-heading-color: inherit;
+  --bs-code-color: var(--bfm-ink);
+  --bs-highlight-color: var(--bfm-note-ink);
+  --bs-highlight-bg: var(--bfm-note-bg);
+  --bs-border-color: var(--bfm-line);
+  --bs-border-color-translucent: var(--bfm-line);
+  --bs-border-radius: var(--bfm-radius);
+  --bs-border-radius-sm: var(--bfm-radius-sm);
+  --bs-border-radius-lg: var(--bfm-radius-lg);
+  --bs-primary: var(--bfm-accent);
+  --bs-link-color: var(--bfm-link);
+  --bs-link-hover-color: var(--bfm-link-hover);
+  --bs-font-sans-serif: var(--bfm-font);
+  --bs-font-monospace: var(--bfm-font-mono);
+}

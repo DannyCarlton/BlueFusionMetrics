@@ -1,0 +1,109 @@
+{table unit
+    title     text 200
+    position  count
+    course    project
+}
+
+{table lesson
+    title        text 200
+    body         note
+    position     count
+    unit         id
+    opens_after  id
+    course       project
+}
+
+{table done
+    owned
+    lesson    id
+    pupil     person
+    course    project
+    finished  flag
+}
+
+{table quiz
+    lesson    id
+    title     text 200
+    course    project
+}
+
+{table question
+    quiz      id
+    title     text 500
+    position  count
+    course    project
+}
+
+{table choice
+    question  id
+    text      text 500
+    correct   flag
+    course    project
+}
+
+{table sitting
+    owned
+    quiz      id
+    lesson    id
+    pupil     person
+    course    project
+    finished  flag
+}
+
+{table answer
+    owned
+    sitting   id
+    question  id
+    choice    id
+    course    project
+}
+
+{table drill
+    owned
+    quiz      id
+    lesson    id
+    pupil     person
+    course    project
+    finished  flag
+}
+
+{table drill_answer
+    owned
+    drill     id
+    question  id
+    knew      text 3
+    course    project
+}
+
+{table enrollment
+    owned
+    pupil     person
+    course    project
+}
+
+{table work
+    title     text 200
+    out_of    number
+    position  count
+    item      item
+    course    project
+}
+
+{table mark
+    owned
+    enrollment  id
+    work        id
+    pupil       person
+    points      number
+    comment     note
+    course      project
+}
+
+{table result
+    owned
+    enrollment  id
+    pupil       person
+    grade       text 20
+    credits     number
+    course      project
+}

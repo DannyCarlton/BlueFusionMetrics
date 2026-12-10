@@ -1,0 +1,36 @@
+{data this
+    from   enrollment
+    where  id = $at.id
+}
+
+{data works
+    from   work
+    where  course = $project.id
+    order  position
+}
+
+{data marks
+    from   mark
+    where  enrollment = $at.id
+    index  work
+}
+
+{data results
+    from   result
+    where  enrollment = $at.id
+}
+
+{page project}
+{each g in this}<h2>Gradebook: {g.pupil|person}</h2>{/each}
+<p><a href="../../gradebook">The whole gradebook</a></p>
+{if works}
+<h3>Marks</h3>
+<ol class="marks">
+{each w in works}<li class="mark-line"><span class="work">{w.title}</span>: {if marks[w.id]}<span class="points">{marks[w.id].points|rounded 4} of {w.out_of|rounded 4}</span>{if marks[w.id].comment} <span class="comment">{marks[w.id].comment}</span>{/if}{else}<span class="badge text-bg-secondary not-yet">not yet marked</span>{/if}</li>
+{/each}
+</ol>
+{/if}
+{each r in results}<p class="final-grade">Final grade: {r.grade}{if r.credits} (credits: {r.credits|rounded 4}){/if}</p>{/each}
+{each g in this}{if g.pupil = $reader.id}{else}<p class="teach-links">{each w in works}{if marks[w.id]}<a href="../../teach/mark/{marks[w.id].id}">Change the mark for {w.title}</a> {/if}{/each}{each r in results}<a href="../../teach/result/{r.id}">Change the final grade</a>{/each}</p>{/if}{/each}
+<div class="teach-only">{part form take_off}</div>
+{/page}

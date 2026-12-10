@@ -1,0 +1,10 @@
+{data all
+    from   note
+    order  title
+}
+
+{page site}
+<h1>Test board</h1>
+<p class="bfmtesta-greeting">{$setting.bfmtesta_greeting}</p>
+<ul class="bfmtesta-board">{each n in all}<li>{n.title}</li>{/each}</ul>
+{/page}

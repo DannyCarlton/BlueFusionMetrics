@@ -1,0 +1,129 @@
+/*
+ * The OpenSchoolhouse theme (M3 Part 8a, Q15 A): colors only, loaded after
+ * the default theme's stylesheets. A schoolhouse-red top bar on a warm paper
+ * page, a slate-blue accent; done, due and overdue as BlueFusionMetrics'
+ * own. The colors are the ones chosen on the color sample (Part 4f,
+ * devstatus/scripts/m3p4f-sample/sets.py, set "osh"; Danny 11-30: "Okay,
+ * for now").
+ *
+ * Every setting it changes is in all three blocks, the two dark ones the
+ * same (ThemeTokens' light-only rule): a color set only in light would keep
+ * the default's dark color in Dark. Sizes, fonts, shadows and the project
+ * colors are the default theme's.
+ */
+
+:root {
+  --bfm-bg: #f5f1e8;
+  --bfm-surface: #fffdf8;
+  --bfm-surface-sunk: #f4efe4;
+  --bfm-inverse: #2b251d;
+  --bfm-ink: #2a241c;
+  --bfm-ink-muted: #655848;
+  --bfm-ink-inverse: #faf6ee;
+  --bfm-line: #e3dac8;
+  --bfm-line-strong: #c9bca3;
+  --bfm-accent: #24587f;
+  --bfm-accent-ink: #ffffff;
+  --bfm-link: #22557b;
+  --bfm-link-hover: #163c58;
+  --bfm-focus: #24587f;
+  --bfm-ok: #25763a;
+  --bfm-ok-ink: #ffffff;
+  --bfm-ok-soft: #e6f1e2;
+  --bfm-warn: #a14e00;
+  --bfm-warn-ink: #ffffff;
+  --bfm-warn-soft: #f9ebd9;
+  --bfm-bad: #b3261e;
+  --bfm-bad-ink: #ffffff;
+  --bfm-bad-soft: #f8e6e2;
+  --bfm-info: #22557b;
+  --bfm-info-ink: #ffffff;
+  --bfm-info-soft: #e3ecf2;
+  --bfm-note-bg: #fdf5d8;
+  --bfm-note-line: #e8d699;
+  --bfm-note-ink: #634c00;
+  --bfm-bar-bg: #9b2a22;
+  --bfm-bar-ink: #ffffff;
+  --bfm-bar-link: #fbe4dd;
+  --bfm-bar-link-hover: #ffffff;
+  --bfm-bar-line: #9b2a22;
+  --bfm-bar-muted: #f2cfc6;
+}
+
+:root[data-bs-theme="dark"] {
+  --bfm-bg: #16120e;
+  --bfm-surface: #201b16;
+  --bfm-surface-sunk: #29231d;
+  --bfm-inverse: #f1eadf;
+  --bfm-ink: #efe8dc;
+  --bfm-ink-muted: #b0a493;
+  --bfm-ink-inverse: #201b16;
+  --bfm-line: #3a3229;
+  --bfm-line-strong: #4e4438;
+  --bfm-accent: #7cb0db;
+  --bfm-accent-ink: #120f0b;
+  --bfm-link: #8dbbe2;
+  --bfm-link-hover: #b7d5ee;
+  --bfm-focus: #8dbbe2;
+  --bfm-ok: #72c27a;
+  --bfm-ok-ink: #120f0b;
+  --bfm-ok-soft: #1c2a1b;
+  --bfm-warn: #f2a25a;
+  --bfm-warn-ink: #120f0b;
+  --bfm-warn-soft: #33250f;
+  --bfm-bad: #f27a6f;
+  --bfm-bad-ink: #120f0b;
+  --bfm-bad-soft: #3b1c18;
+  --bfm-info: #8dbbe2;
+  --bfm-info-ink: #120f0b;
+  --bfm-info-soft: #1a2733;
+  --bfm-note-bg: #2f2814;
+  --bfm-note-line: #4a4020;
+  --bfm-note-ink: #e8c25a;
+  --bfm-bar-bg: #5c1a15;
+  --bfm-bar-ink: #fbf1ee;
+  --bfm-bar-link: #f5cdc4;
+  --bfm-bar-link-hover: #ffffff;
+  --bfm-bar-line: #5c1a15;
+  --bfm-bar-muted: #e3bdb5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) {
+    --bfm-bg: #16120e;
+    --bfm-surface: #201b16;
+    --bfm-surface-sunk: #29231d;
+    --bfm-inverse: #f1eadf;
+    --bfm-ink: #efe8dc;
+    --bfm-ink-muted: #b0a493;
+    --bfm-ink-inverse: #201b16;
+    --bfm-line: #3a3229;
+    --bfm-line-strong: #4e4438;
+    --bfm-accent: #7cb0db;
+    --bfm-accent-ink: #120f0b;
+    --bfm-link: #8dbbe2;
+    --bfm-link-hover: #b7d5ee;
+    --bfm-focus: #8dbbe2;
+    --bfm-ok: #72c27a;
+    --bfm-ok-ink: #120f0b;
+    --bfm-ok-soft: #1c2a1b;
+    --bfm-warn: #f2a25a;
+    --bfm-warn-ink: #120f0b;
+    --bfm-warn-soft: #33250f;
+    --bfm-bad: #f27a6f;
+    --bfm-bad-ink: #120f0b;
+    --bfm-bad-soft: #3b1c18;
+    --bfm-info: #8dbbe2;
+    --bfm-info-ink: #120f0b;
+    --bfm-info-soft: #1a2733;
+    --bfm-note-bg: #2f2814;
+    --bfm-note-line: #4a4020;
+    --bfm-note-ink: #e8c25a;
+    --bfm-bar-bg: #5c1a15;
+    --bfm-bar-ink: #fbf1ee;
+    --bfm-bar-link: #f5cdc4;
+    --bfm-bar-link-hover: #ffffff;
+    --bfm-bar-line: #5c1a15;
+    --bfm-bar-muted: #e3bdb5;
+  }
+}

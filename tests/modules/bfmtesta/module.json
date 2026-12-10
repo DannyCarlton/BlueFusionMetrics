@@ -1,0 +1,52 @@
+{
+	"id": "bfmtesta",
+	"name": "Test module A",
+	"version": "0.1.0",
+	"core": "0.14.0",
+	"settings": [
+		{"name": "bfmtesta_greeting", "type": "text", "label": "Greeting", "max": 40, "default": "Hello <there>"}
+	],
+	"permissions": [
+		{"name": "bfmtesta.see", "scope": "project", "label": "See test notes", "description": "Open the test module's project pages and answer its quizzes.", "roles": ["lead", "contributor", "full"]},
+		{"name": "bfmtesta.write", "scope": "project", "label": "Write test notes", "description": "Add, change and remove test notes, questions and choices.", "roles": ["lead", "full"]},
+		{"name": "bfmtesta.see_all", "scope": "project", "label": "See every answer", "description": "See everyone's answers to the test quizzes.", "roles": ["lead"]},
+		{"name": "bfmtesta.board", "scope": "site", "label": "See the test board", "description": "Open the test module's site page.", "roles": ["admin", "member"]}
+	],
+	"kinds": [
+		{"name": "bfmtesta_course", "label": "Test course", "plural": "Test courses",
+		 "levels": [{"name": "Unit", "plural": "Units"}],
+		 "words": {"member": {"singular": "Pupil", "plural": "Pupils"}}}
+	],
+	"pages": [
+		{"path": "", "sheet": "board.cbs", "kind": "site", "permission": "bfmtesta.board", "title": "Test board"},
+		{"path": "notes", "sheet": "notes.cbs", "kind": "project", "permission": "bfmtesta.see", "title": "Test notes", "tab": "Test notes"},
+		{"path": "note/#", "sheet": "note.cbs", "kind": "project", "permission": "bfmtesta.see", "title": "Test note", "row": "note", "after_remove": "notes"},
+		{"path": "setup", "sheet": "setup.cbs", "kind": "project", "permission": "bfmtesta.write", "title": "Test quiz setup"},
+		{"path": "drill", "sheet": "drill.cbs", "kind": "project", "permission": "bfmtesta.see", "title": "Test drill"},
+		{"path": "quiz/#", "sheet": "quiz.cbs", "kind": "project", "permission": "bfmtesta.see", "title": "Test quiz"}
+	],
+	"tables": {
+		"note": {"shows": "title", "page": "note/#", "search": ["body"], "comments": true, "tags": true, "files": true,
+			"label": "Test note", "plural": "Test notes",
+			"fields": {"title": {"label": "Title", "help": "A few words."}, "body": {"label": "Notes"}, "done": {"label": "Done"}}},
+		"question": {"shows": "title", "fields": {"title": {"label": "Question"}, "position": {"label": "Position"}}},
+		"choice": {"shows": "text", "fields": {"question": {"label": "Question"}, "text": {"label": "Choice"}, "correct": {"label": "Right answer"}}},
+		"answer": {"see_all": "bfmtesta.see_all", "label": "Test answer", "plural": "Test answers",
+			"fields": {"knew": {"label": "Did you know it?"}, "choice": {"label": "Your answer"}}},
+		"attempt": {"fields": {"pupil": {"label": "Pupil"}, "course": {"label": "Course"}}}
+	},
+	"log": [
+		{"name": "bfmtesta.note.added", "says": "added the test note {thing}", "feed": true, "see": "bfmtesta.see"},
+		{"name": "bfmtesta.note.changed", "says": "changed the test note {thing}"},
+		{"name": "bfmtesta.note.done", "says": "marked the test note {thing}"},
+		{"name": "bfmtesta.note.removed", "says": "removed the test note {thing}"},
+		{"name": "bfmtesta.question.added", "says": "added the test question {thing}"},
+		{"name": "bfmtesta.choice.added", "says": "added the test choice {thing}"},
+		{"name": "bfmtesta.answer.added", "says": "answered a test question"},
+		{"name": "bfmtesta.answer.picked", "says": "picked a test answer"},
+		{"name": "bfmtesta.attempt.started", "says": "started a test attempt"}
+	],
+	"notify": [
+		{"name": "bfmtesta_note", "label": "A test note was added", "start": "now", "lines": ["bfmtesta.note.added"], "who": ["followers", "project"]}
+	]
+}

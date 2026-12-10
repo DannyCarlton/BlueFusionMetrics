@@ -1,0 +1,32 @@
+{table note
+    title   text 200
+    body    note
+    done    flag
+    course  project
+}
+
+{table question
+    title     text 200
+    position  count
+    course    project
+}
+
+{table choice
+    question  id
+    text      text 100
+    correct   flag
+    course    project
+}
+
+{table answer
+    owned
+    question  id
+    knew      text 3
+    choice    id
+    course    project
+}
+
+{table attempt
+    pupil   person
+    course  project
+}

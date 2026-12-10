@@ -1,0 +1,1192 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/core/no-phar.php';   // the phar reader off (M1 Part 6b step 15c)
+
+/**
+ * A2 self-test: the template resolver, compiler and engine, driven directly.
+ *
+ *   php -d opcache.enable_cli=0 bin\template-selftest.php
+ *
+ * Builds a throwaway site tree in the system temp folder (themes, modules,
+ * core/templates), so it never touches the real templates and can create the
+ * awkward cases on purpose. Exit code 0 when every check passes.
+ *
+ * What it cannot prove: that core/services.php wires the engine the way these
+ * tests build it. The live fetch through the status page (build step 7) is what
+ * catches that -- the lesson of A1's two wiring bugs.
+ */
+
+$base = dirname(__DIR__);
+
+// The classes, without booting the application (no config, no database).
+spl_autoload_register(static function (string $class) use ($base): void
+	{
+	$prefix = 'Bfm\\Core\\';
+	if (str_starts_with($class, $prefix))
+		{
+		$path = $base . '/core/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+		if (is_file($path))
+			{
+			require $path;
+			}
+		}
+	});
+
+// Load the helpers (Engine.php also does this when it is first used).
+require_once $base . '/core/Template/helpers.php';
+
+use Bfm\Core\Files\LogoPicture;
+use Bfm\Core\Files\UploadRefused;
+use Bfm\Core\Settings\SiteAccent;
+use Bfm\Core\Settings\SiteLogo;
+use Bfm\Core\Template\AccentStyle;
+use Bfm\Core\Template\Compiler;
+use Bfm\Core\Template\Engine;
+use Bfm\Core\Template\FormCheck;
+use Bfm\Core\Template\ModuleClasses;
+use Bfm\Core\Template\TemplateError;
+use Bfm\Core\Template\TemplateName;
+use Bfm\Core\Template\ThemeAssets;
+use Bfm\Core\Template\ThemeCheck;
+use Bfm\Core\Template\ThemeManifest;
+use Bfm\Core\Template\ThemeResolver;
+use Bfm\Core\Template\ThemeTokens;
+
+$pass = 0;
+$fail = 0;
+
+$check = static function (string $label, bool $ok, string $detail = '') use (&$pass, &$fail): void
+	{
+	if ($ok)
+		{
+		$pass++;
+		echo "  ok    {$label}\n";
+		}
+	else
+		{
+		$fail++;
+		echo "  FAIL  {$label}" . ($detail !== '' ? "\n        {$detail}" : '') . "\n";
+		}
+	};
+
+$throws = static function (callable $fn): ?string
+	{
+	try
+		{
+		$fn();
+		}
+	catch (TemplateError $e)
+		{
+		return $e->getMessage();
+		}
+	return null;
+	};
+
+// ------------------------------------------------------------ scratch tree
+
+$root = rtrim(sys_get_temp_dir(), '\\/') . DIRECTORY_SEPARATOR . 'bfm-tpl-test-' . bin2hex(random_bytes(4));
+
+$write = static function (string $rel, string $contents) use ($root): void
+	{
+	$path = $root . '/' . $rel;
+	if (!is_dir(dirname($path)))
+		{
+		mkdir(dirname($path), 0777, true);
+		}
+	file_put_contents($path, $contents);
+	};
+
+$rmTree = static function (string $dir) use (&$rmTree): void
+	{
+	foreach (scandir($dir) ?: [] as $f)
+		{
+		if ($f === '.' || $f === '..')
+			{
+			continue;
+			}
+		$p = $dir . DIRECTORY_SEPARATOR . $f;
+		is_dir($p) ? $rmTree($p) : unlink($p);
+		}
+	rmdir($dir);
+	};
+
+// One template name per D8 level, each existing only at its level, plus a
+// shared name present at every core level so precedence is visible.
+$write('themes/custom/templates/modules/osh/l1.tpl', 'L1');
+$write('modules/osh/templates/l2.tpl', 'L2');
+$write('modules/osh/templates/l1.tpl', 'L2-shadowed');
+$write('themes/custom/templates/l3.tpl', 'L3');
+$write('themes/default/templates/l4.tpl', 'L4');
+$write('core/templates/l5.tpl', 'L5');
+$write('themes/custom/templates/shared.tpl', 'from-custom');
+$write('themes/default/templates/shared.tpl', 'from-default');
+$write('core/templates/shared.tpl', 'from-core');
+$write('core/templates/only-core.tpl', 'core-only');
+
+try
+	{
+	// ------------------------------------------------------------ names
+	echo "Names\n";
+
+	foreach (['home', 'projects/show', 'osh::students/list', 'a-b_c/d1'] as $ok)
+		{
+		$check("accepts \"{$ok}\"", $throws(static fn () => TemplateName::parse($ok)) === null);
+		}
+
+	$bad = ['', '../secret', 'a/../b', '/abs', 'C:/x', 'a\\b', "a\0b", 'Home', 'a//b', 'a/', 'OSH::x', '::x', 'a b', 'x.tpl'];
+	foreach ($bad as $b)
+		{
+		$shown = addcslashes($b, "\0\\");
+		$check("refuses \"{$shown}\"", $throws(static fn () => TemplateName::parse($b)) !== null);
+		}
+
+	// ------------------------------------------------------------ resolver
+	echo "Resolver (D8 chain; one copy since M3 Part 2)\n";
+
+	$r = new ThemeResolver($root, 'custom');
+
+	$expect = [
+		'osh::l1' => 'L1', 'l3' => 'L3', 'l5' => 'L5',
+		'shared' => 'from-custom', 'only-core' => 'core-only',
+		];
+	foreach ($expect as $name => $body)
+		{
+		$got = null;
+		try
+			{
+			$got = file_get_contents($r->resolve($name));
+			}
+		catch (TemplateError $e)
+			{
+			$got = 'ERROR ' . $e->getMessage();
+			}
+		$check("level for \"{$name}\"", $got === $body, "got: {$got}");
+		}
+
+	// M1 Part 5: modules/{m}/templates/ is no longer a level (every module
+	// is CBS and carries no .tpl). The file exists in the scratch tree.
+	$check('a module folder is never read for templates (M1 Part 5)', $throws(static fn () => $r->resolve('osh::l2')) !== null);
+	$check('core name never finds a module template', $throws(static fn () => $r->resolve('l2')) !== null);
+	$check('module name never finds a core template', $throws(static fn () => $r->resolve('osh::l5')) !== null);
+
+	$check('M3 Part 2: themes/default/templates is never read (level 4 gone)', $throws(static fn () => $r->resolve('l4')) !== null);
+
+	$msg = (string) $throws(static fn () => $r->resolve('missing'));
+	$check('not-found message lists every path tried', substr_count($msg, '.tpl') === 2, $msg);
+
+	$rDefault = new ThemeResolver($root, 'default');
+	$check('active=default: core/templates alone', count($rDefault->candidates(TemplateName::parse('x'))) === 1);
+	$check('active=default: shared comes from core/templates, the one copy', file_get_contents($rDefault->resolve('shared')) === 'from-core');
+	$check('active=default: never themes/default/templates', $throws(static fn () => $rDefault->resolve('l4')) !== null);
+	$check('active=default: a module template from core/templates/modules', str_ends_with(str_replace('\\', '/',
+		$rDefault->candidates(TemplateName::parse('osh::x'))[0][0]), '/core/templates/modules/osh'));
+
+	$check('bad theme name refused', $throws(static fn () => new ThemeResolver($root, '../x')) !== null);
+
+	// ------------------------------------------------------------ compiler
+	echo "Compiler\n";
+
+	$c = new Compiler();
+
+	$cases = [
+		'escaped echo'   => ['{{ $x }}', 'bfm_e( $x )'],
+		'raw echo'       => ['{!! $x !!}', 'echo ( $x )'],
+		'comment gone'   => ['a{{-- hidden --}}b', 'ab'],
+		'literal braces' => ['@{{ x }}', '{{ x }}'],
+		'literal at'     => ['@@', '@'],
+		'email kept'     => ['me@if.com and a@foreach', 'me@if.com and a@foreach'],
+		'unknown @word'  => ['@media screen', '@media screen'],
+		'if'             => ['@if ($a) x @elseif ($b) y @else z @endif', '<?php if ($a): ?>'],
+		'unless'         => ['@unless ($a) x @endunless', 'if (!($a))'],
+		'isset'          => ['@isset ($a) x @endisset', 'if (isset($a))'],
+		'foreach'        => ['@foreach ($l as $i) x @endforeach', 'foreach ($l as $i)'],
+		'forelse'        => ['@forelse ($l as $i) x @empty none @endforelse', '$__empty1 = true'],
+		'section short'  => ["@section('title', \$t)", 'sectionValue('],
+		'yield'          => ["@yield('content')", 'yieldSection('],
+		'include'        => ["@include('part', ['a' => 1])", 'includeTemplate(get_defined_vars(), '],
+		'plugins'        => ["@plugins('task.after', [])", 'plugins('],
+		'string with }}' => ['{{ "a}}b" }}', 'bfm_e( "a}}b" )'],
+		'nested parens'  => ['@if (f(g($a), ")")) y @endif', 'if (f(g($a), ")")):'],
+		];
+	foreach ($cases as $label => [$src, $needle])
+		{
+		try
+			{
+			$out = $c->compile($src);
+			$check($label, str_contains($out, $needle), "compiled: {$out}");
+			}
+		catch (TemplateError $e)
+			{
+			$check($label, false, 'threw: ' . $e->getMessage());
+			}
+		}
+
+	$php = "<?php \$a = '{{ not a tag }}'; // @if (no) ?>\n{{ \$a }}";
+	$out = $c->compile($php);
+	$check('PHP block left untouched', str_contains($out, "'{{ not a tag }}'; // @if (no)"), $out);
+
+	$src = "line1\n{{-- two\nlines --}}\n@if (\$a)\n{{ \$b }}\n@endif\nlast";
+	$out = $c->compile($src);
+	$check('line count preserved', substr_count($out, "\n") === substr_count($src, "\n"), $out);
+
+	$errors = [
+		'unclosed @if'        => '@if ($a) x',
+		'stray @endif'        => 'x @endif',
+		'@else outside'       => '@else',
+		'@empty in foreach'   => '@foreach ($a as $b) @empty @endforeach',
+		'unclosed {{'         => '{{ $a',
+		'empty {{ }}'         => '{{   }}',
+		'@if without parens'  => '@if $a',
+		'unclosed comment'    => '{{-- x',
+		'mismatched end'      => '@if ($a) @endforeach',
+		];
+	foreach ($errors as $label => $src)
+		{
+		$check("error: {$label}", $throws(static fn () => $c->compile($src, 't.tpl')) !== null);
+		}
+
+	$msg = (string) $throws(static fn () => $c->compile("a\nb\n@endif", 'x.tpl'));
+	$check('error names file and line', str_contains($msg, 'x.tpl line 3'), $msg);
+
+	// ------------------------------------------------------------ engine
+	echo "Engine\n";
+
+	$write('core/templates/esc.tpl', '<p title="{{ $t }}">{{ $t }}</p>');
+	$write('core/templates/layout.tpl', "<title>@yield('title', 'Default & co')</title>\n<main>@yield('content')</main>\n@section('side')base-side\n@show");
+	$write('core/templates/page.tpl', "@extends('layout')\nignored text\n@section('title', \$title)\n@section('content')\nHello {{ \$name }}\n@endsection\n@section('side')@parent+page\n@endsection");
+	$write('core/templates/partial.tpl', '[{{ $name }}/{{ $extra }}]');
+	$write('core/templates/inc.tpl', "@include('partial', ['extra' => 'E'])");
+	$write('core/templates/loop.tpl', "@forelse (\$items as \$i){{ \$i }},@empty none @endforelse");
+	$write('core/templates/lines.tpl', "a\n{{ \$x }}\nb\n{{ \$x }}\nc");
+	$write('core/templates/boom.tpl', "one\ntwo\n{{ \$undefinedVar->method() }}");
+	$write('core/templates/deep.tpl', "@include('deep')");
+	$write('core/templates/arr.tpl', '{{ $a }}');
+	$write('core/templates/defaults.tpl', "@extends('layout')");
+
+	$cache = $root . '/storage/cache/templates';
+	$e     = new Engine(new ThemeResolver($root, 'custom'), new Compiler(), $cache);
+
+	$html = $e->render('esc', ['t' => '<b>"x" & \'y\'</b>']);
+	$check('escapes text and attributes', $html === '<p title="&lt;b&gt;&quot;x&quot; &amp; &apos;y&apos;&lt;/b&gt;">&lt;b&gt;&quot;x&quot; &amp; &apos;y&apos;&lt;/b&gt;</p>', $html);
+
+	$html = $e->render('page', ['title' => 'T<1>', 'name' => 'Ann']);
+	$check('extends: title section escaped', str_contains($html, '<title>T&lt;1&gt;</title>'), $html);
+	$check('extends: content section placed', str_contains($html, "<main>Hello Ann\n</main>"), $html);
+	$check('extends: child text outside sections dropped', !str_contains($html, 'ignored text'), $html);
+	$check('@parent + @show', str_contains($html, "base-side\n+page"), $html);
+	$check('directive glued to a word is text (like email)', $c->compile('x@endif') === 'x@endif');
+	$msg = (string) $throws(static fn () => $c->compile('@if ($a) text@endif', 'h.tpl'));
+	$check('unclosed block hints at the glued directive', str_contains($msg, 'email'), $msg);
+
+	$html = $e->render('defaults');
+	$check('@yield default escaped', str_contains($html, '<title>Default &amp; co</title>'), $html);
+	$check('@show default without override', str_contains($html, 'base-side'), $html);
+	$check('no @parent marker leaks', !str_contains($html, 'bfm-parent'), $html);
+
+	$html = $e->render('inc', ['name' => 'N']);
+	$check('@include passes parent vars + extras', $html === '[N/E]', $html);
+
+	$check('forelse with rows', $e->render('loop', ['items' => [1, 2]]) === '1,2,', $e->render('loop', ['items' => [1, 2]]));
+	$check('forelse empty arm', $e->render('loop', ['items' => []]) === ' none ', $e->render('loop', ['items' => []]));
+
+	$html = $e->render('lines', ['x' => 'X']);
+	$check('echo at line end keeps the newline', $html === "a\nX\nb\nX\nc", json_encode($html));
+
+	// B1 step 7: @csrf and @csrfmeta keep the line break after them, and
+	// Windows line endings survive an echo at line end.
+	$e->setFormSecretSource(static fn (): string => 'S', static fn (): ?string => 'S');
+	$write('core/templates/csrfnl.tpl', "<form>\n\t@csrf\n<b>x</b>\n</form>");
+	$write('core/templates/metanl.tpl', "a\n@csrfmeta\nb");
+	$write('core/templates/crlf.tpl', "a\r\n{{ \$x }}\r\nb");
+
+	$html = $e->render('csrfnl');
+	$check('@csrf at line end keeps the newline', $html === "<form>\n\t<input type=\"hidden\" name=\"_csrf\" value=\"S\">\n<b>x</b>\n</form>", json_encode($html));
+	$html = $e->render('metanl');
+	$check('@csrfmeta at line end keeps the newline', $html === "a\n<meta name=\"csrf-token\" content=\"S\">\nb", json_encode($html));
+	$html = $e->render('crlf', ['x' => 'X']);
+	$check('echo before \\r\\n keeps the line break', $html === "a\r\nX\r\nb", json_encode($html));
+	$src = "a\n@csrf\n@csrfmeta\nb";
+	$check('@csrf/@csrfmeta keep the line count', substr_count($c->compile($src), "\n") === 3, $c->compile($src));
+
+	set_error_handler(static function (int $sev, string $msg, string $file, int $line): bool
+		{
+		throw new ErrorException($msg, 0, $sev, $file, $line);
+		});
+	$err = null;
+	try
+		{
+		$e->render('boom');
+		}
+	catch (TemplateError $t)
+		{
+		$err = $t;
+		}
+	restore_error_handler();
+	$check('runtime error reported against the .tpl', $err !== null && str_ends_with(str_replace('\\', '/', $err->templateFile), 'core/templates/boom.tpl') && $err->templateLine === 3,
+		$err === null ? 'no error' : $err->templateFile . ':' . $err->templateLine);
+	$check('buffers closed after an error', ob_get_level() === 0, 'ob level ' . ob_get_level());
+
+	$check('recursion stopped', str_contains((string) $throws(static fn () => $e->render('deep')), 'nested more than'));
+	$check('printing an array throws', $throws(static fn () => $e->render('arr', ['a' => [1]])) !== null);
+	$check('reserved data key refused', $throws(static fn () => $e->render('esc', ['__env' => 1])) !== null);
+	$check('bad data key refused', $throws(static fn () => $e->render('esc', ['a-b' => 1])) !== null);
+
+	$files = glob($cache . '/*.php') ?: [];
+	$check('compiled files cached', count($files) > 0);
+
+	// Change a source: a fresh compile replaces the old one.
+	$before = glob($cache . '/' . sha1(str_replace('\\', '/', realpath($root . '/core/templates/esc.tpl'))) . '-*.php') ?: [];
+	file_put_contents($root . '/core/templates/esc.tpl', '<i>{{ $t }}</i>');
+	touch($root . '/core/templates/esc.tpl', time() + 5);
+	clearstatcache();
+	$html  = $e->render('esc', ['t' => 'v']);
+	$after = glob($cache . '/' . sha1(str_replace('\\', '/', realpath($root . '/core/templates/esc.tpl'))) . '-*.php') ?: [];
+	$check('edited source recompiled', $html === '<i>v</i>', $html);
+	$check('old compile removed', count($before) === 1 && count($after) === 1 && $before !== $after);
+
+	// ------------------------------------------------------------ themes
+	// M3 Part 1 (Q5 A, Q6 A): theme.json, the stylesheet order, and a theme
+	// with no templates of its own. A second scratch tree, so the engine
+	// tests' layout.tpl above stays theirs.
+	echo "Themes (M3 Part 1)\n";
+
+	$coreVersion = (string) (require $base . '/core/version.php');
+	$troot       = $root . '/themes-site';
+
+	$twrite = static function (string $rel, string $contents) use ($troot): void
+		{
+		$path = $troot . '/' . $rel;
+		if (!is_dir(dirname($path)))
+			{
+			mkdir(dirname($path), 0777, true);
+			}
+		file_put_contents($path, $contents);
+		};
+
+	// The real default theme.json, with empty stand-ins for its files.
+	$defaultJson = (string) file_get_contents($base . '/themes/default/theme.json');
+	$twrite('themes/default/theme.json', $defaultJson);
+	$defaultData = json_decode($defaultJson, true);
+	foreach (array_merge($defaultData['styles'] ?? [], $defaultData['scripts'] ?? []) as $f)
+		{
+		$twrite('public/themes/default/' . $f, '/* ' . $f . ' */');
+		}
+
+	// The colors-only test theme, installed from tests/themes/zqcolors/.
+	$twrite('themes/zqcolors/theme.json', (string) file_get_contents($base . '/tests/themes/zqcolors/theme.json'));
+	$twrite('public/themes/zqcolors/css/colors.css', (string) file_get_contents($base . '/tests/themes/zqcolors/public/css/colors.css'));
+
+	$real = ThemeManifest::load($base, 'default', $coreVersion);
+	$check('the real default theme.json reads without a fault', $real['manifest'] !== null, implode(' | ', $real['faults']));
+	// M3 Part 4a: Bootstrap's two files first, then tokens.css (whose hand-over
+	// must come after Bootstrap's own values), then app.css.
+	$styles = $real['manifest'] !== null ? $real['manifest']->styles : [];
+	$at     = static fn (string $f): int => ($i = array_search($f, $styles, true)) === false ? -1 : (int) $i;
+	$check('the default theme lists Bootstrap first, then tokens.css, then app.css',
+		($styles[0] ?? '') === 'vendor/bootstrap/bootstrap.min.css'
+		&& ($styles[1] ?? '') === 'vendor/bootstrap/bootstrap-device-dark.css'
+		&& $at('css/tokens.css') === 2 && $at('css/app.css') > 2, implode(', ', $styles));
+	$check('the default theme says it has a dark block', $real['manifest'] !== null && $real['manifest']->dark === true);
+
+	$zq = ThemeManifest::load($troot, 'zqcolors', $coreVersion);
+	$check('the test theme zqcolors reads without a fault', $zq['manifest'] !== null, implode(' | ', $zq['faults']));
+	$check('the test theme has no templates of its own', !is_dir($base . '/tests/themes/zqcolors/templates'));
+
+	// Refusals: each case changes a sound theme.json one way; the fault named.
+	$good = json_decode((string) file_get_contents($base . '/tests/themes/zqcolors/theme.json'), true);
+	$pub  = $troot . '/public/themes/zqcolors';
+	$twrite('public/themes/zqcolors/js/x.js', '');
+	$twrite('public/themes/zqcolors/picture.png', 'png');
+	$twrite('public/themes/zqcolors/picture.svg', '<svg/>');
+	$twrite('public/themes/zqcolors/css/CAPS.css', '');
+	$twrite('public/themes/outside.css', '');
+
+	$refuse = static function (array $data, string $phrase) use ($pub, $coreVersion): array
+		{
+		$r = ThemeManifest::read((string) json_encode($data), 'zqcolors', $pub, $coreVersion);
+		return [$r['manifest'] === null && str_contains(implode("\n", $r['faults']), $phrase), implode(' | ', $r['faults'])];
+		};
+
+	$without = static function (string $field) use ($good): array
+		{
+		unset($good[$field]);
+		return $good;
+		};
+
+	$cases = [];
+	foreach (['name', 'title', 'version', 'description', 'author', 'licence', 'needs', 'styles', 'dark'] as $field)
+		{
+		$cases['missing ' . $field] = [$without($field), '`' . $field . '`'];
+		}
+	$cases += [
+		'an unknown field'          => [$good + ['colour' => 'x'], '`colour` is not a theme.json field'],
+		'a name not the folder'     => [['name' => 'other'] + $good, 'folder is named `zqcolors`'],
+		'a name with capitals'      => [['name' => 'ZQ'] + $good, '`name` must be'],
+		'a title of 81 characters'  => [['title' => str_repeat('t', 81)] + $good, '`title`'],
+		'a title with a line break' => [['title' => "a\nb"] + $good, '`title`'],
+		'a version of two numbers'  => [['version' => '1.0'] + $good, '`version`'],
+		'needs a newer core'        => [['needs' => '99.0.0'] + $good, 'It needs BlueFusionMetrics 99.0.0'],
+		'no stylesheet'             => [['styles' => []] + $good, '`styles` must be a list'],
+		'styles not a list'         => [['styles' => 'css/colors.css'] + $good, '`styles` must be a list'],
+		'a path with ..'            => [['styles' => ['../outside.css']] + $good, 'entry 1 must be a path'],
+		'a path from the top'       => [['styles' => ['/css/colors.css']] + $good, 'entry 1 must be a path'],
+		'a path with \\'            => [['styles' => ['css\\colors.css']] + $good, 'entry 1 must be a path'],
+		'an address'                => [['styles' => ['https://x.org/a.css']] + $good, 'entry 1 must be a path'],
+		'a path with capitals'      => [['styles' => ['css/CAPS.css']] + $good, 'entry 1 must be a path'],
+		'a script in styles'        => [['styles' => ['js/x.js']] + $good, 'ending in .css'],
+		'a stylesheet in scripts'   => [['scripts' => ['css/colors.css']] + $good, 'ending in .js'],
+		'a file not there'          => [['styles' => ['css/none.css']] + $good, 'which is not in the theme\'s public folder'],
+		'a file named twice'        => [['styles' => ['css/colors.css', 'css/colors.css']] + $good, 'names css/colors.css twice'],
+		'dark as text'              => [['dark' => 'yes'] + $good, '`dark` must be true or false'],
+		'an SVG picture'            => [['picture' => 'picture.svg'] + $good, '`picture` must be a path'],
+		];
+
+	foreach ($cases as $label => [$data, $phrase])
+		{
+		[$ok, $got] = $refuse($data, $phrase);
+		$check('theme.json refused: ' . $label, $ok, $got);
+		}
+
+	$ok = ThemeManifest::read((string) json_encode(['picture' => 'picture.png', 'scripts' => ['js/x.js']] + $good), 'zqcolors', $pub, $coreVersion);
+	$check('theme.json takes a PNG picture and a script', $ok['manifest'] !== null && $ok['manifest']->picture === 'picture.png'
+		&& $ok['manifest']->scripts === ['js/x.js'], implode(' | ', $ok['faults']));
+
+	$bom = ThemeManifest::read("\u{FEFF}" . json_encode($good), 'zqcolors', $pub, $coreVersion);
+	$check('theme.json may start with a byte-order mark', $bom['manifest'] !== null, implode(' | ', $bom['faults']));
+
+	foreach (['not JSON' => ['{"name":', 'not valid JSON'], 'a list, not an object' => ['[1]', 'must be one object'],
+		'over 64 KB' => [str_repeat(' ', 65537) . '{}', 'larger than 64 KB']] as $label => [$text, $phrase])
+		{
+		$r = ThemeManifest::read($text, 'zqcolors', $pub, $coreVersion);
+		$check('theme.json refused: ' . $label, $r['manifest'] === null && str_contains(implode(' ', $r['faults']), $phrase), implode(' | ', $r['faults']));
+		}
+
+	$r = ThemeManifest::load($troot, '../x', $coreVersion);
+	$check('theme.json refused: an unsafe theme name, before any path is built', $r['manifest'] === null && str_contains($r['faults'][0], 'not a theme name'));
+	$r = ThemeManifest::load($troot, 'nothere', $coreVersion);
+	$check('theme.json refused: a theme folder without one', $r['manifest'] === null && str_contains($r['faults'][0], 'has no themes/nothere/theme.json'));
+
+	// A link inside the public folder pointing out of it (where links can be made).
+	if (@symlink($troot . '/public/themes/outside.css', $pub . '/css/link.css'))
+		{
+		[$ok, $got] = $refuse(['styles' => ['css/link.css']] + $good, 'leads outside the theme\'s public folder');
+		$check('theme.json refused: a link leading outside the public folder', $ok, $got);
+		}
+
+	// The order of stylesheets and scripts (Q6 A).
+	$warned = [];
+	$warn   = static function (string $m) use (&$warned): void
+		{
+		$warned[] = $m;
+		};
+
+	// U1 Part 0a (M3 decision 1): each address ends in its file's version
+	// mark when the file is there; the order checks read them without it.
+	$unmark = static fn (array $l): array => array_map(static fn (string $u): string => (string) preg_replace('~\?v=[0-9a-f]{8}\z~', '', $u), $l);
+	$aMarked = (new ThemeAssets($troot, 'zqcolors', $coreVersion, $warn))->urls('/sub');
+	$a = ['styles' => $unmark($aMarked['styles']), 'scripts' => $unmark($aMarked['scripts'])];
+	$want = array_map(static fn (string $f): string => '/sub/themes/default/' . $f, $defaultData['styles']);
+	$want[] = '/sub/themes/zqcolors/css/colors.css';
+	$check('order: the default theme\'s stylesheets, then the active theme\'s', $a['styles'] === $want, json_encode($a['styles']));
+	$check('order: scripts the same way (the test theme has none)',
+		$a['scripts'] === array_map(static fn (string $f): string => '/sub/themes/default/' . $f, $defaultData['scripts']), json_encode($a['scripts']));
+	$check('order: no warning for a sound theme', $warned === []);
+
+	$d = (new ThemeAssets($troot, 'default', $coreVersion, $warn))->urls('');
+	$check('order: the default theme active, its files once', $unmark($d['styles']) === array_map(static fn (string $f): string => '/themes/default/' . $f, $defaultData['styles']),
+		json_encode($d['styles']));
+
+	// The marks themselves (U1 Part 0a).
+	$marksOk = true;
+	foreach (array_merge($aMarked['styles'], $aMarked['scripts']) as $u)
+		{
+		$file = $troot . '/public/' . substr((string) preg_replace('~\?v=[0-9a-f]{8}\z~', '', $u), strlen('/sub/'));
+		$marksOk = $marksOk && (is_file($file) ? preg_match('~\?v=[0-9a-f]{8}\z~', $u) === 1 : !str_contains($u, '?v='));
+		}
+	$check('marks: an address ends in ?v= and 8 hex digits when its file is there, nothing when not', $marksOk, json_encode($aMarked));
+	$mfile = $troot . '/public/themes/zqcolors/css/colors.css';
+	$m1    = ThemeAssets::mark($mfile);
+	file_put_contents($mfile, (string) file_get_contents($mfile) . "\n/* changed */\n");
+	clearstatcache();
+	$m2 = ThemeAssets::mark($mfile);
+	$check('marks: a changed file gets a new mark', $m1 !== '' && $m2 !== '' && $m1 !== $m2, $m1 . ' ' . $m2);
+	$check('marks: a file that is not there gets none', ThemeAssets::mark($troot . '/public/themes/zqcolors/css/none.css') === '');
+	$check('bfm_asset: the install\'s folder, the file, its mark',
+		bfm_asset('/sub', 'js/cron.js') === '/sub/themes/default/js/cron.js' . ThemeAssets::mark($base . '/public/themes/default/js/cron.js')
+		&& preg_match('~\\A/sub/themes/default/js/cron\\.js\\?v=[0-9a-f]{8}\\z~', bfm_asset('/sub', 'js/cron.js')) === 1, bfm_asset('/sub', 'js/cron.js'));
+	$check('bfm_asset at a host\'s root, and a file not there (no mark)', str_starts_with(bfm_asset('', 'js/cron.js'), '/themes/default/js/cron.js?v=')
+		&& bfm_asset('', 'js/zq-none.js') === '/themes/default/js/zq-none.js', bfm_asset('', 'js/zq-none.js'));
+
+	$f = (new ThemeAssets($troot, 'nothere', $coreVersion, $warn))->urls('');
+	$check('a faulty active theme: the default theme\'s files alone', $f === $d, json_encode($f));
+	$check('a faulty active theme: one warning naming it and why', count($warned) === 1 && str_contains($warned[0], '"nothere"')
+		&& str_contains($warned[0], 'has no themes/nothere/theme.json'), json_encode($warned));
+
+	file_put_contents($troot . '/themes/default/theme.json', '{"name":"default"}');
+	$msg = (string) $throws(static fn () => (new ThemeAssets($troot, 'zqcolors', $coreVersion))->lists());
+	$check('a faulty default theme stops the page, naming the faults', str_contains($msg, 'default theme\'s theme.json is faulty') && str_contains($msg, '`styles`'), $msg);
+	file_put_contents($troot . '/themes/default/theme.json', $defaultJson);
+
+	$check('core\'s own scripts\' address', ThemeAssets::coreAssets('/sub') === '/sub/themes/default');
+
+	// The real layout prints the lists in order, and names no theme folder itself.
+	$twrite('core/templates/layout.tpl', (string) file_get_contents($base . '/core/templates/layout.tpl'));
+	$twrite('core/templates/zqpage.tpl', "@extends('layout')\n@section('scripts')\n<script src=\"/page.js\" defer></script>\n@endsection\n@section('content')\nhi\n@endsection");
+	$le = new Engine(new ThemeResolver($troot, 'zqcolors'), new Compiler(), $troot . '/cache');
+	$le->setFormSecretSource(static fn (): string => 'S', static fn (): ?string => null);
+	$assets = new ThemeAssets($troot, 'zqcolors', $coreVersion);
+	$shared = ['base' => '/sub', 'currentUser' => null, 'cronPoll' => true, 'siteBarName' => 'Site', 'siteLogo' => null, 'searchBox' => null, 'actingFor' => null,
+		'notifyCount' => 0, 'themeStyles' => $assets->urls('/sub')['styles'], 'themeScripts' => $assets->urls('/sub')['scripts'],
+		'coreAssets' => ThemeAssets::coreAssets('/sub')];
+	foreach ($shared as $k => $v)
+		{
+		$le->share($k, static fn () => $v);
+		}
+	$html = $le->render('zqpage');
+	preg_match_all('~<link rel="stylesheet" href="([^"]+)">~', $html, $lm);
+	$check('layout: every stylesheet linked, in order', $unmark($lm[1]) === $want, json_encode($lm[1]));
+	preg_match_all('~<script src="([^"]+)"~', $html, $sm);
+	$check('layout: the page\'s own script, then the themes\' scripts, then cron.js from core\'s folder',
+		$unmark($sm[1]) === array_merge(['/page.js'], $a['scripts'], ['/sub/themes/default/js/cron.js']), json_encode($sm[1]));
+	$check('layout: cron.js carries its mark (U1 Part 0a)', end($sm[1]) === bfm_asset('/sub', 'js/cron.js') && str_contains((string) end($sm[1]), '?v='), json_encode($sm[1]));
+
+	// A theme with no templates: every core template is found, and is the
+	// same file the default theme gives (Part 1's "falls back for every page").
+	$rz    = new ThemeResolver($base, 'zqcolors');
+	$rd    = new ThemeResolver($base, 'default');
+	$names = [];
+	foreach (['/core/templates'] as $dir)
+		{
+		$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base . $dir, FilesystemIterator::SKIP_DOTS));
+		foreach ($it as $file)
+			{
+			if ($file->isFile() && $file->getExtension() === 'tpl')
+				{
+				$rel = str_replace('\\', '/', substr($file->getPathname(), strlen($base . $dir) + 1));
+				$names[substr($rel, 0, -4)] = true;
+				}
+			}
+		}
+	$differ = [];
+	foreach (array_keys($names) as $name)
+		{
+		try
+			{
+			if ($rz->resolve($name) !== $rd->resolve($name))
+				{
+				$differ[] = $name;
+				}
+			}
+		catch (TemplateError $err)
+			{
+			$differ[] = $name . ' (' . $err->getMessage() . ')';
+			}
+		}
+	$check('a theme with no templates falls back for every page (' . count($names) . ' templates)', count($names) > 100 && $differ === [],
+		implode(', ', array_slice($differ, 0, 5)));
+
+	// ------------------------------------------------------------ settings
+	// M3 Part 3 (Q9 A): every setting in each block, plain values, text that
+	// can be read; no color outside the settings.
+	echo "Theme settings (M3 Part 3)\n";
+
+	$dcss   = $base . '/public/themes/default/css/';
+	$dSheets = [];
+	foreach ($real['manifest'] !== null ? $real['manifest']->styles : [] as $f)
+		{
+		$dSheets[] = (string) file_get_contents($base . '/public/themes/default/' . $f);
+		}
+	$tokens = (string) file_get_contents($dcss . 'tokens.css');
+	$zqCss  = (string) file_get_contents($base . '/tests/themes/zqcolors/public/css/colors.css');
+
+	$f = ThemeTokens::check($dSheets, true);
+	$check('the default theme sets every setting, light and dark, and reads', $f === [], implode(' | ', $f));
+	$f = ThemeTokens::check(array_merge($dSheets, [$zqCss]), true, count($dSheets));
+	$check('the test theme, on top of the default, passes', $f === [], implode(' | ', $f));
+
+	// M3 Part 8a: the OpenSchoolhouse theme, and the light-only rule.
+	$osh  = ThemeManifest::load($base, 'openschoolhouse', $coreVersion);
+	$oshS = [];
+	foreach ($osh['manifest'] !== null ? $osh['manifest']->styles : [] as $f)
+		{
+		$oshS[] = (string) file_get_contents($base . '/public/themes/openschoolhouse/' . $f);
+		}
+	$check('the OpenSchoolhouse theme.json reads: colors only (one stylesheet, no templates), with a dark block', $osh['manifest'] !== null
+		&& count($oshS) === 1 && $osh['manifest']->dark && $osh['manifest']->title === 'OpenSchoolhouse'
+		&& !is_dir($base . '/themes/openschoolhouse/templates'), implode(' | ', $osh['faults']));
+	$f = ThemeTokens::check(array_merge($dSheets, $oshS), true, count($dSheets));
+	$check('the OpenSchoolhouse theme, on top of the default, passes, light and dark', $oshS !== [] && $f === [], implode(' | ', $f));
+	$ob = ThemeTokens::blocks($oshS[0] ?? '');
+	$check('the OpenSchoolhouse theme sets the same colors in all three blocks: the page, boxes, text, lines, accent, tones, note and top bar',
+		count($ob['light']) === 35 && array_keys($ob['light']) === array_keys($ob['dark']) && $ob['dark'] === $ob['device']
+		&& ($ob['light']['--bfm-bar-bg'] ?? '') === '#9b2a22' && ($ob['light']['--bfm-bg'] ?? '') === '#f5f1e8'
+		&& ($ob['light']['--bfm-accent'] ?? '') === '#24587f', json_encode(array_keys($ob['light'])));
+	$check('no color outside the settings in the OpenSchoolhouse stylesheet', ThemeTokens::strayColors($oshS[0] ?? '#fff') === []);
+	$lo = ThemeTokens::check(array_merge($dSheets, [':root{--bfm-note-bg:#fff8e1}']), true, count($dSheets));
+	$check('settings refused: a theme color set in light only, naming the default\'s dark color Dark would keep (Part 8a)', count($lo) === 1
+		&& str_contains($lo[0], '--bfm-note-bg is set in the theme\'s own light block (:root) but not in its dark block')
+		&& str_contains($lo[0], 'keep the default theme\'s #2f2814'), implode(' | ', $lo));
+	$lo = ThemeTokens::check(array_merge($dSheets, [':root{--bfm-shadow-1:none}']), true, count($dSheets));
+	$check('settings refused: a shadow set in light only', count($lo) === 1 && str_contains($lo[0], '--bfm-shadow-1 is set in the theme\'s own light block'),
+		implode(' | ', $lo));
+	$check('the light-only rule: not asked of a theme without dark, nor of sheets not marked as a theme\'s own',
+		ThemeTokens::check(array_merge($dSheets, [':root{--bfm-note-bg:#fff8e1}']), false, count($dSheets)) === []
+		&& ThemeTokens::check(array_merge($dSheets, [':root{--bfm-note-bg:#fff8e1}']), true) === []);
+	$split = preg_split('~(?=:root\[data-bs-theme)~', $oshS[0] ?? '', 2);
+	$f = ThemeTokens::check(array_merge($dSheets, $split), true, count($dSheets));
+	$check('the light-only rule reads the theme\'s sheets together: light in one file and dark in the next passes', count($split) === 2 && $f === [],
+		implode(' | ', $f));
+	$b = ThemeTokens::blocks($zqCss);
+	$check('the test theme sets only what it changes, in all three blocks', count($b['light']) === 4 && $b['dark'] === $b['device'], json_encode($b));
+	foreach (['tokens.css', 'app.css', 'password-field.css', 'tooltip.css'] as $file)
+		{
+		$stray = ThemeTokens::strayColors((string) file_get_contents($dcss . $file));
+		$check('no color outside the settings in ' . $file, $stray === [], implode(', ', $stray));
+		}
+
+	$tcase = static function (string $label, string $extra, string $phrase, bool $dark = true) use ($check, $dSheets): void
+		{
+		$f = ThemeTokens::check(array_merge($dSheets, [$extra]), $dark);
+		$check('settings refused: ' . $label, str_contains(implode("\n", $f), $phrase), implode(' | ', $f));
+		};
+
+	$tcase('a light text color too faint', ':root{--bfm-ink-muted:#9aa3ad}', '--bfm-ink-muted #9aa3ad on --bfm-bg #ebf0f7 (light) is 2.23 to 1; it needs 4.5 to 1');
+	$tcase('a dark project color too dark for a mark', ':root[data-bs-theme="dark"]{--bfm-project-red:#3a1010} @media (prefers-color-scheme: dark){:root:not([data-bs-theme="light"]){--bfm-project-red:#3a1010}}',
+		'--bfm-project-red #3a1010 on --bfm-surface #161d27 (dark)');
+	$tcase('the dark blocks disagreeing', ':root[data-bs-theme="dark"]{--bfm-bg:#000000}', '--bfm-bg is #000000 in the dark block and #0e131a in the device block');
+	$tcase('a top bar link too faint on the bar (M3 Part 5a)', ':root{--bfm-bar-link:#5a8ad6}', '--bfm-bar-link #5a8ad6 on --bfm-bar-bg #1557c2 (light) is 1.90 to 1; it needs 4.5 to 1');
+	$tcase('var() inside a setting', ':root{--bfm-accent:var(--x)}', '--bfm-accent (light) is var(--x)');
+	$tcase('color-mix() inside a setting', ':root{--bfm-bg:color-mix(in srgb, red 10%, white)}', 'not var(), calc() or color-mix()');
+	$tcase('a named color', ':root{--bfm-surface:white}', '--bfm-surface (light) is white: a color is written #rgb');
+	$tcase('rgb() for a color', ':root{--bfm-line:rgb(1, 2, 3)}', 'a color is written #rgb, #rrggbb or #rrggbbaa');
+
+	$noDark = ThemeTokens::check([$tokens . "\n:root[data-bs-theme=\"dark\"]{}"], false);
+	$check('a theme without dark is not asked for dark settings', $noDark === [], implode(' | ', $noDark));
+	$missing = ThemeTokens::check([str_replace('--bfm-note-ink:', '--bfm-note-x:', $tokens)], true);
+	$check('settings refused: one missing from every block, named', in_array('--bfm-note-ink is not set in the light block (:root).', $missing, true)
+		&& in_array('--bfm-note-ink is not set in the dark block (:root[data-bs-theme="dark"]).', $missing, true), implode(' | ', $missing));
+	$check('a sheet with no settings: every setting missing', count(ThemeTokens::check(['.a{color:red}'], false)) === count(ThemeTokens::COLORS) + count(ThemeTokens::SHADOWS) + count(ThemeTokens::SIZES));
+
+	$s = ThemeTokens::strayColors("/* #fff in a comment */\n.a { color: #fff; }\n.b, :root { background: rgba(0,0,0,.5); }\n@media print { .c { color: #000; } }\n:root { --x: #123456; }\n.d { white-space: nowrap; border: 1px solid black; }");
+	$check('stray colors: found with their lines; comments, print and :root left alone', $s === ['line 2: #fff', 'line 3: rgba', 'line 6: black'], json_encode($s));
+	$check('contrast figure: black on white is 21 to 1', abs(ThemeTokens::ratio([0, 0, 0, 1.0], [255, 255, 255, 1.0]) - 21.0) < 0.001);
+	$check('#rgb, #rrggbb and #rrggbbaa read; others not', ThemeTokens::rgba('#fff') === [255, 255, 255, 1.0] && ThemeTokens::rgba('#00000080')[3] > 0.5
+		&& ThemeTokens::rgba('red') === null && ThemeTokens::rgba('#ffff') === null);
+
+	// ------------------------------------------- module page classes
+	// M3 Part 7a (Q11 A): the classes a module's page may use, styled by
+	// every theme (vocabulary.md section 20).
+	echo "Module page classes (M3 Part 7a)\n";
+
+	$u = ModuleClasses::unstyled($dSheets);
+	$check('the default theme styles every class a module\'s page may use (' . count(ModuleClasses::NAMES) . ')', $u === [], implode(', ', $u));
+	$u = ModuleClasses::unstyled(array_merge($dSheets, [$zqCss]));
+	$check('the test theme, on top of the default, styles them too', $u === [], implode(', ', $u));
+
+	$appCss = (string) file_get_contents($dcss . 'app.css');
+	$notFed = array_values(array_intersect(ModuleClasses::FED, ModuleClasses::unstyled([$appCss])));
+	$check('app.css feeds every listed class Bootstrap would draw in its own colors', $notFed === [], implode(', ', $notFed));
+	$check('every fed class is a listed class', array_diff(ModuleClasses::FED, array_keys(ModuleClasses::NAMES)) === []);
+
+	$bad = [];
+	foreach (array_keys(ModuleClasses::NAMES) as $n)
+		{
+		if (preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $n) !== 1)
+			{
+			$bad[] = $n;
+			}
+		}
+	$check('every listed name is one class name (a behavior could name it, section 17)', $bad === [], implode(', ', $bad));
+	$check('the step verb\'s own `next` is not on the list', !ModuleClasses::has('next') && ModuleClasses::has('card'));
+
+	$u = ModuleClasses::unstyled(["/* .card { } */\n.x { content: \".card\"; }\nli.card-body:hover, .table { }\n@media (min-width: 576px) { .alert.alert-info { } }"]);
+	$check('a class counts only in a selector, as a whole class: not in a comment, a value, or as part of a longer name',
+		in_array('card', $u, true) && !in_array('card-body', $u, true) && !in_array('table', $u, true)
+		&& !in_array('alert', $u, true) && !in_array('alert-info', $u, true) && in_array('alert-danger', $u, true), implode(', ', $u));
+	$u = ModuleClasses::unstyled([]);
+	$check('no stylesheet: every listed class unstyled', count($u) === count(ModuleClasses::NAMES));
+	$noCard = (string) preg_replace('~\.card(?![\w-])~', '.carte', $appCss);
+	$u = ModuleClasses::unstyled([$noCard]);
+	$check('app.css alone, its card rules renamed: card unstyled, named', in_array('card', $u, true), implode(', ', $u));
+
+	// ------------------------------------------------- choosing a theme
+	// M3 Part 6a (Q7 A): ThemeCheck, the checks template-check runs on every
+	// theme and the Look tab runs on the one an Owner chooses; and the
+	// account's choice reaching the resolver once, on first use.
+	echo "Choosing a theme (M3 Part 6a)\n";
+
+	$croot  = $root . '/choose-site';
+	$cwrite = static function (string $rel, string $contents) use ($croot): void
+		{
+		$path = $croot . '/' . $rel;
+		if (!is_dir(dirname($path)))
+			{
+			mkdir(dirname($path), 0777, true);
+			}
+		file_put_contents($path, $contents);
+		};
+
+	// The real default theme (its theme.json and stylesheets), the test theme, and variants of it.
+	$cwrite('themes/default/theme.json', $defaultJson);
+	foreach (array_merge($defaultData['styles'] ?? [], $defaultData['scripts'] ?? []) as $f)
+		{
+		$cwrite('public/themes/default/' . $f, (string) file_get_contents($base . '/public/themes/default/' . $f));
+		}
+	$zqJson = json_decode((string) file_get_contents($base . '/tests/themes/zqcolors/theme.json'), true);
+	$variant = static function (string $name, ?string $css = null, array $json = []) use ($cwrite, $zqJson, $zqCss): void
+		{
+		$cwrite('themes/' . $name . '/theme.json', (string) json_encode(array_merge($zqJson, ['name' => $name], $json)));
+		$cwrite('public/themes/' . $name . '/css/colors.css', $css ?? $zqCss);
+		};
+	$variant('zqcolors');
+	// Faint in light only; dark keeps the default's value in its own blocks too (Part 8a's light-only rule).
+	$variant('zqfaint', ':root{--bfm-ink-muted:#bbbbbb} :root[data-bs-theme="dark"]{--bfm-ink-muted:#9babbf}'
+		. ' @media (prefers-color-scheme: dark){:root:not([data-bs-theme="light"]){--bfm-ink-muted:#9babbf}}');
+	$variant('zqlightonly', ':root{--bfm-bar-bg:#0b6e4f}');
+	// The shipped OpenSchoolhouse theme (M3 Part 8a), as installed.
+	$cwrite('themes/openschoolhouse/theme.json', (string) file_get_contents($base . '/themes/openschoolhouse/theme.json'));
+	$cwrite('public/themes/openschoolhouse/css/openschoolhouse.css', (string) file_get_contents($base . '/public/themes/openschoolhouse/css/openschoolhouse.css'));
+	$variant('zqstray', $zqCss . "\n.x { color: #fff; }\n");
+	$variant('zqjson', null, ['title' => '']);
+	$realLayout = (string) file_get_contents($base . '/core/templates/layout.tpl');
+	$noBanner   = (string) preg_replace('~@if \(\$actingFor !== null\).*?@endif\n~s', '', $realLayout);
+	$variant('zqlayout');
+	$cwrite('themes/zqlayout/templates/layout.tpl', $noBanner);
+	$variant('zqtpl');
+	$cwrite('themes/zqtpl/templates/projects/show.tpl', "@if (\$x)\nnever closed\n");
+	$variant('zqgood');
+	$cwrite('themes/zqgood/templates/layout.tpl', $realLayout);
+
+	$check('the real layout passes every layout rule (5, 7, 11, 14, 16)', ThemeCheck::layoutFaults($realLayout) === [],
+		implode(' | ', ThemeCheck::layoutFaults($realLayout)));
+	$lf = ThemeCheck::layoutFaults($noBanner);
+	$check('a layout without the "Acting for" banner: rule 16 alone', count($lf) === 1 && str_contains($lf[0], 'rule 16'), implode(' | ', $lf));
+	$lf = ThemeCheck::layoutFaults("{{-- \$actingFor /account/acting-for/stop --}}\n" . $noBanner);
+	$check('rule 16: the banner named only in a comment does not count', count($lf) === 1 && str_contains($lf[0], 'rule 16'), implode(' | ', $lf));
+	$lf = ThemeCheck::layoutFaults('<html><link href="/themes/x/a.css">');
+	$check('a bare layout: every layout rule fails, each named', count($lf) === 7, implode(' | ', $lf));
+
+	$ch = static fn (string $name): array => ThemeCheck::forChoosing($croot, $name, $coreVersion, new Compiler());
+	$f = $ch('default');
+	$check('choosing: the default theme passes', $f === [], implode(' | ', $f));
+	$f = $ch('zqcolors');
+	$check('choosing: the colors-only test theme passes', $f === [], implode(' | ', $f));
+	$f = $ch('zqgood');
+	$check('choosing: a theme with its own copy of the real layout passes', $f === [], implode(' | ', $f));
+	$f = $ch('zqlayout');
+	$check('choosing refused: its layout lacks the "Acting for" banner, named with the file', count($f) === 1
+		&& str_starts_with($f[0], 'themes/zqlayout/templates/layout.tpl: ') && str_contains($f[0], 'rule 16'), implode(' | ', $f));
+	$f = $ch('zqtpl');
+	$check('choosing refused: a template of its own does not compile, named', count($f) === 1
+		&& str_starts_with($f[0], 'themes/zqtpl/templates/projects/show.tpl: '), implode(' | ', $f));
+	$f = $ch('zqfaint');
+	$check('choosing refused: text too faint, light, on each background (3c\'s check)', count($f) === 3
+		&& str_contains($f[0], 'themes/zqfaint settings: --bfm-ink-muted #bbbbbb on --bfm-bg') && str_contains($f[0], 'it needs 4.5 to 1'), implode(' | ', $f));
+	$f = $ch('zqlightonly');
+	$check('choosing refused: a color changed in light only (Part 8a), named with the default\'s dark color it would keep', count($f) === 1
+		&& str_starts_with($f[0], 'themes/zqlightonly settings: --bfm-bar-bg is set in the theme\'s own light block')
+		&& str_contains($f[0], 'keep the default theme\'s #123068'), implode(' | ', $f));
+	$f = $ch('openschoolhouse');
+	$check('choosing: the OpenSchoolhouse theme passes (Part 8a)', $f === [], implode(' | ', $f));
+	$f = $ch('zqstray');
+	$check('choosing refused: a color outside the settings in its own stylesheet', count($f) === 1
+		&& str_contains($f[0], 'public/themes/zqstray/css/colors.css line ') && str_contains($f[0], 'outside the settings'), implode(' | ', $f));
+	$f = $ch('zqjson');
+	$check('choosing refused: a faulty theme.json, before anything else is read', count($f) === 1
+		&& str_starts_with($f[0], 'themes/zqjson/theme.json: `title`'), implode(' | ', $f));
+	$f = $ch('nothere');
+	$check('choosing refused: a theme not on the server', count($f) === 1 && str_contains($f[0], 'has no themes/nothere/theme.json'), implode(' | ', $f));
+	$f = $ch('../x');
+	$check('choosing refused: an unsafe name, with no path built from it', count($f) === 1 && str_starts_with($f[0], '`../x` is not a theme name'), implode(' | ', $f));
+	file_put_contents($croot . '/themes/default/theme.json', '{"name":"default"}');
+	$f = $ch('zqcolors');
+	$check('choosing refused: the default theme\'s theme.json faulty (it loads under every theme)',
+		$f !== [] && str_starts_with($f[0], 'themes/default/theme.json: '), implode(' | ', $f));
+	file_put_contents($croot . '/themes/default/theme.json', $defaultJson);
+
+	// The account's choice reaches the resolver and the theme lists once, on first use.
+	$asked = 0;
+	$lazy  = new ThemeResolver($croot, static function () use (&$asked): string
+		{
+		$asked++;
+		return 'zqgood';
+		});
+	$check('a chosen theme: not asked before the first lookup', $asked === 0);
+	$check('a chosen theme: its own layout found first', str_ends_with(str_replace('\\', '/', $lazy->resolve('layout')), 'themes/zqgood/templates/layout.tpl'));
+	$lazy->resolve('layout');
+	$check('a chosen theme: asked once a request', $asked === 1 && $lazy->activeTheme() === 'zqgood' && $asked === 1);
+	$bad = new ThemeResolver($croot, static fn (): string => '../x');
+	$check('a chosen theme: an unsafe name from the chooser refused', $throws(static fn () => $bad->activeTheme()) !== null);
+	$la = (new ThemeAssets($croot, static fn (): string => 'zqcolors', $coreVersion))->lists();
+	$check('the theme lists from a chooser: the default\'s, then the chosen theme\'s', end($la['styles']) === 'themes/zqcolors/css/colors.css'
+		&& $la['styles'][0] === 'themes/default/vendor/bootstrap/bootstrap.min.css', json_encode($la['styles']));
+
+	// ------------------------------------------------------------ the logo
+	// M3 Part 6b (Q8 A): the setting's value, the SQL that keeps the logo's
+	// stored file from the sweep, the logo's own copy, and the top bar.
+	// Uploading, sending and the sweep against the database:
+	// devstatus/scripts/m3p6b-logo.php through Apache.
+	echo "The logo (M3 Part 6b)\n";
+
+	$refused = static function (callable $fn): bool
+		{
+		try
+			{
+			$fn();
+			}
+		catch (\InvalidArgumentException)
+			{
+			return true;
+			}
+
+		return false;
+		};
+
+	$v = SiteLogo::value(42, 'png', 300, 80, '0123456789abcdef');
+	$check('the setting: written and read back', $v === '42 png 300 80 0123456789abcdef'
+		&& SiteLogo::parse($v) === ['id' => 42, 'kind' => 'png', 'width' => 300, 'height' => 80, 'version' => '0123456789abcdef'], $v);
+	$bad = ['', '42 png 300 80', '042 png 300 80 0123456789abcdef', '42 svg 300 80 0123456789abcdef', '42 gif 300 80 0123456789abcdef',
+		'42 png 0 80 0123456789abcdef', '42 png 300 80 0123456789ABCDEF', '42  png 300 80 0123456789abcdef', "42 png 300 80 0123456789abcdef\n",
+		'42 png 300 80 0123456789abcdef0', '-1 png 300 80 0123456789abcdef'];
+	$read = array_filter($bad, static fn (string $b): bool => SiteLogo::parse($b) !== null);
+	$check('the setting: a value edited by hand that does not read means no logo (' . count($bad) . ' kinds)', $read === [] && SiteLogo::parse(null) === null, json_encode(array_values($read)));
+	$check('the setting: a value that would not read is never written', $refused(static fn () => SiteLogo::value(1, 'svg', 1, 1, '0123456789abcdef')));
+	$sql = SiteLogo::referencedSql('s');
+	$check('the sweep\'s SQL: names the setting, this account, the stored file\'s id', str_contains($sql, "lg.setting_key = 'look.logo'")
+		&& str_contains($sql, 'lg.account_id = s.account_id') && str_contains($sql, "CAST(SUBSTRING_INDEX(lg.setting_value, ' ', 1) AS UNSIGNED) = s.id"), $sql);
+	$check('the sweep\'s SQL: {T} allowed, anything else refused', str_contains(SiteLogo::referencedSql('{T}'), '{T}.account_id')
+		&& $refused(static fn () => SiteLogo::referencedSql('s.id) OR (1')) && $refused(static fn () => SiteLogo::referencedSql('')));
+	$filePurger = (string) file_get_contents($base . '/core/Files/FilePurger.php');
+	$check('every query that finds stored files nothing uses asks it too (FilePurger twice, StoredFileStore, file-check)',
+		substr_count($filePurger, "SiteLogo::referencedSql('s')") === 2
+		&& str_contains((string) file_get_contents($base . '/core/Files/StoredFileStore.php'), "SiteLogo::referencedSql('{T}')")
+		&& str_contains((string) file_get_contents($base . '/bin/file-check.php'), "SiteLogo::referencedSql('s')"));
+
+	$check('the logo\'s size: one that fits is kept', LogoPicture::fit(300, 80) === [300, 80] && LogoPicture::fit(1200, 400) === [1200, 400]);
+	$check('the logo\'s size: too wide, too high, both: made smaller, proportions kept',
+		LogoPicture::fit(2400, 400) === [1200, 200] && LogoPicture::fit(400, 1600) === [100, 400] && LogoPicture::fit(6000, 4000) === [600, 400]
+		&& LogoPicture::fit(100000, 10) === [1200, 1], json_encode([LogoPicture::fit(2400, 400), LogoPicture::fit(400, 1600), LogoPicture::fit(6000, 4000), LogoPicture::fit(100000, 10)]));
+
+	if (function_exists('imagecreatetruecolor'))
+		{
+		$lroot = $root . '/logo';
+		mkdir($lroot, 0777, true);
+		$pic = static function (int $w, int $h, string $kind, string $path): void
+			{
+			$im = imagecreatetruecolor($w, $h);
+			imagealphablending($im, false);
+			imagesavealpha($im, true);
+			imagefill($im, 0, 0, imagecolorallocatealpha($im, 0, 0, 0, 127));
+			imagefilledrectangle($im, 0, 0, intdiv($w, 2), $h - 1, imagecolorallocatealpha($im, 20, 60, 200, 0));
+			match ($kind)
+				{
+				'png'  => imagepng($im, $path),
+				'jpeg' => imagejpeg($im, $path, 90),
+				'webp' => imagewebp($im, $path, 90),
+				};
+			};
+		$pic(2400, 400, 'png', $lroot . '/wide.png');
+		$m = LogoPicture::make($lroot . '/wide.png', 'png', $lroot . '/wide-out');
+		$gi = @getimagesize($lroot . '/wide-out');
+		$out = @imagecreatefrompng($lroot . '/wide-out');
+		$check('the logo\'s copy: a wide PNG made 1200 by 200, still a PNG, its see-through part kept',
+			$m === ['width' => 1200, 'height' => 200, 'scaled' => true] && is_array($gi) && $gi[0] === 1200 && $gi[1] === 200 && $gi[2] === IMAGETYPE_PNG
+			&& $out instanceof \GdImage && ((imagecolorat($out, 1100, 100) >> 24) & 0x7f) === 127 && ((imagecolorat($out, 10, 100) >> 24) & 0x7f) === 0,
+			json_encode([$m, $gi]));
+		$pic(300, 100, 'webp', $lroot . '/fits.webp');
+		$m = LogoPicture::make($lroot . '/fits.webp', 'webp', $lroot . '/fits-out');
+		$check('the logo\'s copy: a WebP that fits kept as it is (byte for byte)', $m === ['width' => 300, 'height' => 100, 'scaled' => false]
+			&& hash_file('sha256', $lroot . '/fits.webp') === hash_file('sha256', $lroot . '/fits-out'), json_encode($m));
+		$pic(5000, 3000, 'jpeg', $lroot . '/photo.jpg');
+		$m  = LogoPicture::make($lroot . '/photo.jpg', 'jpeg', $lroot . '/photo-out');
+		$gi = @getimagesize($lroot . '/photo-out');
+		$check('the logo\'s copy: a large JPEG photo made 667 by 400, still a JPEG', $m === ['width' => 667, 'height' => 400, 'scaled' => true]
+			&& is_array($gi) && $gi[2] === IMAGETYPE_JPEG, json_encode([$m, $gi]));
+		$pic(40, 12, 'png', $lroot . '/tiny.png');
+		$why = '';
+		try
+			{
+			LogoPicture::make($lroot . '/tiny.png', 'png', $lroot . '/tiny-out');
+			}
+		catch (UploadRefused $logoRefusal)
+			{
+			$why = $logoRefusal->getMessage();
+			}
+		$check('the logo\'s copy: a picture 12 pixels high refused, saying its size and the least', str_contains($why, '40 by 12 pixels') && str_contains($why, 'at least 16') && !is_file($lroot . '/tiny-out'), $why);
+		file_put_contents($lroot . '/text.png', 'not a picture');
+		$why = '';
+		try
+			{
+			LogoPicture::make($lroot . '/text.png', 'png', $lroot . '/text-out');
+			}
+		catch (UploadRefused $logoRefusal)
+			{
+			$why = $logoRefusal->getMessage();
+			}
+		$check('the logo\'s copy: something that is no picture refused', str_contains($why, 'could not be read'), $why);
+		}
+	else
+		{
+		$check('GD is loaded (the logo\'s copy needs it, as C4\'s redrawing does)', false);
+		}
+
+	// The top bar, with and without a logo (the real layout; $le from the layout checks above).
+	$withLogo = static function (?array $logo) use ($le): string
+		{
+		$le->share('siteLogo', static fn (): ?array => $logo);
+
+		return $le->render('zqpage');
+		};
+	$html = $withLogo(['src' => 'look/logo/0123456789abcdef', 'width' => 300, 'height' => 80]);
+	$check('layout with a logo: the picture before the site\'s name, from the install\'s folder, alt="" (the name follows), its size given',
+		str_contains($html, '<a class="site-name navbar-brand" href="/sub/"><img class="site-logo" src="/sub/look/logo/0123456789abcdef" alt="" width="300" height="80">Site</a>'),
+		substr((string) strstr($html, '<header'), 0, 400));
+	$check('layout with a logo: the bar marked has-logo (app.css prints it)', str_contains($html, '<header class="site-bar navbar navbar-expand-md has-logo">'));
+	$html = $withLogo(null);
+	$check('layout without one: the name alone, no mark', str_contains($html, '<a class="site-name navbar-brand" href="/sub/">Site</a>')
+		&& str_contains($html, '<header class="site-bar navbar navbar-expand-md">') && !str_contains($html, 'site-logo'));
+	$le->share('siteLogo', static fn (): ?array => null);
+
+	$printCss = (string) strstr($appCss, '@media print');
+	$check('app.css: a printed page keeps the bar with a logo (the logo and the name), and leaves off the rest of it',
+		preg_match('~\.site-bar\.has-logo\s*\{[^}]*display:\s*flex\s*!important~', $printCss) === 1
+		&& preg_match('~\.site-bar\.has-logo > :not\(\.site-name\)\s*\{[^}]*display:\s*none\s*!important~', $printCss) === 1);
+	$check('app.css: printed black on white in Dark too (M3 Part 6d): the print block\'s settings outweigh Dark\'s and a theme\'s blocks',
+		preg_match('~html:root,\s*html:root\[data-bs-theme\],\s*html:root:not\(\[data-bs-theme="light"\]\)\s*\{[^}]*--bfm-ink-muted:\s*#333~', $printCss) === 1);
+	$check('app.css: printed headings drop the heading bars by the bars\' own selectors (M3 Part 6d)',
+		preg_match('~main\.boot > section > h2:first-child:not\(\.visually-hidden\),[^{]*\{[^}]*background:\s*#fff~', $printCss) === 1);
+
+
+	// ------------------------------------------------------------ the accent color
+	// M3 Part 6c (Q8 A): the color typed, the stylesheet made from it on
+	// the default theme (light, dark and the device block, read back by the
+	// theme check), each refusal, and where pages load it. Saving, the
+	// stylesheet's address and its headers against the database:
+	// devstatus/scripts/m3p6c-accent.php through Apache.
+	echo "The accent color (M3 Part 6c)\n";
+
+	$typed = ['#1557C2' => '#1557c2', '1557c2' => '#1557c2', ' #15c ' => '#1155cc', 'ABC' => '#aabbcc'];
+	$wrong = array_filter($typed, static fn (string $want, string $in): bool => AccentStyle::normalize($in) !== $want, ARRAY_FILTER_USE_BOTH);
+	$check('a color typed: #rrggbb, without the #, capitals and #rgb all read', $wrong === [], json_encode($wrong));
+	$notColors = ['', '#', '#12345', '#1234567', '#12345g', 'blue', 'rgb(1,2,3)', '#1557c2;}body{', 'var(--x)', '#1557c2ff'];
+	$read = array_filter($notColors, static fn (string $b): bool => AccentStyle::normalize($b) !== null);
+	$check('a color typed: anything else is not a color (' . count($notColors) . ' kinds)', $read === [], json_encode(array_values($read)));
+	$check('the setting: #rrggbb only; anything else stored means none', SiteAccent::parse('#1557c2') === '#1557c2'
+		&& SiteAccent::parse('#1557C2') === null && SiteAccent::parse('1557c2') === null && SiteAccent::parse("#1557c2\n") === null
+		&& SiteAccent::parse('#fff') === null && SiteAccent::parse(null) === null);
+
+	$defLists  = (new ThemeAssets($base, 'default', $coreVersion))->lists();
+	$defSheets = array_map(static fn (string $p): string => (string) file_get_contents($base . '/public/' . $p), $defLists['styles']);
+	$std = AccentStyle::build('#1557c2', $defSheets, true);
+	$blk = ThemeTokens::blocks($std['css']);
+	$check('the standard blue: accepted on the default theme', $std['faults'] === [], implode(' | ', $std['faults']));
+	$check('its stylesheet: the light block sets the color on buttons, links, the focus outline and the bar',
+		($blk['light']['--bfm-accent'] ?? '') === '#1557c2' && ($blk['light']['--bfm-link'] ?? '') === '#1557c2'
+		&& ($blk['light']['--bfm-focus'] ?? '') === '#1557c2' && ($blk['light']['--bfm-bar-bg'] ?? '') === '#1557c2'
+		&& ($blk['light']['--bfm-accent-ink'] ?? '') === '#ffffff', json_encode($blk['light']));
+	$check('its stylesheet: the dark block and the device block hold the same values, all of them colors',
+		$blk['dark'] !== [] && $blk['dark'] === $blk['device']
+		&& array_filter($blk['dark'], static fn (string $v): bool => ThemeTokens::rgba($v) === null) === [], json_encode($blk['dark']));
+	$check('its stylesheet: in dark, a lighter shade for links and a darker one for the bar',
+		ThemeTokens::ratio(ThemeTokens::rgba($blk['dark']['--bfm-link']), [0, 0, 0, 1.0]) > ThemeTokens::ratio(ThemeTokens::rgba('#1557c2'), [0, 0, 0, 1.0])
+		&& ThemeTokens::ratio(ThemeTokens::rgba($blk['dark']['--bfm-bar-bg']), [0, 0, 0, 1.0]) < ThemeTokens::ratio(ThemeTokens::rgba('#1557c2'), [0, 0, 0, 1.0]),
+		json_encode([$blk['dark']['--bfm-link'], $blk['dark']['--bfm-bar-bg']]));
+	$check('its stylesheet: only settings, no other rule, nothing the theme check refuses',
+		preg_match_all('~\{~', $std['css']) === 4 && ThemeTokens::check(array_merge($defSheets, [$std['css']]), true) === ThemeTokens::check($defSheets, true)
+		&& ThemeTokens::strayColors($std['css']) === [], $std['css']);
+	$check('its stylesheet: the same color gives the same bytes', AccentStyle::build('#1557C2', $defSheets, true)['css'] === $std['css']);
+
+	// Colors across the wheel that read in light: each accepted, its dark
+	// values passing the theme's own check (built() already runs it).
+	$sample = ['#c0392b', '#8e44ad', '#0b6e4f', '#000000', '#0000ff', '#a0410d', '#1d4f91', '#6f42c1', '#7a5c00', '#b0006b'];
+	$noGood = [];
+	foreach ($sample as $col)
+		{
+		$b = AccentStyle::build($col, $defSheets, true);
+		if ($b['faults'] !== [] || $b['css'] === '')
+			{
+			$noGood[$col] = $b['faults'];
+			}
+		}
+	$check('ten colors across the wheel, dark enough for light: each accepted, light and dark readable', $noGood === [], json_encode($noGood));
+
+	$yellow = AccentStyle::build('#ffcc00', $defSheets, true);
+	$check('too light (#ffcc00): refused, naming the theme\'s page color and the figure, nothing made',
+		count($yellow['faults']) === 1 && str_contains($yellow['faults'][0], '#ffcc00 is too light to read as link text')
+		&& str_contains($yellow['faults'][0], '(#ebf0f7): 1.32 to 1') && str_contains($yellow['faults'][0], 'Choose a darker color') && $yellow['css'] === '',
+		implode(' | ', $yellow['faults']));
+	$near = AccentStyle::build('#2e7d32', $defSheets, true);
+	$check('just short (#2e7d32, 4.47 to 1 on the page): refused, not rounded up', $near['faults'] !== [] && str_contains($near['faults'][0], '4.47 to 1'), implode(' | ', $near['faults']));
+	$gray = AccentStyle::build('#777777', $defSheets, true);
+	$check('a mid gray (#777777): refused twice, as link text and for words on its buttons',
+		count($gray['faults']) === 2 && str_contains($gray['faults'][1], 'Words on buttons of #777777 cannot be read'), implode(' | ', $gray['faults']));
+	$check('not a color: refused', AccentStyle::build('blue', $defSheets, true)['faults'] !== [] && AccentStyle::build('blue', $defSheets, true)['css'] === '');
+	$midDark = ':root[data-bs-theme="dark"] { --bfm-bg: #777777; --bfm-surface: #777777; --bfm-surface-sunk: #777777; }'
+		. ' @media (prefers-color-scheme: dark) { :root:not([data-bs-theme="light"]) { --bfm-bg: #777777; --bfm-surface: #777777; --bfm-surface-sunk: #777777; } }';
+	$noShade = AccentStyle::build('#1557c2', array_merge($defSheets, [$midDark]), true);
+	$check('a theme whose dark page is mid gray: no lighter shade reads, refused for Dark',
+		$noShade['faults'] !== [] && str_contains($noShade['faults'][0], 'No lighter shade of #1557c2'), implode(' | ', $noShade['faults']));
+	$lightOnly = AccentStyle::build('#1557c2', $defSheets, false);
+	$lb = ThemeTokens::blocks($lightOnly['css']);
+	$check('a light-only theme: the light block alone', $lightOnly['faults'] === [] && $lb['light'] !== [] && $lb['dark'] === [] && $lb['device'] === []
+		&& !str_contains($lightOnly['css'], 'prefers-color-scheme'));
+	$zq = $base . '/tests/themes/zqcolors';
+	if (is_file($zq . '/theme.json'))
+		{
+		$zm = json_decode((string) file_get_contents($zq . '/theme.json'), true);
+		$zs = $defSheets;
+		foreach ((array) ($zm['styles'] ?? []) as $p)
+			{
+			$zs[] = (string) @file_get_contents($zq . '/public/' . $p);
+			}
+		$zb = AccentStyle::build('#1557c2', $zs, (bool) ($zm['dark'] ?? false));
+		$zLight = [];
+		foreach ($zs as $css)
+			{
+			$zLight = array_merge($zLight, ThemeTokens::blocks($css)['light']);
+			}
+		$zPage = ThemeTokens::rgba($zLight['--bfm-bg']);
+		$zTry  = ThemeTokens::ratio(ThemeTokens::rgba('#1557c2'), $zPage) >= 4.5 ? '#1557c2' : '#000000';
+		$zb    = AccentStyle::build($zTry, $zs, (bool) ($zm['dark'] ?? false));
+		$check('on the test theme: read against its own page colors, accepted with its stylesheet, the theme check unchanged',
+			$zb['faults'] === [] && $zb['css'] !== '' && ThemeTokens::check(array_merge($zs, [$zb['css']]), (bool) ($zm['dark'] ?? false)) === ThemeTokens::check($zs, (bool) ($zm['dark'] ?? false)),
+			$zTry . ' ' . implode(' | ', $zb['faults']));
+		}
+
+	$services = (string) file_get_contents($base . '/core/services.php');
+	$check('pages load it last: added to the end of the stylesheet list, only for a bound account, never breaking a page',
+		preg_match('~share\(\'themeStyles\'.*?SiteAccent::class\)->forPage\(\).*?\$styles\[\] = \$base \. \'/\' \. \$accent;~s', $services) === 1
+		&& str_contains($services, 'catch (\\Throwable)'));
+	$routesSrc = (string) file_get_contents($base . '/core/routes.php');
+	$check('its address: /look/accent/{version}, outside the login (the login page loads it too)',
+		str_contains($routesSrc, "\$r->get('/look/accent/{version:slug}', ['settings-look.php', 'look_accent'], 'look.accent');")
+		&& strpos($routesSrc, '/look/accent/') < strpos($routesSrc, "'/account/look'"));
+
+		// ------------------------------------------------------------ forms
+	echo "Forms (FormCheck, B1 step 7)\n";
+
+	// Each case: [source, the exact line numbers that must be reported, a
+	// phrase the report must contain]. Exact lines, not counts: a wrong
+	// finding must never stand in for a missing right one (bug #10).
+	$forms = [
+		'POST with @csrf is clean'           => ["<form method=\"post\">\n\t@csrf\n<button>Go</button>\n</form>", [], ''],
+		'POST without @csrf'                 => ["a\n<form method=\"post\" action=\"/x\">\n<button>Go</button>\n</form>", [2], 'without @csrf'],
+		'uppercase, unquoted POST'           => ["<FORM METHOD=POST>\n</FORM>", [1], 'without @csrf'],
+		'GET form without @csrf is clean'    => ["<form action=\"/search\">\n<input name=\"q\">\n</form>", [], ''],
+		'@csrf in a GET form'                => ["<form method=\"get\">\n@csrf\n</form>", [1], 'GET form'],
+		'@csrf in a form with no method'     => ["<form>\n@csrf\n</form>", [1], 'GET form'],
+		'@csrf in a comment does not count'  => ["<form method=\"post\">\n{{-- @csrf --}}\n</form>", [1], 'without @csrf'],
+		'@@csrf does not count'              => ["<form method=\"post\">\n@@csrf\n</form>", [1], 'without @csrf'],
+		'x@csrf does not count'              => ["<form method=\"post\">x@csrf\n</form>", [1], 'without @csrf'],
+		'GET form + formmethod=post'         => ["<form>\n@csrf\n<button formmethod=\"post\">Delete</button>\n</form>", [1], 'both GET and POST'],
+		'dialog form + formmethod=post'      => ["<form method=\"dialog\">\n<button formmethod=\"post\">x</button>\n</form>", [1], 'without @csrf'],
+		'dialog form is clean'               => ["<form method=\"dialog\"><button>Close</button></form>", [], ''],
+		'method from code'                   => ["<form method=\"{{ \$m }}\">\n@csrf\n</form>", [1], 'set by code'],
+		'formmethod from code'               => ["<form method=\"post\">\n@csrf\n<button formmethod=\"{{ \$m }}\">x</button>\n</form>", [1], 'set by code'],
+		'attributes from code'               => ["<form {!! \$attrs !!}>\n@csrf\n</form>", [1], 'set by code'],
+		'no-csrf note silences'              => ["<form method=\"post\" action=\"https://pay.example/\"> {{-- no-csrf: payment provider --}}\n</form>", [], ''],
+		'no-csrf note needs a reason'        => ["<form method=\"post\"> {{-- no-csrf: --}}\n</form>", [1], 'without @csrf'],
+		'no-csrf note never hides a GET leak'=> ["<form method=\"get\"> {{-- no-csrf: x --}}\n@csrf\n</form>", [1], 'GET form'],
+		'nested form'                        => ["<form method=\"post\">\n@csrf\n<form method=\"post\">\n</form>", [3], 'inside the <form'],
+		'never closed'                       => ["<form method=\"post\">\n@csrf", [1], 'never closed'],
+		'form inside an HTML comment'        => ["<!-- <form method=\"post\"> -->\n<p>x</p>", [], ''],
+		'> and code inside a quoted value'   => ["<form method=\"post\" action=\"/a?x={{ \$v }}&y=>\">\n@csrf\n</form>", [], ''],
+		'line numbers after a long comment'  => ["{{-- one\ntwo\nthree --}}\n<form method=\"post\">\n</form>", [4], 'without @csrf'],
+		'form text in a PHP string ignored'  => ["<?php \$x = '<form method=\"post\">'; ?>\n<p></p>", [], ''],
+		'second of two forms'                => ["<form method=\"post\">@csrf</form>\n<form method=\"post\"></form>", [2], 'without @csrf'],
+		'@csrf directly before </form>'      => ["<form method=\"post\">\n<button>Go</button>@csrf</form>", [], ''],
+		];
+
+	foreach ($forms as $label => [$src, $wantLines, $phrase])
+		{
+		try
+			{
+			$found = FormCheck::problems($src, $c->compile($src, 'f.tpl'));
+			}
+		catch (TemplateError $err)
+			{
+			$check($label, false, 'compile threw: ' . $err->getMessage());
+			continue;
+			}
+
+		$gotLines = [];
+		foreach ($found as $p)
+			{
+			$gotLines[] = preg_match('/^line (\d+):/', $p, $lm) === 1 ? (int) $lm[1] : -1;
+			}
+
+		$ok = $gotLines === $wantLines;
+		if ($ok && $phrase !== '')
+			{
+			$ok = str_contains(implode("\n", $found), $phrase);
+			}
+
+		$check($label, $ok, 'want lines ' . json_encode($wantLines) . ', got: ' . json_encode($found));
+		}
+
+	// ------------------------------------------------------------ helpers
+	// -------------------------------------------- icons (M3 Part 5d, Q13 A)
+	echo "Icons\n";
+
+	$write('core/templates/icon.tpl', "<button>@icon('trash')Move to the bin</button>\n<p>\n@icon('bell')\nx</p>");
+	$write('core/templates/icon-expr.tpl', "<li>@icon(bfm_thing_icon(\$a, \$t))Line</li>");
+	$msg = (string) $throws(static fn () => $e->render('icon'));
+	$check('@icon with no sprite set refuses', str_contains($msg, 'no icon sprite'), $msg);
+	$e->setIconSprite('/pm/themes/default/' . \Bfm\Core\Template\Icons::SPRITE);
+	$html = $e->render('icon');
+	$svg  = '<svg class="bi" width="1em" height="1em" aria-hidden="true" focusable="false"><use href="/pm/themes/default/vendor/bootstrap-icons/bootstrap-icons.svg#trash"></use></svg>';
+	$check('@icon prints the sprite\'s symbol, hidden from screen readers', str_starts_with($html, '<button>' . $svg . 'Move to the bin</button>'), $html);
+	$check('@icon at line end keeps the newline', str_contains($html, "<p>\n<svg") && str_contains($html, "</svg>\nx</p>"), json_encode($html));
+	$msg = (string) $throws(static fn () => $c->compile("<b>@icon('no-such-icon')x</b>", 'i.tpl'));
+	$check('@icon: an unknown quoted name fails to compile', str_contains($msg, 'no stored icon "no-such-icon"') && str_contains($msg, 'i.tpl line 1'), $msg);
+	$msg = (string) $throws(static fn () => $c->compile("@icon('bell', 'x')y", 'i.tpl'));
+	$check('@icon: two arguments refused', str_contains($msg, 'one icon name'), $msg);
+	$html = $e->render('icon-expr', ['a' => 'comment.added', 't' => 'item']);
+	$check('@icon(expression): a comment line', str_contains($html, '#chat-left"'), $html);
+	$html = $e->render('icon-expr', ['a' => 'item.added_several', 't' => 'project']);
+	$check('@icon(expression): the action\'s word before the thing', str_contains($html, '#check2-square"'), $html);
+	$html = $e->render('icon-expr', ['a' => 'learn.quiz_passed', 't' => 'learn']);
+	$check('@icon(expression): any other line is "activity"', str_contains($html, '#activity"'), $html);
+	$msg = (string) $throws(static fn () => $e->icon('no-such-icon'));
+	$check('Engine::icon refuses an unknown name at draw time', str_contains($msg, 'Unknown icon "no-such-icon"'), $msg);
+	$bad = [];
+	foreach (['comment.added', 'item.created', 'file.added', 'discussion.started', 'project.created', 'tag.added', 'member.added', 'x.y'] as $act)
+		{
+		if (!\Bfm\Core\Template\Icons::has(bfm_thing_icon($act)))
+			{
+			$bad[] = $act;
+			}
+		}
+	$check('every icon bfm_thing_icon() gives is stored', $bad === [], implode(', ', $bad));
+	$real   = dirname(__DIR__) . '/public/themes/default/' . \Bfm\Core\Template\Icons::SPRITE;
+	$text   = is_file($real) ? (string) file_get_contents($real) : '';
+	preg_match_all('/<symbol id="([a-z0-9-]+)"/', $text, $ids);
+	$names = array_keys(\Bfm\Core\Template\Icons::NAMES);
+	sort($names);
+	$got = $ids[1];
+	sort($got);
+	$check('the stored sprite holds exactly the icons Icons::NAMES lists', $got === $names, 'missing: ' . implode(', ', array_diff($names, $got)) . '; extra: ' . implode(', ', array_diff($got, $names)));
+
+	echo "Helpers\n";
+
+	$urls = [
+		'https://x.org/a' => 'https://x.org/a', '/rel?a=b:c' => '/rel?a=b:c', 'page#x:y' => 'page#x:y',
+		'mailto:a@b.c' => 'mailto:a@b.c', 'javascript:alert(1)' => '#', "java\tscript:alert(1)" => '#',
+		' JAVASCRIPT:x' => '#', 'data:text/html,x' => '#', 'vbscript:x' => '#',
+		];
+	foreach ($urls as $in => $want)
+		{
+		$shown = addcslashes($in, "\t");
+		$check("bfm_url({$shown})", bfm_url($in) === $want, bfm_url($in));
+		}
+	$check('bfm_json leaves no raw < > & \' "', preg_match('/[<>&\']/', bfm_json(['a' => '<b>&\'"'])) === 0, bfm_json(['a' => '<b>&\'"']));
+	$check('bfm_e(null) is empty', bfm_e(null) === '');
+	}
+finally
+	{
+	$rmTree($root);
+	}
+
+echo "\n{$pass} passed, {$fail} failed\n";
+exit($fail === 0 ? 0 : 1);

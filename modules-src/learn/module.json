@@ -1,0 +1,191 @@
+{
+	"id": "learn",
+	"name": "Learning",
+	"version": "1.0.0",
+	"core": "1.0.0",
+	"settings": [
+		{"name": "learn_seconds", "type": "int", "label": "Seconds a question, at least, before a quiz can be finished",
+		 "help": "A sitting of a quiz with 10 questions cannot be finished sooner than 10 times this. 0 lets it finish at once.",
+		 "default": 2, "min": 0, "max": 600}
+	],
+	"permissions": [
+		{"name": "learn.take", "scope": "project", "label": "Take courses",
+		 "description": "Open a course's lessons, finish them and take their quizzes; be listed in its gradebook.",
+		 "roles": ["contributor", "full", "restricted"]},
+		{"name": "learn.teach", "scope": "project", "label": "Teach",
+		 "description": "Write units, lessons and quizzes, open every lesson whatever its lock, and keep the gradebook.",
+		 "roles": ["lead", "full"]},
+		{"name": "learn.see_all", "scope": "project", "label": "See every pupil's work",
+		 "description": "See every pupil's finished lessons, quiz sittings and marks, not only one's own.",
+		 "roles": ["lead", "full"]}
+	],
+	"kinds": [
+		{"name": "learn_course", "label": "Course", "plural": "Courses",
+		 "levels": [{"name": "Assignment", "plural": "Assignments"}],
+		 "words": {"member": {"singular": "Student", "plural": "Students"}}}
+	],
+	"pages": [
+		{"path": "lessons", "sheet": "lessons.cbs", "kind": "project", "permission": "project.view", "title": "Lessons",
+		 "tab": "Lessons", "kinds": ["learn_course"]},
+		{"path": "lesson/#", "sheet": "lesson.cbs", "kind": "project", "permission": "project.view", "title": "Lesson",
+		 "row": "lesson", "kinds": ["learn_course"],
+		 "link": {"to": "teach/lesson/#", "says": "This lesson on the Teach tab, whatever its lock"}},
+		{"path": "teach", "sheet": "teach.cbs", "kind": "project", "permission": "learn.teach", "title": "Teach",
+		 "tab": "Teach", "kinds": ["learn_course"]},
+		{"path": "teach/unit/#", "sheet": "teach-unit.cbs", "kind": "project", "permission": "learn.teach", "title": "Unit",
+		 "row": "unit", "kinds": ["learn_course"], "after_remove": "teach"},
+		{"path": "teach/lesson/#", "sheet": "teach-lesson.cbs", "kind": "project", "permission": "learn.teach", "title": "Lesson",
+		 "row": "lesson", "kinds": ["learn_course"], "after_remove": "teach"},
+		{"path": "teach/quiz/#", "sheet": "teach-quiz.cbs", "kind": "project", "permission": "learn.teach", "title": "Quiz",
+		 "row": "quiz", "kinds": ["learn_course"], "after_remove": "teach"},
+		{"path": "teach/question/#", "sheet": "teach-question.cbs", "kind": "project", "permission": "learn.teach", "title": "Question",
+		 "row": "question", "kinds": ["learn_course"], "after_remove": "teach"},
+		{"path": "teach/choice/#", "sheet": "teach-choice.cbs", "kind": "project", "permission": "learn.teach", "title": "Choice",
+		 "row": "choice", "kinds": ["learn_course"], "after_remove": "teach"},
+		{"path": "quiz/#", "sheet": "quiz.cbs", "kind": "project", "permission": "project.view", "title": "Quiz",
+		 "row": "sitting", "kinds": ["learn_course"]},
+		{"path": "drill/#", "sheet": "drill.cbs", "kind": "project", "permission": "project.view", "title": "Practice",
+		 "row": "drill", "kinds": ["learn_course"]},
+		{"path": "gradebook", "sheet": "gradebook.cbs", "kind": "project", "permission": "project.view", "title": "Gradebook",
+		 "tab": "Gradebook", "kinds": ["learn_course"]},
+		{"path": "gradebook/line/#", "sheet": "gradebook-line.cbs", "kind": "project", "permission": "project.view",
+		 "title": "Gradebook line", "row": "enrollment", "kinds": ["learn_course"], "after_remove": "gradebook"},
+		{"path": "teach/work/#", "sheet": "teach-work.cbs", "kind": "project", "permission": "learn.teach", "title": "Graded work",
+		 "row": "work", "kinds": ["learn_course"], "after_remove": "teach"},
+		{"path": "teach/mark/#", "sheet": "teach-mark.cbs", "kind": "project", "permission": "learn.teach", "title": "Mark",
+		 "row": "mark", "kinds": ["learn_course"], "after_remove": "gradebook"},
+		{"path": "teach/result/#", "sheet": "teach-result.cbs", "kind": "project", "permission": "learn.teach", "title": "Final grade",
+		 "row": "result", "kinds": ["learn_course"], "after_remove": "gradebook"}
+	],
+	"add_members": {"action": "enroll", "holding": "learn.take", "says": "Add everyone who can take this course"},
+	"reactions": {"core.member.added": {"kinds": ["learn_course"], "unheld": "skip"}},
+	"help": {
+		"groups": [
+			{"name": "teach", "title": "Teaching a Course", "for": "Whoever teaches a Course",
+			 "needs": ["project:learn.teach"],
+			 "topics": ["teach-start", "units-lessons", "lesson-locks", "quizzes", "import-questions", "gradebook", "graded-work",
+			            "final-grades"]},
+			{"name": "pupil", "title": "Taking a Course", "for": "Pupils in a Course",
+			 "needs": ["project:learn.take"],
+			 "topics": ["pupil-start", "lessons", "quiz", "practice", "my-gradebook"]}
+		],
+		"pages": {
+			"lessons": "lessons", "lesson/#": "lessons", "quiz/#": "quiz", "drill/#": "practice",
+			"teach": "units-lessons", "teach/unit/#": "units-lessons", "teach/lesson/#": "units-lessons",
+			"teach/quiz/#": "quizzes", "teach/question/#": "quizzes", "teach/choice/#": "quizzes",
+			"gradebook": ["gradebook", "my-gradebook"], "gradebook/line/#": ["gradebook", "my-gradebook"],
+			"teach/work/#": "graded-work", "teach/mark/#": "graded-work", "teach/result/#": "final-grades"
+		},
+		"import": "import-questions"
+	},
+	"quiz_check": {
+		"quiz": "quiz",
+		"questions": {"table": "question", "of": "quiz", "text": "title", "order": "position"},
+		"choices": {"table": "choice", "of": "question", "text": "text", "right": "correct"}
+	},
+	"import": {"questions": "add_question", "choices": "add_choice"},
+	"tables": {
+		"unit": {"shows": "title", "label": "Unit", "plural": "Units",
+			"fields": {
+				"title": {"label": "Title", "help": "A few words, such as \"Fractions\"."},
+				"position": {"label": "Position", "help": "Units are listed from the lowest number up."}}},
+		"lesson": {"shows": "title", "label": "Lesson", "plural": "Lessons", "page": "lesson/#", "second_page": "teach/lesson/#", "search": [],
+			"names": {"unit": "unit"},
+			"comments": true, "tags": true, "files": true,
+			"fields": {
+				"title": {"label": "Title"},
+				"body": {"label": "Lesson text", "help": "Markdown: **bold**, *italic*, headings, lists and links."},
+				"position": {"label": "Position", "help": "A unit's lessons are listed from the lowest number up."},
+				"unit": {"label": "Unit"},
+				"opens_after": {"label": "Opens after", "help": "Leave empty for a lesson that is open from the start; otherwise pupils can open it only after finishing the lesson chosen here."}}},
+		"done": {"see_all": "learn.see_all", "label": "Finished lesson", "plural": "Finished lessons", "names": {"lesson": "lesson"},
+			"fields": {
+				"finished": {"label": "I've finished this lesson"},
+				"lesson": {"label": "Lesson"},
+				"pupil": {"label": "Pupil"},
+				"course": {"label": "Course"}}},
+		"quiz": {"shows": "title", "label": "Quiz", "plural": "Quizzes", "names": {"lesson": "lesson"},
+			"fields": {
+				"title": {"label": "Title", "help": "A few words, such as \"Counting check\". Pupils see it on the lesson's page."}}},
+		"question": {"shows": "title", "label": "Question", "plural": "Questions", "names": {"quiz": "quiz"},
+			"fields": {
+				"title": {"label": "Question"},
+				"position": {"label": "Position", "help": "A quiz's questions are listed here from the lowest number up; pupils get them shuffled."}}},
+		"choice": {"shows": "text", "label": "Choice", "plural": "Choices", "names": {"question": "question"},
+			"fields": {
+				"text": {"label": "Choice"},
+				"correct": {"label": "Right answer", "help": "Tick it on the one right choice. Each question needs four choices, exactly one of them right."}}},
+		"sitting": {"see_all": "learn.see_all", "label": "Quiz sitting", "plural": "Quiz sittings", "names": {"quiz": "quiz"},
+			"fields": {
+				"quiz": {"label": "Start the quiz"},
+				"finished": {"label": "Finish the quiz"}}},
+		"answer": {"see_all": "learn.see_all", "label": "Quiz answer", "plural": "Quiz answers", "names": {"sitting": "sitting"},
+			"fields": {
+				"choice": {"label": "Your answer"}}},
+		"drill": {"see_all": "learn.see_all", "label": "Practice", "plural": "Practices", "names": {"quiz": "quiz"},
+			"self_reported": true,
+			"fields": {
+				"quiz": {"label": "Practise with the answers hidden"},
+				"finished": {"label": "Finish the practice"}}},
+		"drill_answer": {"see_all": "learn.see_all", "label": "Practice answer", "plural": "Practice answers", "names": {"drill": "drill"},
+			"self_reported": true,
+			"fields": {
+				"knew": {"label": "Did you know it?"}}},
+		"enrollment": {"shows": "pupil", "see_all": "learn.see_all", "label": "Gradebook line", "plural": "Gradebook lines",
+			"fields": {
+				"pupil": {"label": "Pupil"},
+				"course": {"label": "Course"}}},
+		"work": {"shows": "title", "label": "Graded work", "plural": "Graded work",
+			"fields": {
+				"title": {"label": "Title", "help": "A few words, such as \"Week 1 essay\"."},
+				"out_of": {"label": "Out of", "help": "The points this work is marked out of. A mark may be above it (extra credit)."},
+				"position": {"label": "Position", "help": "Graded work is listed from the lowest number up."},
+				"item": {"label": "Assignment", "help": "Optional: the course's Assignment this work is for. The gradebook links to it; its due date stays the Assignment's."}}},
+		"mark": {"shows": "pupil", "see_all": "learn.see_all", "label": "Mark", "plural": "Marks",
+			"names": {"enrollment": "enrollment", "work": "work"},
+			"fields": {
+				"points": {"label": "Points"},
+				"comment": {"label": "Comment", "help": "Optional. The pupil and the people responsible for them see it."}}},
+		"result": {"shows": "pupil", "see_all": "learn.see_all", "label": "Final grade", "plural": "Final grades",
+			"names": {"enrollment": "enrollment"},
+			"fields": {
+				"grade": {"label": "Final grade", "help": "As you write it: A, 92%, Pass."},
+				"credits": {"label": "Credits", "help": "Optional."}}}
+	},
+	"log": [
+		{"name": "learn.unit.added", "says": "added the unit {thing} to the {project}", "feed": true, "see": "project.view"},
+		{"name": "learn.unit.changed", "says": "changed the unit {thing}"},
+		{"name": "learn.unit.removed", "says": "put the unit {thing} in the bin"},
+		{"name": "learn.lesson.added", "says": "added the lesson {thing} to the {project}", "feed": true, "see": "project.view"},
+		{"name": "learn.lesson.changed", "says": "changed the lesson {thing}"},
+		{"name": "learn.lesson.removed", "says": "put the lesson {thing} in the bin"},
+		{"name": "learn.lesson.finished", "says": "finished a lesson in the {project}"},
+		{"name": "learn.quiz.added", "says": "added the quiz {thing} to the {project}", "feed": true, "see": "project.view"},
+		{"name": "learn.quiz.changed", "says": "changed the quiz {thing}"},
+		{"name": "learn.quiz.removed", "says": "put the quiz {thing} in the bin"},
+		{"name": "learn.question.added", "says": "added the quiz question {thing}"},
+		{"name": "learn.question.changed", "says": "changed the quiz question {thing}"},
+		{"name": "learn.question.removed", "says": "put the quiz question {thing} in the bin"},
+		{"name": "learn.choice.added", "says": "added the choice {thing}"},
+		{"name": "learn.choice.changed", "says": "changed the choice {thing}"},
+		{"name": "learn.choice.removed", "says": "put the choice {thing} in the bin"},
+		{"name": "learn.quiz.started", "says": "started a quiz in the {project}"},
+		{"name": "learn.quiz.answered", "says": "answered a quiz question in the {project}"},
+		{"name": "learn.quiz.finished", "says": "finished a quiz in the {project}"},
+		{"name": "learn.drill.started", "says": "started practising a quiz with the answers hidden in the {project}"},
+		{"name": "learn.drill.answered", "says": "answered a practice question in the {project}"},
+		{"name": "learn.drill.finished", "says": "finished practising a quiz with the answers hidden in the {project}"},
+		{"name": "learn.enrollment.added", "says": "added a line to the gradebook of the {project}"},
+		{"name": "learn.enrollment.joined", "says": "added a line to the gradebook of the {project} on joining it"},
+		{"name": "learn.enrollment.removed", "says": "took a line off the gradebook of the {project}"},
+		{"name": "learn.work.added", "says": "added the graded work {thing} to the {project}"},
+		{"name": "learn.work.changed", "says": "changed the graded work {thing}"},
+		{"name": "learn.work.removed", "says": "put the graded work {thing} in the bin"},
+		{"name": "learn.mark.added", "says": "recorded a mark in the gradebook of the {project}"},
+		{"name": "learn.mark.changed", "says": "changed a mark in the gradebook of the {project}"},
+		{"name": "learn.mark.removed", "says": "put a mark in the bin"},
+		{"name": "learn.result.added", "says": "recorded a final grade in the gradebook of the {project}"},
+		{"name": "learn.result.changed", "says": "changed a final grade in the gradebook of the {project}"},
+		{"name": "learn.result.removed", "says": "put a final grade in the bin"}
+	]
+}

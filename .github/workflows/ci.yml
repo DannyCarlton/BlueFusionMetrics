@@ -1,0 +1,170 @@
+# BlueFusionMetrics CI (E2 Part 7c, 2026-12-09). On each push to main and each pull request: the repository
+# gate, compat-check, template-check and the tenant-scope check, then every self-test on MariaDB 10.11 with
+# PHP 8.1 and 8.5, in the same parts as the development server runs them. Nothing here touches MySQL (E2-Q9).
+# The same steps were tried in a cloud workspace before the first push (devstatus/scripts/e2p7-ci/run-ci.py
+# reads this file and runs its steps; keep each step a plain "run:" so it still can).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.5']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, mbstring, tokenizer, openssl, dom, fileinfo, zlib, gd, sodium, intl, exif
+          ini-values: memory_limit=512M
+          coverage: none
+      - name: No development or private file in the repository
+        run: git ls-files | php tests/repo-check.php
+      - name: Every self-test in bin/ is run below
+        run: |
+          bad=0
+          for f in bin/*-selftest.php; do
+            grep -q "php $f" .github/workflows/ci.yml || { echo "FAIL: $f is not run by ci.yml"; bad=1; }
+          done
+          exit $bad
+      - name: compat-check
+        run: php bin/compat-check.php
+      - name: template-check
+        run: php bin/template-check.php
+      - name: Tenant scope
+        run: php tests/tenant-scope-check.php
+
+  selftests:
+    name: Self-tests, ${{ matrix.group }} (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.5']
+        group: [core, modules]
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-only-not-a-secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      BFM_DB_PASSWORD: ci-only-not-a-secret
+      GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, mbstring, tokenizer, openssl, dom, fileinfo, zlib, gd, sodium, intl, exif
+          # m2's import test posts a 5 MB file (E2 Part 5).
+          ini-values: memory_limit=512M, upload_max_filesize=8M, post_max_size=16M
+          coverage: none
+      - name: Make the test site (config, tables, first account)
+        run: php tests/ci-setup.php --host=127.0.0.1 --port=3306 --user=root --database=bfm --pp-database=claude_bfm_pptest --url=http://bfm.example.test
+
+      # Core: each self-test whole. "if: !cancelled()" runs the rest after a failure, so one run shows every fault.
+      - name: auth
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/auth-selftest.php
+      - name: b2
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/b2-selftest.php
+      - name: b3
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/b3-selftest.php
+      - name: c1
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/c1-selftest.php
+      - name: c2
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/c2-selftest.php
+      - name: c3
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/c3-selftest.php
+      - name: c4
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/c4-selftest.php
+      - name: c5
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/c5-selftest.php
+      - name: c6
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/c6-selftest.php
+      - name: c7
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/c7-selftest.php
+      - name: c8
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/c8-selftest.php
+      - name: compat
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/compat-selftest.php
+      - name: help
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/help-selftest.php
+      - name: http
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/http-selftest.php
+      - name: install
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/install-selftest.php
+      - name: mail
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/mail-selftest.php
+      - name: markdown
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/markdown-selftest.php
+      - name: passkey
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/passkey-selftest.php
+      - name: template
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/template-selftest.php
+
+      # Modules and the importer: in parts, as on the development server (each part under 300 s there).
+      - name: m1 part 1
+        if: ${{ !cancelled() && env.GROUP == 'modules' }}
+        run: php bin/m1-selftest.php --part=1
+      - name: m1 part 2
+        if: ${{ !cancelled() && env.GROUP == 'modules' }}
+        run: php bin/m1-selftest.php --part=2
+      - name: m2 part 1
+        if: ${{ !cancelled() && env.GROUP == 'modules' }}
+        run: php bin/m2-selftest.php --part=1
+      - name: m2 part 2
+        if: ${{ !cancelled() && env.GROUP == 'modules' }}
+        run: php bin/m2-selftest.php --part=2
+      - name: m2 part 3
+        if: ${{ !cancelled() && env.GROUP == 'modules' }}
+        run: php bin/m2-selftest.php --part=3
+      - name: m2 part 4
+        if: ${{ !cancelled() && env.GROUP == 'modules' }}
+        run: php bin/m2-selftest.php --part=4
+      - name: e1 part 1
+        if: ${{ !cancelled() && env.GROUP == 'modules' }}
+        run: php bin/e1-selftest.php --part=1
+      - name: e1 part 2
+        if: ${{ !cancelled() && env.GROUP == 'modules' }}
+        run: php bin/e1-selftest.php --part=2
+      - name: e1 part 3
+        if: ${{ !cancelled() && env.GROUP == 'modules' }}
+        run: php bin/e1-selftest.php --part=3

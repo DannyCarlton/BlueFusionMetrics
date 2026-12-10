@@ -1,0 +1,29 @@
+{data years
+    from   year
+    where  school_year = $project.id
+}
+
+{data lines
+    from   student
+    where  school_year = $project.id
+    order  id
+}
+
+{data all_days
+    from   day
+    where  school_year = $project.id
+    order  on
+    index  student, id
+}
+
+{page project}
+<h2>Days</h2>
+{if lines}
+{each s in lines}<h3 class="records-child">{s.pupil|person}</h3>
+<ul class="records-days">{each d in all_days[s.id]}{if years}{each y in years}{if d.on >= y.first_day and d.on <= y.last_day}<li><a href="./day/{d.id}">{d.on|date format long}</a>: {d.hours|rounded 2} hours{if d.note}. {d.note}{/if}</li>{/if}{/each}{else}<li><a href="./day/{d.id}">{d.on|date format long}</a>: {d.hours|rounded 2} hours{if d.note}. {d.note}{/if}</li>{/if}{/each}</ul>
+<ul class="records-outside">{each y in years}{each d in all_days[s.id]}{if d.on < y.first_day or d.on > y.last_day}<li class="records-outside-day"><a href="./day/{d.id}">{d.on|date format long}</a>: {d.hours|rounded 2} hours{if d.note}. {d.note}{/if} (outside this school year, counted in its totals)</li>{/if}{/each}{/each}</ul>
+{/each}
+{else}
+<p class="records-note">No child keeps records here yet.</p>
+{/if}
+{/page}

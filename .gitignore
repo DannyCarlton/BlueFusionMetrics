@@ -1,0 +1,45 @@
+# What never goes into the repository (E2 Part 7a, 2026-12-09). tests/repo-check.php refuses
+# the same files by name, so one missed here still cannot be pushed unseen: run it before
+# each push (git ls-files | php tests/repo-check.php), and CI runs it on every push.
+
+# This site's own settings and the installer's lock: written by the installer, hold a password.
+/config/config.php
+/config/installed.lock
+
+# Everything the site writes. Only the folders' own .htaccess guards are kept.
+/storage/**
+!/storage/**/
+!/storage/**/.htaccess
+
+# Installed modules: the site's data. Their sources are in modules-src/.
+/modules/*
+/public/modules/*
+
+# The development server's own pages and leftovers: never part of the site.
+/public/status.php
+/public/claude-status.php
+/public/php_info.php
+*status.php.*
+_phpver.php
+ui-preview.html
+phpinfo_export.xml
+/.rnd
+
+# The live site's /download redirect (to GitHub's Releases page): uploaded by hand, not part of the package.
+/download/
+
+# Built, never committed: the release zip, the bundle zip and their checksums.
+*.zip
+*.sha256
+
+# Copies and editor leftovers.
+*.bak
+*.orig
+*.old
+*.tmp
+*.swp
+*~
+*.pre-lcars
+.DS_Store
+Thumbs.db
+desktop.ini

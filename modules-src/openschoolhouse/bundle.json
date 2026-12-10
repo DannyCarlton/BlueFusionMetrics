@@ -1,0 +1,9 @@
+{
+  "bundle": 1,
+  "name": "OpenSchoolhouse",
+  "version": "1.0.0",
+  "description": "Courses with lessons, quizzes and a gradebook, and Homeschool Records for school years, attendance, hours and transcripts. Comes with a sample course, \"Getting started with OpenSchoolhouse\".",
+  "theme": "openschoolhouse",
+  "roles": true,
+  "content": ["getting-started.json"]
+}

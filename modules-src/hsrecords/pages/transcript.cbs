@@ -1,0 +1,65 @@
+{data mine
+    from   student
+    where  pupil = $reader.id
+    order  id
+}
+
+{data dates
+    from   year
+    index  school_year
+}
+
+{data totals
+    from   day
+    where  pupil = $reader.id
+    count  rows
+    sum    hours
+    group  school_year
+    index  school_year
+}
+
+{data enrolled
+    from   learn.enrollment
+    where  pupil = $reader.id
+    index  course
+}
+
+{data grades
+    from   learn.result
+    where  pupil = $reader.id
+    index  course
+}
+
+{data credits
+    from   learn.result
+    where  pupil = $reader.id
+    sum    credits
+}
+
+{page site}
+<h1>Transcript</h1>
+<p class="transcript-who">{$reader.id|person}</p>
+{if mine}
+{each y in projects}{if y.kind = "hsrecords_year"}{each s in mine}{if s.school_year = y.id}<section class="transcript-year">
+<h2>{y.name}</h2>
+{if dates[y.id]}<p class="year-dates">From {dates[y.id].first_day|date format long} to {dates[y.id].last_day|date format long}.</p>{/if}
+<p class="transcript-attendance">Days: <span class="transcript-days">{if totals[y.id]}{totals[y.id].count}{else}0{/if}</span>. Hours: <span class="transcript-hours">{if totals[y.id]}{totals[y.id].sum|rounded 2}{else}0{/if}</span>.</p>
+<div class="table-responsive">
+<table class="table transcript-courses">
+<thead><tr><th>Course</th><th>Final grade</th><th>Credits</th></tr></thead>
+<tbody>
+{each c in projects}{if c.parent = y.id and enrolled[c.id]}<tr><th>{c.name}</th><td class="course-grade">{if grades[c.id]}{grades[c.id].grade}{else}not graded yet{/if}</td><td class="course-credits">{if grades[c.id] and grades[c.id].credits}{grades[c.id].credits|rounded 4}{/if}</td></tr>
+{/if}{/each}
+</tbody>
+</table>
+</div>
+<p class="records-note transcript-only-inside">Only Courses inside this school year are listed, each once you are on its gradebook.</p>
+</section>
+{/if}{/each}{/if}{/each}
+<p class="transcript-credits">Credits in all: <span class="transcript-credits-sum">{credits.sum|rounded 4}</span></p>
+<p class="records-note">Final grades and credits are each Course's gradebook as it is now; days and hours are those recorded in each school year.</p>
+<p class="records-note no-print">The browser's Print leaves out the site's menus and this line.</p>
+{else}
+<p class="records-note">No school year has a records line for you. A parent sees a child's transcript while acting for them.</p>
+{/if}
+{/page}

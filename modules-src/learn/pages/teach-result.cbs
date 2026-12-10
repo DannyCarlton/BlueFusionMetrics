@@ -1,0 +1,14 @@
+{data this
+    from   result
+    where  id = $at.id
+}
+
+{page project}
+{each r in this}<h2>Final grade: {r.pupil|person}</h2>
+<p class="final-grade">{r.grade}{if r.credits} (credits: {r.credits|rounded 4}){/if}</p>{/each}
+<p><a href="../../gradebook">The whole gradebook</a></p>
+<h3>Change this final grade</h3>
+{part form change_result}
+<h3>Put it in the bin</h3>
+{part form remove_result}
+{/page}

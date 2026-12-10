@@ -1,0 +1,25 @@
+{data questions
+    from   question
+    where  course = $project.id
+    order  position
+}
+{behavior reveal  content "answer" control "show-answer" within "card"}
+{behavior step    items "card" progress "count" done "finish"}
+{behavior requeue items "card" action report field knew values "no"}
+{behavior post    action report}
+
+{page project}
+<h2>Test drill</h2>
+<p class="count"></p>
+<ol>
+{each q in questions}
+<li class="card">
+<p>{q.title}</p>
+<p class="answer">The answer to {q.title}.</p>
+<p><span class="show-answer">Show the answer</span></p>
+{part form report}
+</li>
+{/each}
+</ol>
+<div class="finish"><p>That was the last one.</p></div>
+{/page}

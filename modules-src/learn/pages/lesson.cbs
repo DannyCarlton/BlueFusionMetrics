@@ -1,0 +1,77 @@
+{data this
+    from   lesson
+    where  id = $at.id
+    index  id
+}
+
+{data units
+    from   unit
+    where  course = $project.id
+    index  id
+}
+
+{data named
+    from   lesson
+    where  course = $project.id
+    index  id
+}
+
+{data mine
+    from   done
+    where  pupil = $reader.id and course = $project.id
+    index  lesson
+}
+
+{data quizzes
+    from   quiz
+    where  lesson = $at.id
+}
+
+{data sittings
+    from   sitting
+    where  lesson = $at.id and pupil = $reader.id and finished = 0
+}
+
+{data drills
+    from   drill
+    where  lesson = $at.id and pupil = $reader.id and finished = 0
+}
+
+{data practised
+    from   drill
+    where  lesson = $at.id and pupil = $reader.id and finished = 1
+}
+
+{page project}
+{each l in this}
+<h2>{l.title}</h2>
+<p class="unit">Unit: {units[l.unit].title}</p>
+{/each}
+{if not this[$at.id].opens_after or mine[this[$at.id].opens_after] or not named[this[$at.id].opens_after]}
+{each l in this}<div class="body">{l.body|markdown}</div>{/each}
+{if mine[$at.id]}
+<p class="finished">You have finished this lesson.</p>
+{else}
+{if quizzes}
+{each z in quizzes}<p class="quiz">This lesson is finished by its quiz, {z.title}.</p>{/each}
+{part form start_quiz}
+{each s in sittings}<p class="sitting">A quiz you started: <a href="../quiz/{s.id}">go on with it</a>.</p>{/each}
+{else}
+{part form finish}
+{/if}
+{/if}
+{if quizzes}
+<p class="practice">Practice with the answers hidden is open any time, and never finishes the lesson.</p>
+{part form start_drill}
+{each d in drills}<p class="drill">A practice you started: <a href="../drill/{d.id}">go on with it</a>.</p>{/each}
+{if practised}<p class="practised">You have finished a practice of this quiz (self-reported). Practice does not finish the lesson.</p>{/if}
+{/if}
+{part files}
+{part tags}
+{part comments}
+{else}
+{each l in this}<p class="lock">Opens after <a href="./{l.opens_after}">{named[l.opens_after].title}</a>.</p>{/each}
+{/if}
+<p class="links"><a href="../lessons">All lessons</a></p>
+{part link}
+{/page}

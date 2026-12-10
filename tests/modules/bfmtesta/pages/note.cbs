@@ -1,0 +1,15 @@
+{data this
+    from   note
+    where  id = $at.id
+}
+
+{page project}
+<h2>Test note {$at.id}</h2>
+{each n in this}<div class="bfmtesta-note"><p class="title">{n.title}</p><div class="body">{n.body|markdown}</div></div>{/each}
+{part form edit_note}
+{part form mark_done}
+{part form drop_note}
+{part comments}
+{part tags}
+{part files}
+{/page}

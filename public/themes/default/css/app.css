@@ -1,0 +1,4093 @@
+
+/* The default theme's stylesheet. Every color, and the page's type and widths,
+   come from the settings in tokens.css (M3 Part 3, Q9 A): no color is written
+   here except inside @media print, where a printed page is black on white
+   whatever the theme (template-check rule 13 searches for any other). The
+   strict CSP forbids inline styles, so every page's look is here.
+
+   Bootstrap 5.3's CSS loads first (M3 Part 4a, Q1 A; theme.json's order):
+   its base rules (Reboot) are the page's base, fed from the settings by
+   tokens.css's hand-over block. The base block below holds only what the
+   settings must decide and Bootstrap cannot be told through a variable. */
+
+/* ---- base, on top of Bootstrap's (M3 Part 4a) -------------------------- */
+
+/* Links: Bootstrap colors them through --bs-link-color-rgb, which a
+   #rrggbb setting cannot feed. */
+a
+	{
+	color: var(--bfm-link);
+	}
+
+a:hover
+	{
+	color: var(--bfm-link-hover);
+	}
+
+/* The focus outline (M3 Part 4d): the settings' outline on every control a
+   key can reach, instead of the browser's own ring (near-black or
+   near-white, whatever the theme), which plain links, the site's name and
+   the two search boxes showed. :where() gives it no weight, so a part's own
+   focus rule (Danger's red, the password toggle's inset, Bootstrap's
+   pagination) still wins. A text box's outline sits 1px out, as
+   .form-control's does. tabindex="-1" is left out: script moves focus to
+   such an element (a result line), and no key reaches it. */
+:where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	}
+
+:where(input, select, textarea):focus-visible
+	{
+	outline-offset: 1px;
+	}
+
+/* Headings and legends: Bootstrap sizes them by the window's width;
+   the sizes are the theme's settings. */
+h1,
+.h1
+	{
+	font-size: var(--bfm-h1);
+	}
+
+h2,
+.h2
+	{
+	font-size: var(--bfm-h2);
+	}
+
+h3,
+.h3
+	{
+	font-size: var(--bfm-h3);
+	}
+
+h4,
+h5,
+h6,
+.h4,
+.h5,
+.h6,
+legend
+	{
+	font-size: var(--bfm-text-base);
+	}
+
+/* Bootstrap's 500 has no face in Segoe UI, so Windows would draw headings
+   as plain text; the weight they had is kept until Part 5 sets the look. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6
+	{
+	font-weight: 700;
+	line-height: var(--bfm-line-height-tight);
+	}
+
+/* Tick boxes and radio buttons: Bootstrap's base sets every input's margin
+   to 0, which puts a label's words against the box where the label is not
+   a flex row. The browser's own spacing kept on pages Part 4c has not
+   moved onto form-check yet. */
+input[type="checkbox"]:where(:not(.form-check-input))
+	{
+	margin: 3px 3px 3px 4px;
+	}
+
+input[type="radio"]:where(:not(.form-check-input))
+	{
+	margin: 3px 3px 0 5px;
+	}
+
+/* No form control wider than its box: a file field grows with the font,
+   and a select box with its longest choice, past a phone's edge (M3 Part 3's
+   360-pixel readings). */
+input,
+select,
+textarea
+	{
+	max-width: 100%;
+	}
+
+body
+	{
+	padding: 0 1.25rem 2.5rem;
+	}
+
+/* The page's box (M3 Part 5b, Danny 11-30 A): ProjectCamp's frame, up to
+   --bfm-frame-width across, white on the page's tint, with ProjectCamp's
+   20px padding scaled (--bfm-box-pad). Its heading bars are in "the look"
+   block at the end of the screen rules. */
+main.boot {
+    box-sizing: border-box;
+    max-width: var(--bfm-frame-width);
+    margin: 0 auto;
+    background: var(--bfm-surface);
+    border: 1px solid var(--bfm-line);
+    border-radius: var(--bfm-radius-sm);
+    box-shadow: var(--bfm-shadow-1);
+    padding: var(--bfm-box-pad);
+    /* A word longer than its line (a module's folder path on the Remove page)
+       breaks rather than running off a phone's screen; tables and other
+       sized-to-content parts are not narrowed by it (M3 Part 5's closing check). */
+    overflow-wrap: break-word;
+}
+
+main.boot h1 {
+    margin: 0 0 0.35rem;
+    font-size: var(--bfm-h1);
+}
+
+.sub {
+    color: var(--bfm-ink-muted);
+    margin: 0 0 1.5rem;
+    font-size: 0.9rem;
+}
+
+dl {
+    display: grid;
+    /* The label column as wide as its longest label, at most 40%: a long label ("Sender name
+       and address of mail") once took the whole width at 360 and left the values none. */
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
+    gap: 0.4rem 1rem;
+    margin: 0 0 1.5rem;
+    font-size: 0.92rem;
+}
+
+dt {
+    color: var(--bfm-ink-muted);
+    font-weight: 400;   /* Bootstrap's base makes dt bold; Part 5 decides */
+}
+
+dd {
+    margin: 0;
+}
+
+.note {
+    background: var(--bfm-note-bg);
+    border: 1px solid var(--bfm-note-line);
+    border-radius: var(--bfm-radius-sm);
+    padding: 0.9rem 1.1rem;
+    font-size: 0.88rem;
+    color: var(--bfm-note-ink);
+}
+
+/* ---- the top bar (M3 Part 4b): Bootstrap's navbar, no script --------- */
+
+/* Bootstrap's navbar, told the theme's settings through its own variables.
+   Logged in, everything after the site's name is in <details
+   class="site-menu">: below 768 pixels its summary is the Menu button and
+   the rest opens as a panel under the bar; from 768 up the summary is
+   hidden and the content is drawn open (::details-content), one row as
+   before Part 4b. A browser without ::details-content keeps the Menu
+   button at every width (the @supports rules at the end of this block). */
+.site-bar
+	{
+	--bs-navbar-padding-y: 0.65rem;
+	--bs-navbar-color: var(--bfm-bar-link);
+	--bs-navbar-hover-color: var(--bfm-bar-link-hover);
+	--bs-navbar-active-color: var(--bfm-bar-link-hover);
+	--bs-navbar-brand-color: var(--bfm-bar-ink);
+	--bs-navbar-brand-hover-color: var(--bfm-bar-ink);
+	--bs-navbar-brand-font-size: 1em;
+	--bs-navbar-brand-padding-y: 0.25rem;
+	--bs-navbar-brand-margin-end: 0;
+	--bs-navbar-nav-link-padding-x: 0;
+	--bs-navbar-toggler-padding-y: 0.3rem;
+	--bs-navbar-toggler-padding-x: 0.7rem;
+	--bs-navbar-toggler-font-size: 1em;
+	--bs-navbar-toggler-border-color: var(--bfm-bar-muted);
+	--bs-navbar-toggler-border-radius: var(--bfm-radius-sm);
+	position: relative;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	/* Across the whole window in the bar's own color (M3 Part 5a, Danny
+	   11-30: the blue bar), its contents lined up with the page's box
+	   (--bfm-frame-width since Part 5b). The negative margins undo body's
+	   1.25rem side padding; a percentage in padding is of body's content
+	   width, the window less 2.5rem, hence the 1.25rem added back. */
+	max-width: none;
+	margin: 0 -1.25rem 1.5rem;
+	padding-left: max(1.25rem, calc((100% - var(--bfm-frame-width)) / 2 + 1.25rem));
+	padding-right: max(1.25rem, calc((100% - var(--bfm-frame-width)) / 2 + 1.25rem));
+	background: var(--bfm-bar-bg);
+	border-bottom: 3px solid var(--bfm-bar-line);
+	font-size: 0.92rem;
+	}
+
+/* The focus outline in the bar: in its text color, so it shows on any bar. */
+.site-bar > .site-name:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-bar-ink);
+	outline-offset: 2px;
+	}
+
+/* The unread count keeps its own colors; a thin ring in the bar's text color
+   keeps it apart from a bar near its red. */
+.site-bar .notify-count
+	{
+	box-shadow: 0 0 0 1.5px var(--bfm-bar-ink);
+	}
+
+/* The site's name, chosen on the General tab, may be long: it wraps
+   rather than pushing the Menu button off a phone's screen. */
+.site-name
+	{
+	flex: 0 1 auto;
+	min-width: 0;
+	font-weight: 600;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	}
+
+/* The account's logo (M3 Part 6b, Q8 A), chosen on Access > Look: before
+   the site's name, as high as the bar's text needs. It sits on a small
+   patch of the bar's text color, so a dark logo drawn on a see-through
+   background still shows on the bar; a phone keeps room for the Menu
+   button (at most 45% of the window wide). */
+.site-bar.has-logo > .site-name
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	}
+
+.site-logo
+	{
+	flex: 0 0 auto;
+	width: auto;
+	height: 2rem;
+	max-width: min(10rem, 45vw);
+	object-fit: contain;
+	padding: 0.15rem 0.3rem;
+	background: var(--bfm-bar-ink);
+	border-radius: var(--bfm-radius-sm);
+	}
+
+/* Below 768 the logo and the name share the row with the Menu button: the
+   name wraps beside the logo instead of pushing the button to a row of its
+   own. */
+@media (max-width: 767.98px)
+	{
+	.site-bar.has-logo > .site-name
+		{
+		flex: 1 1 0;
+		}
+	}
+
+.site-menu
+	{
+	margin-left: auto;
+	}
+
+.site-menu > summary
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	list-style: none;
+	color: var(--bfm-bar-ink);
+	}
+
+.site-menu > summary::-webkit-details-marker
+	{
+	display: none;
+	}
+
+.site-menu > summary:focus
+	{
+	box-shadow: none;
+	}
+
+.site-menu > summary:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-bar-ink);
+	outline-offset: 2px;
+	}
+
+.site-menu[open] > summary
+	{
+	border-color: var(--bfm-bar-ink);
+	}
+
+/* The opened panel, under the bar and across it: a box on the page, so
+   its links take the page's colors, not the bar's. */
+.site-menu-body
+	{
+	--bs-navbar-color: var(--bfm-link);
+	--bs-navbar-hover-color: var(--bfm-link-hover);
+	--bs-navbar-active-color: var(--bfm-link-hover);
+	position: absolute;
+	z-index: 30;
+	top: calc(100% + 0.35rem);
+	left: 0;
+	right: 0;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius);
+	background: var(--bfm-surface);
+	box-shadow: var(--bfm-shadow-2);
+	}
+
+.site-menu-body .site-search
+	{
+	max-width: none;
+	margin-bottom: 0.5rem;
+	}
+
+/* The links. Bootstrap's nav-link carries no underline; a pointer over one
+   underlines it. The switcher's button and Log out look the same. */
+.site-user
+	{
+	--bs-nav-link-padding-y: 0.5rem;
+	align-items: stretch;
+	}
+
+.site-bar .btn-link
+	{
+	display: block;
+	padding: var(--bs-nav-link-padding-y) var(--bs-nav-link-padding-x);
+	color: var(--bs-nav-link-color);
+	text-align: left;
+	text-decoration: none;
+	}
+
+.site-bar .nav-link:hover,
+.site-bar .btn-link:hover
+	{
+	color: var(--bs-nav-link-hover-color);
+	text-decoration: underline;
+	}
+
+.site-bar .nav-link:focus-visible,
+.site-bar .btn-link:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	box-shadow: none;
+	}
+
+.site-user-name
+	{
+	--bs-nav-link-color: var(--bfm-ink-muted);
+	}
+
+.site-logout
+	{
+	margin: 0;
+	}
+
+/* In the phone's panel the switcher's list opens in place, full width. */
+.site-menu-body .switcher-panel
+	{
+	position: static;
+	width: auto;
+	margin: 0.25rem 0 0.5rem;
+	box-shadow: none;
+	}
+
+@supports selector(::details-content)
+	{
+	@media (min-width: 768px)
+		{
+		/* The details, its content box and the panel step aside: the
+		   search box and the links are the bar's own row items, as
+		   before Part 4b. */
+		.site-bar .site-menu,
+		.site-bar .site-menu-body
+			{
+			display: contents !important;   /* over Bootstrap's .navbar-expand-md .navbar-collapse */
+			}
+
+		.site-menu::details-content
+			{
+			display: contents;
+			content-visibility: visible;
+			}
+
+		.site-menu-body .site-search
+			{
+			max-width: 18rem;
+			margin-bottom: 0;
+			}
+
+		/* In the bar's own row: the bar's colors. */
+		.site-bar .site-menu-body
+			{
+			--bs-navbar-color: var(--bfm-bar-link);
+			--bs-navbar-hover-color: var(--bfm-bar-link-hover);
+			--bs-navbar-active-color: var(--bfm-bar-link-hover);
+			}
+
+		.site-bar .site-user-name
+			{
+			--bs-nav-link-color: var(--bfm-bar-muted);
+			}
+
+		.site-bar .nav-link:focus-visible,
+		.site-bar .btn-link:focus-visible
+			{
+			outline-color: var(--bfm-bar-ink);
+			}
+
+		.site-user
+			{
+			--bs-nav-link-padding-y: 0.25rem;
+			align-items: center;
+			column-gap: 0.75rem;
+			}
+
+		.site-menu-body .switcher-panel
+			{
+			position: absolute;
+			width: min(22rem, 90vw);
+			margin: 0;
+			box-shadow: var(--bfm-shadow-2);
+			}
+
+		.site-menu > summary .notify-count
+			{
+			display: none;
+			}
+		}
+	}
+
+/* Without ::details-content the Menu button stays at every width
+   (Bootstrap hides a navbar-toggler from 768 up). */
+@supports not selector(::details-content)
+	{
+	.site-bar .site-menu > summary
+		{
+		display: inline-flex;
+		}
+
+	.site-bar .site-menu-body
+		{
+		display: block !important;   /* over Bootstrap's .navbar-expand-md .navbar-collapse */
+		}
+	}
+
+/* Logged out: "Log in" alone, beside the name. */
+.site-bar > .site-user
+	{
+	--bs-nav-link-padding-y: 0.25rem;
+	}
+
+.btn-link
+	{
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--bfm-link);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+	}
+
+/* ---- Bootstrap's parts (M3 Part 4c) ------------------------------------ */
+
+/* Every page is on Bootstrap's part classes (4c, six batches). Bootstrap is
+   told the settings through its own variables, at the sizes the site's own
+   parts had. The site's older part rules (the form, field, list, tag, notice
+   and table-wrap classes) were removed in M3 Part 7, once the module sheets
+   used the published list too; what stays is the site's own buttons below
+   (the quiz's answer buttons and behaviors.js's controls), which apply only
+   without .btn, through :where() so they keep the weight they had. */
+
+/* Buttons: .btn the primary size, .btn-sm the secondary size. Bootstrap's
+   1-pixel border is taken out of the padding, so a primary button is the
+   height it was. */
+.btn
+	{
+	--bs-btn-padding-y: calc(0.55rem - 1px);
+	--bs-btn-padding-x: calc(1.2rem - 1px);
+	--bs-btn-line-height: var(--bfm-line-height);
+	--bs-btn-border-radius: var(--bfm-radius-sm);
+	--bs-btn-focus-box-shadow: none;
+	}
+
+.btn-sm
+	{
+	--bs-btn-padding-y: 0.35rem;
+	--bs-btn-padding-x: 0.8rem;
+	--bs-btn-font-size: 0.85rem;
+	--bs-btn-border-radius: var(--bfm-radius-sm);
+	}
+
+.btn-primary
+	{
+	--bs-btn-font-weight: 600;
+	--bs-btn-color: var(--bfm-accent-ink);
+	--bs-btn-bg: var(--bfm-accent);
+	--bs-btn-border-color: var(--bfm-accent);
+	--bs-btn-hover-color: var(--bfm-accent-ink);
+	--bs-btn-hover-bg: var(--bfm-accent);
+	--bs-btn-hover-border-color: var(--bfm-accent);
+	--bs-btn-active-color: var(--bfm-accent-ink);
+	--bs-btn-active-bg: var(--bfm-accent);
+	--bs-btn-active-border-color: var(--bfm-accent);
+	--bs-btn-disabled-color: var(--bfm-accent-ink);
+	--bs-btn-disabled-bg: var(--bfm-accent);
+	--bs-btn-disabled-border-color: var(--bfm-accent);
+	}
+
+.btn-secondary
+	{
+	--bs-btn-color: var(--bfm-ink);
+	--bs-btn-bg: var(--bfm-surface);
+	--bs-btn-border-color: var(--bfm-line);
+	--bs-btn-hover-color: var(--bfm-ink);
+	--bs-btn-hover-bg: var(--bfm-surface);
+	--bs-btn-hover-border-color: var(--bfm-ink-muted);
+	--bs-btn-active-color: var(--bfm-ink);
+	--bs-btn-active-bg: var(--bfm-surface-sunk);
+	--bs-btn-active-border-color: var(--bfm-ink-muted);
+	--bs-btn-disabled-color: var(--bfm-ink);
+	--bs-btn-disabled-bg: var(--bfm-surface);
+	--bs-btn-disabled-border-color: var(--bfm-line);
+	}
+
+.btn-danger
+	{
+	--bs-btn-font-weight: 600;
+	--bs-btn-color: var(--bfm-bad-ink);
+	--bs-btn-bg: var(--bfm-bad);
+	--bs-btn-border-color: var(--bfm-bad);
+	--bs-btn-hover-color: var(--bfm-bad-ink);
+	--bs-btn-hover-bg: var(--bfm-bad);
+	--bs-btn-hover-border-color: var(--bfm-bad);
+	--bs-btn-active-color: var(--bfm-bad-ink);
+	--bs-btn-active-bg: var(--bfm-bad);
+	--bs-btn-active-border-color: var(--bfm-bad);
+	--bs-btn-disabled-color: var(--bfm-bad-ink);
+	--bs-btn-disabled-bg: var(--bfm-bad);
+	--bs-btn-disabled-border-color: var(--bfm-bad);
+	}
+
+/* The settings' focus outline, not Bootstrap's blue glow. */
+.btn:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	box-shadow: none;
+	}
+
+.btn-danger:focus-visible
+	{
+	outline-color: var(--bfm-bad);
+	}
+
+/* Form fields. */
+.form-label
+	{
+	margin-bottom: 0.3rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+	}
+
+.form-control
+	{
+	padding: 0.5rem 0.65rem;
+	border-radius: var(--bfm-radius-sm);
+	line-height: var(--bfm-line-height);
+	}
+
+.form-control-sm
+	{
+	padding: 0.35rem 0.5rem;
+	font-size: 0.88rem;
+	}
+
+/* A select box as wide as its longest choice, as the site's were (Bootstrap
+   makes it the row's width), and never wider than its box. */
+.form-select
+	{
+	width: auto;
+	max-width: 100%;
+	padding: 0.35rem 2.25rem 0.35rem 0.5rem;
+	border-radius: var(--bfm-radius-sm);
+	font-size: 0.88rem;
+	line-height: var(--bfm-line-height);
+	}
+
+.form-control:focus,
+.form-select:focus
+	{
+	border-color: var(--bs-border-color);
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 1px;
+	box-shadow: none;
+	}
+
+/* A field the server refused (aria-invalid, with its message under it). */
+.form-control[aria-invalid="true"],
+.form-select[aria-invalid="true"]
+	{
+	border-color: var(--bfm-bad);
+	}
+
+.form-text
+	{
+	margin: 0.35rem 0 0;
+	font-size: 0.82rem;
+	}
+
+/* Tick boxes and radio buttons: Bootstrap's layout (form-check), the
+   browser's own box in the accent color. Bootstrap draws a white tick,
+   which cannot be read on the dark theme's light accent; the browser
+   picks a tick color that can. */
+.form-check
+	{
+	margin-bottom: 0.35rem;
+	font-size: 0.9rem;
+	}
+
+.form-check-input
+	{
+	appearance: auto;
+	accent-color: var(--bfm-accent);
+	}
+
+.form-check-input:focus
+	{
+	box-shadow: none;
+	}
+
+.form-check-input:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	}
+
+/* Notices: errors, things done, and the note box. */
+.alert
+	{
+	--bs-alert-padding-x: 0.9rem;
+	--bs-alert-padding-y: 0.65rem;
+	--bs-alert-margin-bottom: 1rem;
+	--bs-alert-border-radius: var(--bfm-radius-sm);
+	font-size: 0.92rem;
+	}
+
+.alert p,
+.alert ul
+	{
+	margin: 0;
+	}
+
+.alert p + p
+	{
+	margin-top: 0.5rem;
+	}
+
+.alert ul
+	{
+	margin-top: 0.35rem;
+	padding-left: 1.2rem;
+	}
+
+.alert-danger
+	{
+	--bs-alert-color: var(--bfm-bad);
+	--bs-alert-bg: var(--bfm-bad-soft);
+	--bs-alert-border-color: var(--bfm-bad);
+	}
+
+.alert-success
+	{
+	--bs-alert-color: var(--bfm-ok);
+	--bs-alert-bg: var(--bfm-ok-soft);
+	--bs-alert-border-color: var(--bfm-ok);
+	}
+
+.alert-warning
+	{
+	--bs-alert-color: var(--bfm-note-ink);
+	--bs-alert-bg: var(--bfm-note-bg);
+	--bs-alert-border-color: var(--bfm-note-line);
+	}
+
+.alert-info
+	{
+	--bs-alert-color: var(--bfm-info);
+	--bs-alert-bg: var(--bfm-info-soft);
+	--bs-alert-border-color: var(--bfm-info);
+	}
+
+/* Tabs (the account, project and Access bars): Bootstrap's underline tabs at
+   the size and in the colors the site's tabs had. A line runs under the bar. A link a module adds (account.tabs,
+   project.tabs) without nav-link is drawn the same as core's. */
+.nav-underline
+	{
+	--bs-nav-underline-gap: 0.25rem 1.25rem;
+	--bs-nav-underline-border-width: 2px;
+	--bs-nav-underline-link-active-color: var(--bfm-ink);
+	--bs-nav-link-padding-x: 0;
+	--bs-nav-link-padding-y: 0;
+	--bs-nav-link-color: var(--bfm-ink-muted);
+	--bs-nav-link-hover-color: var(--bfm-ink);
+	margin: 0.5rem 0 0;
+	padding: 0;
+	border-bottom: 1px solid var(--bfm-line);
+	font-size: 0.92rem;
+	}
+
+/* Each tab's line at its own foot, so on a bar that wraps the current
+   tab's line stays under its own words (the old bar pushed it 0.65rem down,
+   across the next row); on the last row it sits on the bar's line. */
+.nav-underline .nav-link,
+.nav-underline > a:not(.nav-link)
+	{
+	padding-bottom: 0.6rem;
+	margin-bottom: -1px;
+	}
+
+.nav-underline > a:not(.nav-link)
+	{
+	display: block;
+	color: var(--bs-nav-link-color);
+	text-decoration: none;
+	border-bottom: var(--bs-nav-underline-border-width) solid transparent;
+	}
+
+.nav-underline > a:not(.nav-link):hover
+	{
+	color: var(--bs-nav-link-hover-color);
+	}
+
+.nav-underline .nav-link:hover:not(.active),
+.nav-underline .nav-link:focus:not(.active)
+	{
+	border-bottom-color: transparent;
+	}
+
+.nav-underline .nav-link.active
+	{
+	font-weight: 600;
+	border-bottom-color: var(--bfm-link);
+	}
+
+.nav-underline .nav-link:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	box-shadow: none;
+	}
+
+/* A notice right under a page's tabs or an item's path. */
+.nav-underline + .alert,
+.nav-underline + .alert + .alert,
+.item-path + .alert,
+.item-path + .alert + .alert
+	{
+	margin-top: 1rem;
+	}
+
+/* Tables: on the page's box, not on the page's gray. Wide ones scroll
+   sideways inside table-responsive (M2 decision 5). Positioned, so a
+   visually-hidden column heading (position: absolute) stays inside the
+   scrolling box instead of widening the page on a phone. */
+.table-responsive
+	{
+	position: relative;
+	margin-top: 0.75rem;
+	}
+
+/* A smaller heading straight after a table (a module's gradebook: Lessons,
+   then Final grades) keeps a space above it; the table has no margin of
+   its own. A heading bar (main.boot h2) keeps its own. */
+.table-responsive + :where(h3, h4)
+	{
+	margin-top: var(--bfm-space-6);
+	}
+
+.table
+	{
+	--bs-table-bg: transparent;
+	--bs-table-color: var(--bfm-ink);
+	--bs-table-border-color: var(--bfm-line);
+	margin-bottom: 0;
+	font-size: 0.88rem;
+	}
+
+.table > :not(caption) > * > *
+	{
+	padding: 0.55rem 0.6rem;
+	}
+
+.table th
+	{
+	color: var(--bfm-ink-muted);
+	font-weight: 600;
+	white-space: nowrap;
+	}
+
+.table td.actions
+	{
+	text-align: right;
+	white-space: nowrap;
+	}
+
+.table .detail
+	{
+	display: block;
+	margin-top: 0.15rem;
+	font-size: 0.8rem;
+	color: var(--bfm-ink-muted);
+	}
+
+/* Badges: a pill in a tone. Bootstrap's text-bg-* helpers are !important,
+   so their feed is too. */
+.badge
+	{
+	--bs-badge-padding-x: 0.5rem;
+	--bs-badge-padding-y: 0.25rem;
+	--bs-badge-font-size: 0.75rem;
+	--bs-badge-font-weight: 600;
+	--bs-badge-border-radius: 999px;
+	}
+
+.text-bg-secondary
+	{
+	color: var(--bfm-ink) !important;
+	background-color: var(--bfm-surface-sunk) !important;
+	}
+
+.text-bg-success
+	{
+	color: var(--bfm-ok-ink) !important;
+	background-color: var(--bfm-ok) !important;
+	}
+
+.text-bg-warning
+	{
+	color: var(--bfm-warn-ink) !important;
+	background-color: var(--bfm-warn) !important;
+	}
+
+.text-bg-danger
+	{
+	color: var(--bfm-bad-ink) !important;
+	background-color: var(--bfm-bad) !important;
+	}
+
+.text-bg-info
+	{
+	color: var(--bfm-info-ink) !important;
+	background-color: var(--bfm-info) !important;
+	}
+
+/* Pagination (4c batch 4: search's pages, Newer and Older on the feeds and
+   Notifications): Bootstrap's, fed from the settings; its own active colors
+   are fixed in its file. */
+.pagination
+	{
+	--bs-pagination-padding-x: 0.65rem;
+	--bs-pagination-padding-y: 0.3rem;
+	--bs-pagination-font-size: 0.9rem;
+	--bs-pagination-color: var(--bfm-link);
+	--bs-pagination-bg: var(--bfm-surface);
+	--bs-pagination-border-color: var(--bfm-line);
+	--bs-pagination-border-radius: var(--bfm-radius-sm);
+	--bs-pagination-hover-color: var(--bfm-link-hover);
+	--bs-pagination-hover-bg: var(--bfm-surface-sunk);
+	--bs-pagination-hover-border-color: var(--bfm-line);
+	--bs-pagination-focus-color: var(--bfm-link-hover);
+	--bs-pagination-focus-bg: var(--bfm-surface-sunk);
+	--bs-pagination-focus-box-shadow: 0 0 0 var(--bfm-focus-width) var(--bfm-focus);
+	--bs-pagination-active-color: var(--bfm-accent-ink);
+	--bs-pagination-active-bg: var(--bfm-accent);
+	--bs-pagination-active-border-color: var(--bfm-accent);
+	--bs-pagination-disabled-color: var(--bfm-ink-muted);
+	--bs-pagination-disabled-bg: var(--bfm-surface);
+	--bs-pagination-disabled-border-color: var(--bfm-line);
+	row-gap: 0.35rem;
+	margin: 0;
+	}
+
+/* Cards (M3 Part 7a: on the list of classes a module's page may use,
+   vocabulary.md section 20; core/Template/ModuleClasses). Bootstrap draws a
+   card on --bs-body-bg, the page's gray; here it is a box of the page's
+   surface in the settings' line, its inner space in card-body. A card has
+   none of its own, so cards in a list (a quiz's questions) keep a space
+   between them, and a card-body's last paragraph adds none at its foot. */
+.card
+	{
+	--bs-card-bg: var(--bfm-surface);
+	--bs-card-color: var(--bfm-ink);
+	--bs-card-border-color: var(--bfm-line);
+	--bs-card-border-radius: var(--bfm-radius);
+	--bs-card-spacer-x: var(--bfm-space-4);
+	--bs-card-spacer-y: var(--bfm-space-4);
+	}
+
+.card + .card
+	{
+	margin-top: var(--bfm-space-3);
+	}
+
+.card-body > :last-child
+	{
+	margin-bottom: 0;
+	}
+
+/* The login and its kin: ProjectCamp's own small box, centered (M3 Part 5b). */
+main.auth
+	{
+	max-width: calc(var(--bfm-column-width) + 2 * var(--bfm-box-pad) + 2px);
+	}
+
+main.auth h1
+	{
+	margin-bottom: 1.25rem;
+	}
+
+.choices legend
+	{
+	padding: 0;
+	margin: 0 0 0.4rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+	}
+
+/* The site's own buttons (4d): a quiz's one-press answers (ModuleForms
+   answer() and pick()), the search box's button and behaviors.js's controls
+   write btn-primary or btn-secondary without .btn. Bootstrap's own
+   .btn-primary and .btn-secondary are fed above. */
+.btn-primary:where(:not(.btn))
+	{
+	padding: 0.55rem 1.2rem;
+	border: 0;
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-accent);
+	color: var(--bfm-accent-ink);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	}
+
+.btn-primary:where(:not(.btn)):focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	}
+
+/* ---- account pages (B1 step 6) ------------------------------------- */
+
+main.account h2
+	{
+	margin: 1.5rem 0 0.35rem;
+	font-size: 1.1rem;
+	}
+
+.form-narrow
+	{
+	max-width: 24rem;
+	}
+
+.hint
+	{
+	margin: 0.35rem 0 0;
+	font-size: 0.82rem;
+	color: var(--bfm-ink-muted);
+	}
+
+.warning
+	{
+	margin: 0 0 1rem;
+	font-size: 0.88rem;
+	color: var(--bfm-note-ink);
+	}
+
+.current-value
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.75rem 0 1rem;
+	}
+
+.form-actions
+	{
+	margin: 1rem 0 0;
+	}
+
+form.inline
+	{
+	display: inline;
+	margin: 0;
+	}
+
+.btn-secondary:where(:not(.btn))
+	{
+	padding: 0.35rem 0.8rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-surface);
+	color: var(--bfm-ink);
+	font: inherit;
+	font-size: 0.85rem;
+	cursor: pointer;
+	}
+
+.btn-secondary:where(:not(.btn)):hover
+	{
+	border-color: var(--bfm-ink-muted);
+	}
+
+.btn-secondary:where(:not(.btn)):focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	}
+
+/* ---- passkeys (B1 step 10) ----------------------------------------- */
+
+/* passkey.js shows and hides with the hidden attribute; no class rule may
+   override it. */
+[hidden]
+	{
+	display: none !important;
+	}
+
+.passkey-login
+	{
+	margin: 1.25rem 0 0;
+	padding: 1rem 0 0;
+	border-top: 1px solid var(--bfm-line);
+	}
+
+.btn-passkey
+	{
+	width: 100%;
+	padding: 0.55rem 1rem;
+	font-size: 1rem;
+	}
+
+.passkey-login .alert
+	{
+	margin: 0.75rem 0 0;
+	}
+
+form.rename
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0;
+	}
+
+form.rename input
+	{
+	flex: 1;
+	min-width: 8rem;
+	}
+
+[data-passkey-unsupported]
+	{
+	margin: 0.5rem 0 0;
+	}
+
+/* ---- password reset (B2 step 7) ------------------------------------ */
+
+.auth-links
+	{
+	margin: 1rem 0 0;
+	font-size: 0.9rem;
+	}
+
+.auth-links a
+	{
+	color: var(--bfm-link);
+	}
+
+/* form-send.js: shown under a form while its request is on the way. */
+.form-sending
+	{
+	margin: 0.75rem 0 0;
+	font-size: 0.9rem;
+	color: var(--bfm-ink-muted);
+	}
+
+/* ---- contact address (B2 step 8) ----------------------------------- */
+
+.pending-contact
+	{
+	margin: 0 0 1.25rem;
+	}
+
+.pending-contact p
+	{
+	margin: 0 0 0.6rem;
+	}
+
+.pending-actions
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	}
+
+.remove-contact
+	{
+	margin: 1.5rem 0 0;
+	padding: 1rem 0 0;
+	border-top: 1px solid var(--bfm-line);
+	}
+
+.remove-contact summary
+	{
+	cursor: pointer;
+	font-size: 0.9rem;
+	color: var(--bfm-ink-muted);
+	}
+
+.remove-contact[open] summary
+	{
+	margin: 0 0 0.9rem;
+	}
+
+/* After Undo (Q-S3 C): the passkeys still on the login. */
+.passkey-review
+	{
+	margin: 0 0 1rem;
+	padding-left: 1.2rem;
+	font-size: 0.92rem;
+	}
+
+/* ---- access pages (B3 Part 2) ---------------------------------------- */
+
+.btn-link-plain
+	{
+	margin-left: 0.75rem;
+	color: var(--bfm-link);
+	font-size: 0.92rem;
+	}
+
+.perm-group
+	{
+	margin: 1.25rem 0 0;
+	padding: 0.75rem 0 0;
+	border-top: 1px solid var(--bfm-line);
+	}
+
+.choice-hint
+	{
+	flex-basis: 100%;
+	margin: 0;
+	padding-left: 1.6rem;
+	}
+
+.change-list
+	{
+	margin: 0.5rem 0 0.75rem;
+	padding-left: 1.2rem;
+	}
+
+.picker
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0 1rem;
+	margin: 1rem 0 0;
+	}
+
+.picker .form-actions
+	{
+	margin: 0 0 0.5rem;
+	}
+
+.change-box
+	{
+	margin: 0 0 1rem;
+	padding: 0.75rem 0 0;
+	border-top: 1px solid var(--bfm-line);
+	}
+
+.change-box summary,
+.lift-box summary
+	{
+	cursor: pointer;
+	font-size: 0.9rem;
+	color: var(--bfm-link);
+	}
+
+.lift-box
+	{
+	display: block;
+	margin: 0.4rem 0 0;
+	text-align: left;
+	white-space: normal;
+	}
+
+.lift-box form
+	{
+	margin: 0.5rem 0 0;
+	}
+
+.member-actions form.inline
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	margin: 0 0 0.3rem 0.3rem;
+	}
+
+.inline-form
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.75rem 0 0;
+	}
+
+ul.plain
+	{
+	margin: 0;
+	padding-left: 1.1rem;
+	}
+
+.project-tree
+	{
+	list-style: none;
+	margin: 0.75rem 0 0;
+	padding: 0;
+	}
+
+.project-tree li
+	{
+	padding: 0.3rem 0;
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+.project-tree .depth-1 { padding-left: 1.25rem; }
+.project-tree .depth-2 { padding-left: 2.5rem; }
+.project-tree .depth-3 { padding-left: 3.75rem; }
+.project-tree .depth-4 { padding-left: 5rem; }
+.project-tree .depth-5 { padding-left: 6.25rem; }
+.project-tree .depth-6 { padding-left: 7.5rem; }
+
+.project-tree a
+	{
+	color: var(--bfm-link);
+	}
+
+.join-box
+	{
+	margin: 1rem 0;
+	}
+
+.join-box p
+	{
+	margin: 0 0 0.5rem;
+	}
+
+/* Acting for someone (B3 step 13): on every page while it is on. */
+.acting-banner
+	{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	max-width: var(--bfm-frame-width);
+	margin: -0.75rem auto 1.25rem;
+	padding: 0.6rem 1rem;
+	border: 1px solid var(--bfm-note-line);
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-note-bg);
+	color: var(--bfm-note-ink);
+	font-size: 0.92rem;
+	}
+
+.acting-banner form
+	{
+	margin: 0;
+	}
+
+/* ---- projects (C1 Part 2) ------------------------------------------ */
+
+/* Color mark (P-6 A): beside the name, never the name's own color. */
+.pcolor
+	{
+	display: inline-block;
+	width: 0.7rem;
+	height: 0.7rem;
+	margin-right: 0.4rem;
+	border-radius: 3px;
+	vertical-align: -0.02rem;
+	background: transparent;
+	}
+
+.pcolor-red    { background: var(--bfm-project-red); }
+.pcolor-orange { background: var(--bfm-project-orange); }
+.pcolor-amber  { background: var(--bfm-project-amber); }
+.pcolor-yellow { background: var(--bfm-project-yellow); }
+.pcolor-lime   { background: var(--bfm-project-lime); }
+.pcolor-green  { background: var(--bfm-project-green); }
+.pcolor-teal   { background: var(--bfm-project-teal); }
+.pcolor-cyan   { background: var(--bfm-project-cyan); }
+.pcolor-blue   { background: var(--bfm-project-blue); }
+.pcolor-indigo { background: var(--bfm-project-indigo); }
+.pcolor-purple { background: var(--bfm-project-purple); }
+.pcolor-gray   { background: var(--bfm-project-gray); }
+
+/* Status badge (P-1a A): the tone is told by shape as well as color --
+   circle Good, triangle Watch, square Problem, two bars Paused -- and by
+   hidden text for screen readers. */
+.tone
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.05rem 0.55rem;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	font-size: 0.78rem;
+	line-height: 1.5;
+	white-space: nowrap;
+	}
+
+.tone::before
+	{
+	content: "";
+	flex: none;
+	width: 0.55rem;
+	height: 0.55rem;
+	background: currentColor;
+	}
+
+.tone-good    { color: var(--bfm-ok); }
+.tone-watch   { color: var(--bfm-warn); }
+.tone-problem { color: var(--bfm-bad); }
+.tone-paused  { color: var(--bfm-ink-muted); }
+
+.tone-good::before
+	{
+	border-radius: 50%;
+	}
+
+.tone-watch::before
+	{
+	clip-path: polygon(50% 0, 100% 100%, 0 100%);
+	}
+
+.tone-paused::before
+	{
+	width: 0.5rem;
+	background: linear-gradient(to right, currentColor 0 35%, transparent 35% 65%, currentColor 65% 100%);
+	}
+
+.projects-actions
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	margin: 0 0 1rem;
+	font-size: 0.92rem;
+	}
+
+.projects-actions a
+	{
+	color: var(--bfm-link);
+	}
+
+.ptree
+	{
+	list-style: none;
+	margin: 0.75rem 0 0;
+	padding: 0;
+	}
+
+.ptree li
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 0.6rem;
+	padding: 0.45rem 0;
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+.ptree .depth-1 { padding-left: 1.25rem; }
+.ptree .depth-2 { padding-left: 2.5rem; }
+.ptree .depth-3 { padding-left: 3.75rem; }
+.ptree .depth-4 { padding-left: 5rem; }
+.ptree .depth-5 { padding-left: 6.25rem; }
+.ptree .depth-6 { padding-left: 7.5rem; }
+
+.ptree .pname
+	{
+	flex: 1 1 12rem;
+	color: var(--bfm-link);
+	}
+
+.ptree .done .pname
+	{
+	color: var(--bfm-ink-muted);
+	}
+
+.pmeta
+	{
+	font-size: 0.8rem;
+	color: var(--bfm-ink-muted);
+	white-space: nowrap;
+	}
+
+.pmeta-high
+	{
+	color: var(--bfm-bad);
+	font-weight: 600;
+	}
+
+/* A bin line's, a link's, a file line's, a version's and a search comment's
+   details are long, and so are a module row's "Self-reported." line (module-page.tpl)
+   and a details list's notes (Settings: "config.php: 'mail' => 'from_name', 'from'"),
+   and a discussion line's ("Danny, 1 comment, last activity Nov 28, 2026 12:45 PM",
+   4e): they wrap on a phone (a long file name breaks anywhere). */
+.discussion-list .pmeta,
+.bin-list .pmeta,
+.link-list .pmeta,
+.file-list .pmeta,
+.file-versions .pmeta,
+.search-comments .pmeta,
+.facts .pmeta,
+.row-mark
+	{
+	white-space: normal;
+	}
+
+.file-versions .pmeta
+	{
+	overflow-wrap: anywhere;
+	}
+
+.project-head
+	{
+	margin: 0 0 0.25rem;
+	}
+
+.project-head .path
+	{
+	margin: 0 0 0.35rem;
+	font-size: 0.82rem;
+	color: var(--bfm-ink-muted);
+	}
+
+.project-state
+	{
+	margin: 0.75rem 0 0;
+	}
+
+.description
+	{
+	margin: 1rem 0 0;
+	overflow-wrap: anywhere;
+	}
+
+.description h3,
+.description h4,
+.description h5
+	{
+	margin: 1rem 0 0.35rem;
+	}
+
+/* A list in a description or comment is a list of dots, also inside the
+   comments' own list (the browser's default there is circles). */
+.description ul
+	{
+	list-style-type: disc;
+	}
+
+.description ul ul
+	{
+	list-style-type: circle;
+	}
+
+.description blockquote
+	{
+	margin: 0.5rem 0;
+	padding-left: 0.8rem;
+	border-left: 3px solid var(--bfm-line);
+	color: var(--bfm-ink-muted);
+	}
+
+.description a
+	{
+	color: var(--bfm-link);
+	}
+
+.status-line
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 0.75rem;
+	}
+
+.button-row
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 1rem 0 0;
+	}
+
+.field-row
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1.25rem;
+	}
+
+/* A module form's "when" field (ModuleForms): its date and time boxes sit in the row
+   themselves, not each in a field of its own as on core's item form, so they keep their own
+   width and a smaller gap rather than Bootstrap's full width (M3 4c batch 6). */
+.field-row > .form-control
+	{
+	width: auto;
+	}
+
+.field-row:has(> .form-control)
+	{
+	gap: 0.5rem;
+	}
+
+.field-error
+	{
+	margin: 0.3rem 0 0;
+	font-size: 0.85rem;
+	color: var(--bfm-bad);
+	}
+
+.setup-grid
+	{
+	display: grid;
+	grid-template-columns: minmax(6rem, 1fr) minmax(6rem, 1fr);
+	gap: 0.4rem 0.6rem;
+	max-width: 30rem;
+	}
+
+.setup-grid.labels
+	{
+	grid-template-columns: minmax(8rem, 2fr) minmax(6rem, 1fr);
+	}
+
+.setup-grid .head
+	{
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--bfm-ink-muted);
+	}
+
+.setup-grid input,
+.setup-grid select
+	{
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0.35rem 0.5rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-bg);
+	color: var(--bfm-ink);
+	font: inherit;
+	font-size: 0.9rem;
+	}
+
+fieldset.group
+	{
+	margin: 1.25rem 0 0;
+	padding: 0.75rem 0 0;
+	border: 0;
+	border-top: 1px solid var(--bfm-line);
+	}
+
+fieldset.group legend
+	{
+	padding: 0 0.4rem 0 0;
+	font-weight: 600;
+	}
+
+.affected
+	{
+	margin: 0.5rem 0 0;
+	padding-left: 1.2rem;
+	}
+
+.affected .note-inline
+	{
+	margin-left: 0.35rem;
+	font-size: 0.82rem;
+	color: var(--bfm-ink-muted);
+	}
+
+.move-targets
+	{
+	list-style: none;
+	margin: 0.5rem 0 0;
+	padding: 0;
+	}
+
+.move-targets li
+	{
+	padding: 0.2rem 0;
+	}
+
+.move-targets .depth-1 { padding-left: 1.25rem; }
+.move-targets .depth-2 { padding-left: 2.5rem; }
+.move-targets .depth-3 { padding-left: 3.75rem; }
+.move-targets .depth-4 { padding-left: 5rem; }
+.move-targets .depth-5 { padding-left: 6.25rem; }
+.move-targets .depth-6 { padding-left: 7.5rem; }
+
+.review-list
+	{
+	margin: 0.35rem 0 0.75rem;
+	padding-left: 1.2rem;
+	}
+
+/* ---- project switcher (C1 Q11 A) ------------------------------------- */
+
+.switcher
+	{
+	position: relative;
+	}
+
+.switcher-panel
+	{
+	position: absolute;
+	z-index: 20;
+	top: calc(100% + 0.35rem);
+	right: 0;
+	width: min(22rem, 90vw);
+	padding: 0.5rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius);
+	background: var(--bfm-surface);
+	box-shadow: var(--bfm-shadow-2);
+	}
+
+.switcher-panel input
+	{
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0.4rem 0.55rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-bg);
+	color: var(--bfm-ink);
+	font: inherit;
+	font-size: 0.9rem;
+	}
+
+.switcher-list
+	{
+	list-style: none;
+	max-height: 18rem;
+	overflow-y: auto;
+	margin: 0.4rem 0 0;
+	padding: 0;
+	}
+
+.switcher-list a
+	{
+	display: block;
+	padding: 0.35rem 0.45rem;
+	border-radius: var(--bfm-radius-sm);
+	color: var(--bfm-ink);
+	text-decoration: none;
+	font-size: 0.9rem;
+	}
+
+.switcher-list a[aria-selected="true"],
+.switcher-list a:hover
+	{
+	background: var(--bfm-bg);
+	}
+
+.switcher-list .recent-mark
+	{
+	margin-left: 0.4rem;
+	font-size: 0.75rem;
+	color: var(--bfm-ink-muted);
+	}
+
+.switcher-empty
+	{
+	margin: 0.4rem 0.2rem 0.1rem;
+	font-size: 0.85rem;
+	color: var(--bfm-ink-muted);
+	}
+
+/* ---- items (C2 Part 2) ----------------------------------------------- */
+
+.items-section
+	{
+	margin: 1.5rem 0 0;
+	}
+
+.items-head
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	}
+
+main.account .items-head h2
+	{
+	margin: 0;
+	}
+
+.items-tools
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 0.9rem;
+	margin: 0;
+	font-size: 0.85rem;
+	}
+
+.items-tools a
+	{
+	color: var(--bfm-link);
+	}
+
+.items-tools a[aria-current]
+	{
+	font-weight: 600;
+	text-decoration-thickness: 2px;
+	}
+
+.items-note
+	{
+	margin: 0.5rem 0 0;
+	font-size: 0.88rem;
+	}
+
+.items-note a
+	{
+	color: var(--bfm-link);
+	}
+
+ul.items
+	{
+	list-style: none;
+	margin: 0.75rem 0 0;
+	padding: 0;
+	}
+
+ul.items li.item
+	{
+	padding: 0.35rem 0;
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+/* li.item's own padding rule above outweighs a bare .depth-N, so the indent names li.item too. */
+ul.items li.item.depth-1 { padding-left: 1.6rem; }
+ul.items li.item.depth-2 { padding-left: 3.2rem; }
+ul.items li.item.depth-3 { padding-left: 4.8rem; }
+
+/* The flat views (a filter, or by due date): no indent, paths shown. */
+ul.items.flat li.item
+	{
+	padding-left: 0;
+	}
+
+ul.items:not(.flat) .ipath,
+ul.items.flat .add-beneath,
+ul.items.flat .item-order,
+ul.items.flat .fold,
+ul.items.by-due .drag-handle
+	{
+	display: none;
+	}
+
+.item-main
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.55rem;
+	}
+
+.item-text
+	{
+	flex: 1 1 12rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+	}
+
+.ipath
+	{
+	font-size: 0.82rem;
+	color: var(--bfm-ink-muted);
+	}
+
+.ititle
+	{
+	color: var(--bfm-ink);
+	text-decoration: none;
+	}
+
+.ititle:hover,
+.ititle:focus-visible
+	{
+	text-decoration: underline;
+	}
+
+li.item.done > .item-main .ititle,
+.item-title.done
+	{
+	color: var(--bfm-ink-muted);
+	text-decoration: line-through;
+	}
+
+.item-meta
+	{
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.15rem 0.6rem;
+	}
+
+.pmeta-overdue
+	{
+	color: var(--bfm-bad);
+	font-weight: 600;
+	}
+
+.pmeta-lost
+	{
+	color: var(--bfm-note-ink);
+	}
+
+/* The done box: a real button, shaped as a box; the tick is text. */
+.tick
+	{
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 1.15rem;
+	height: 1.15rem;
+	padding: 0;
+	border: 1.5px solid var(--bfm-ink-muted);
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-surface);
+	color: var(--bfm-ok);
+	font: inherit;
+	font-size: 0.85rem;
+	line-height: 1;
+	cursor: pointer;
+	}
+
+.tick:hover
+	{
+	border-color: var(--bfm-ok);
+	}
+
+.tick:focus-visible,
+.btn-icon:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	}
+
+.tick-on
+	{
+	border-color: var(--bfm-ok);
+	}
+
+.tick-static
+	{
+	cursor: default;
+	opacity: 0.7;
+	}
+
+.item-tick
+	{
+	display: inline-flex;
+	}
+
+.btn-icon
+	{
+	min-width: 1.6rem;
+	height: 1.6rem;
+	padding: 0 0.3rem;
+	border: 1px solid transparent;
+	border-radius: var(--bfm-radius-sm);
+	background: none;
+	color: var(--bfm-ink-muted);
+	font: inherit;
+	font-size: 0.9rem;
+	line-height: 1;
+	cursor: pointer;
+	}
+
+.btn-icon:hover
+	{
+	border-color: var(--bfm-line);
+	color: var(--bfm-ink);
+	}
+
+.item-order
+	{
+	display: inline-flex;
+	gap: 0.1rem;
+	}
+
+.fold
+	{
+	min-width: 1.3rem;
+	padding: 0;
+	}
+
+.drag-handle
+	{
+	flex: none;
+	color: var(--bfm-ink-muted);
+	font-size: 0.8rem;
+	letter-spacing: -0.15em;
+	cursor: grab;
+	user-select: none;
+	}
+
+li.item.dragging
+	{
+	opacity: 0.5;
+	}
+
+li.item.drop-before
+	{
+	box-shadow: inset 0 2px 0 var(--bfm-accent);
+	}
+
+li.item.drop-after
+	{
+	box-shadow: inset 0 -2px 0 var(--bfm-accent);
+	}
+
+.add-beneath
+	{
+	display: inline-block;
+	margin: 0.15rem 0 0 1.7rem;
+	font-size: 0.8rem;
+	color: var(--bfm-ink-muted);
+	}
+
+.add-beneath:hover,
+.add-beneath:focus-visible
+	{
+	color: var(--bfm-link);
+	}
+
+.quick-add
+	{
+	margin: 0.9rem 0 0;
+	}
+
+.quick-add label
+	{
+	font-size: 0.88rem;
+	}
+
+.quick-row
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	}
+
+.quick-row input[type="text"],
+.quick-row input[type="search"]
+	{
+	flex: 1 1 14rem;
+	width: auto;
+	}
+
+.quick-row .btn-link-plain
+	{
+	margin-left: 0.25rem;
+	}
+
+/* Add in place (items.js): the quick-add form copied under a row. */
+.quick-add.add-here
+	{
+	margin: 0.4rem 0 0.2rem 1.7rem;
+	}
+
+.item-path
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 0.4rem;
+	margin: 0.75rem 0 0;
+	font-size: 0.85rem;
+	color: var(--bfm-ink-muted);
+	}
+
+.item-path a
+	{
+	color: var(--bfm-link);
+	}
+
+.item-heading
+	{
+	margin: 0.75rem 0 0;
+	}
+
+.item-heading .level-name
+	{
+	margin: 0;
+	font-size: 0.78rem;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--bfm-ink-muted);
+	}
+
+main.account .item-heading h2
+	{
+	margin: 0.1rem 0 0.35rem;
+	font-size: 1.25rem;
+	overflow-wrap: anywhere;
+	}
+
+.item-facts
+	{
+	margin: 1rem 0 0;
+	}
+
+.item-facts .assignees li
+	{
+	margin: 0 0 0.2rem;
+	}
+
+.people-list
+	{
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+	gap: 0 1rem;
+	}
+
+/* Access > People's State column (E1 decisions item 3 A, built in E2 Part 1e):
+   Bootstrap's badge never wraps, so "Invited, not yet joined (date)" pushed the
+   table sideways at desktop width. Here the badge wraps like the words it holds. */
+main.boot .people-state
+	{
+	min-width: 7.5rem;
+	}
+
+main.boot .people-state .badge
+	{
+	white-space: normal;
+	text-align: start;
+	line-height: 1.25;
+	border-radius: var(--bs-border-radius-sm);
+	}
+
+.one-each
+	{
+	margin-top: 0.6rem;
+	}
+
+.optional
+	{
+	font-weight: 400;
+	color: var(--bfm-ink-muted);
+	}
+
+/* "Due for me" (C2 plan section 9), above the project tree. */
+.due
+	{
+	margin: 0 0 1.75rem;
+	}
+
+main.account .due h2
+	{
+	margin-bottom: 0.25rem;
+	}
+
+.due-group
+	{
+	margin: 0.8rem 0 0.3rem;
+	font-size: 0.95rem;
+	}
+
+.due-overdue
+	{
+	color: var(--bfm-bad);
+	}
+
+.due-list
+	{
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	}
+
+.due-list li
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.15rem 0.75rem;
+	padding: 0.3rem 0;
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+.due-list .ititle
+	{
+	overflow-wrap: anywhere;
+	}
+
+.due-other
+	{
+	margin: 0.9rem 0 0;
+	padding: 0.4rem 0.7rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm);
+	}
+
+.due-other summary
+	{
+	font-weight: 600;
+	cursor: pointer;
+	}
+
+/* "Add several" (C2 plan section 10): the preview tree. */
+.several-text
+	{
+	font-family: ui-monospace, Consolas, monospace;
+	tab-size: 4;
+	}
+
+.several-preview
+	{
+	margin: 0.5rem 0 1rem;
+	padding: 0;
+	list-style: none;
+	}
+
+.several-preview li
+	{
+	padding: 0.2rem 0;
+	}
+
+.several-preview li.depth-1
+	{
+	padding-left: 1.5rem;
+	}
+
+.several-preview li.depth-2
+	{
+	padding-left: 3rem;
+	}
+
+.several-preview li.depth-3
+	{
+	padding-left: 4.5rem;
+	}
+
+.several-preview .several-wrong
+	{
+	color: var(--bfm-bad);
+	}
+
+.several-preview .line-no
+	{
+	display: inline-block;
+	min-width: 2.2rem;
+	color: var(--bfm-ink-muted);
+	font-size: 0.8rem;
+	}
+
+/* Comments (C3 plan section 9): flat, oldest first. */
+.comments
+	{
+	margin-top: 2rem;
+	}
+
+.comment-list
+	{
+	margin: 0 0 1rem;
+	padding: 0;
+	list-style: none;
+	}
+
+.comment
+	{
+	padding: 0.75rem 0;
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+.comment:target
+	{
+	background: var(--bfm-warn-soft);
+	}
+
+.comment-head
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.15rem 0.6rem;
+	margin: 0 0 0.35rem;
+	}
+
+.comment-author
+	{
+	font-weight: 600;
+	}
+
+.comment-time
+	{
+	color: var(--bfm-ink-muted);
+	text-decoration: none;
+	}
+
+.comment-time:hover,
+.comment-time:focus
+	{
+	text-decoration: underline;
+	}
+
+.comment-body
+	{
+	overflow-wrap: anywhere;
+	}
+
+.comment-body > :first-child
+	{
+	margin-top: 0;
+	}
+
+.comment-body > :last-child
+	{
+	margin-bottom: 0;
+	}
+
+.comment-actions
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.9rem;
+	margin: 0.35rem 0 0;
+	font-size: 0.9rem;
+	}
+
+.comment-deleted .comment-mark
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.75rem;
+	color: var(--bfm-ink-muted);
+	font-style: italic;
+	}
+
+.comment-mark form.inline
+	{
+	font-style: normal;
+	}
+
+.comments-earlier
+	{
+	margin: 0 0 0.5rem;
+	}
+
+.comment-form textarea
+	{
+	min-height: 6rem;
+	}
+
+.comment-list .comment-form
+	{
+	margin: 0.5rem 0 0;
+	}
+
+.comments-closed
+	{
+	margin: 0.5rem 0;
+	}
+
+.comments-switch
+	{
+	display: block;
+	margin-top: 0.5rem;
+	}
+
+blockquote.comment-body
+	{
+	margin: 0.5rem 0 1rem;
+	padding: 0.5rem 0.9rem;
+	border-left: 3px solid var(--bfm-line);
+	}
+
+/* Discussions (C3 Q1 C). */
+.discussion-list
+	{
+	margin: 0.5rem 0 1rem;
+	padding: 0;
+	list-style: none;
+	}
+
+.discussion-list li
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.15rem 0.75rem;
+	padding: 0.45rem 0;
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+.discussion-list .dtitle
+	{
+	font-weight: 600;
+	overflow-wrap: anywhere;
+	}
+
+.discussion-post
+	{
+	margin: 0.5rem 0 1rem;
+	}
+
+.discussion-post .item-title
+	{
+	margin-bottom: 0.25rem;
+	}
+
+/* A plain link look for buttons too ("Close comments", Restore): without
+   this a <button class="btn-link-plain"> drew as a bare browser button. */
+button.btn-link-plain
+	{
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--bfm-link);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+	}
+
+button.btn-link-plain:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	}
+
+/* Mentions (C3 Q12 B). Since C8 (Q22 A) a mention is a link to the
+   person's page when the reader may open it, else a span. Someone who can
+   no longer see the thing is plain text, no span. */
+.mention
+	{
+	padding: 0 0.2em;
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-surface-sunk);
+	color: var(--bfm-link);
+	font-weight: 600;
+	white-space: nowrap;
+	}
+
+.mention-me
+	{
+	background: var(--bfm-accent);
+	color: var(--bfm-accent-ink);
+	}
+
+/* C8 Part 4: as a link, the page's link colour won over .mention-me and
+   the text vanished into its own background. */
+.boot a.mention.mention-me,
+.boot a.mention.mention-me:visited,
+.boot a.mention.mention-me:hover
+	{
+	color: var(--bfm-accent-ink);
+	}
+
+/* C8 Part 4: a disabled button looked exactly like a working one ("Send a
+   reset link" for someone with no confirmed address). */
+button:disabled
+	{
+	opacity: 0.55;
+	cursor: not-allowed;
+	}
+
+/* The @ list (mentions.js), placed just below the box. */
+:has(> textarea[data-mention-url])
+	{
+	position: relative;
+	}
+
+.mention-list
+	{
+	position: absolute;
+	z-index: 20;
+	min-width: 14rem;
+	max-width: 100%;
+	margin: 0.15rem 0 0;
+	padding: 0.25rem 0;
+	list-style: none;
+	background: var(--bfm-surface);
+	border: 1px solid var(--bfm-line-strong);
+	border-radius: var(--bfm-radius);
+	box-shadow: var(--bfm-shadow-2);
+	}
+
+.mention-list li
+	{
+	padding: 0.3rem 0.75rem;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+	}
+
+.mention-list li[aria-selected="true"]
+	{
+	background: var(--bfm-accent);
+	color: var(--bfm-accent-ink);
+	}
+
+/* "N new" (C3 Q13 B). */
+.comments-new-line
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.25rem 0;
+	color: var(--bfm-bad);
+	font-size: var(--bfm-text-sm);
+	font-weight: 600;
+	}
+
+.comments-new-line::after
+	{
+	content: "";
+	flex: 1;
+	border-top: 1px solid var(--bfm-bad);
+	}
+
+.comment-new
+	{
+	border-left: 3px solid var(--bfm-bad);
+	padding-left: 0.6rem;
+	}
+
+.new-count
+	{
+	color: var(--bfm-bad);
+	font-weight: 600;
+	}
+
+a.icomments
+	{
+	text-decoration: none;
+	}
+
+a.icomments:hover,
+a.icomments:focus
+	{
+	text-decoration: underline;
+	}
+
+/* Earlier versions of a comment (C3 P-1 B). */
+.version-list
+	{
+	margin: 0.5rem 0 1rem;
+	padding: 0;
+	list-style: none;
+	}
+
+.version-list .version
+	{
+	padding: 0.6rem 0;
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+.version-current .comment-author
+	{
+	color: var(--bfm-ok);
+	}
+
+/* Files (C4 step 8): a thing's Files section, the list under a comment,
+   the upload field and files.js's additions. */
+.files
+	{
+	margin: 1.5rem 0;
+	}
+
+.file-list
+	{
+	margin: 0.5rem 0 1rem;
+	padding: 0;
+	list-style: none;
+	}
+
+.file-list .file
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.75rem;
+	padding: 0.45rem 0;
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+.file-list .file:last-child
+	{
+	border-bottom: 0;
+	}
+
+.file-name
+	{
+	font-weight: 600;
+	overflow-wrap: anywhere;
+	}
+
+.file-meta
+	{
+	flex-basis: 100%;
+	}
+
+.file-thumb
+	{
+	display: block;
+	flex-basis: 100%;
+	line-height: 0;
+	}
+
+.file-thumb img
+	{
+	max-width: 160px;
+	max-height: 160px;
+	width: auto;
+	height: auto;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-surface-sunk);
+	}
+
+.file-player
+	{
+	flex-basis: 100%;
+	max-width: 100%;
+	}
+
+video.file-player
+	{
+	max-height: 360px;
+	background: var(--bfm-inverse);
+	border-radius: var(--bfm-radius-sm);
+	}
+
+.comment-files .file-list
+	{
+	margin: 0.25rem 0 0.5rem;
+	}
+
+.file-drop
+	{
+	padding: 0.6rem 0.75rem;
+	border: 1px dashed var(--bfm-line-strong);
+	border-radius: var(--bfm-radius);
+	transition: border-color var(--bfm-duration-fast) var(--bfm-ease), background-color var(--bfm-duration-fast) var(--bfm-ease);
+	}
+
+.file-drop.file-drop-over
+	{
+	border-color: var(--bfm-link);
+	background: var(--bfm-surface-sunk);
+	}
+
+.file-chosen
+	{
+	margin: 0.4rem 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--bfm-text-sm);
+	overflow-wrap: anywhere;
+	}
+
+.file-chosen-bad
+	{
+	color: var(--bfm-bad);
+	font-weight: 600;
+	}
+
+.file-progress
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	margin: 0.5rem 0;
+	font-size: var(--bfm-text-sm);
+	}
+
+.file-progress progress
+	{
+	flex: 1;
+	max-width: 20rem;
+	height: 0.6rem;
+	accent-color: var(--bfm-link);
+	}
+
+.file-results ul
+	{
+	margin: 0.25rem 0 0;
+	}
+
+.file-results li
+	{
+	margin: 0.2rem 0;
+	overflow-wrap: anywhere;
+	}
+
+.file-notice
+	{
+	display: block;
+	color: var(--bfm-warn);
+	font-size: var(--bfm-text-sm);
+	}
+
+/* No-login links (C4 step 10): "Share link" beside a file, and the
+   links page. The new link's address fills the box so it can be read
+   and copied whole. */
+.file-share
+	{
+	margin-left: 0.5rem;
+	}
+
+.link-url
+	{
+	width: 100%;
+	font-family: var(--bfm-font-mono);
+	font-size: var(--bfm-text-sm);
+	}
+
+.link-list li
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 0.75rem;
+	margin: 0.5rem 0;
+	}
+
+.link-list .link-expired .link-state,
+.link-list .link-withdrawn .link-state
+	{
+	color: var(--bfm-ink-muted);
+	}
+
+/* File kinds settings (C4 step 15): each group's endings side by side,
+   wrapping, so some sixty tick boxes fit on a screen. */
+.kind-group
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	}
+
+.kind-group legend
+	{
+	flex-basis: 100%;
+	}
+
+.kind-group .choice-inline
+	{
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.3rem;
+	min-width: 6rem;
+	margin: 0;
+	}
+
+/* The Files settings page's "What this server can do". */
+.facts dt
+	{
+	font-weight: 600;
+	margin-top: 0.75rem;
+	}
+
+.facts dd
+	{
+	margin: 0.2rem 0 0;
+	min-width: 0;
+	overflow-wrap: break-word;
+	}
+
+/* Tags (C5 Part 2). A badge is the name in a pill, its color a mark
+   beside the name (the project-color rule, C1 P-6 A): never the only
+   sign. Badges wrap with the line they are on. */
+.tag-badges
+	{
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	vertical-align: baseline;
+	}
+
+.tag-badge
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.05rem 0.5rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: 999px;
+	background: var(--bfm-surface);
+	color: var(--bfm-ink);
+	font-size: 0.75rem;
+	line-height: 1.5;
+	text-decoration: none;
+	white-space: nowrap;
+	}
+
+.tag-badge:hover
+	{
+	border-color: var(--bfm-ink-muted);
+	}
+
+.tag-badge:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 1px;
+	}
+
+.tag-badge .pcolor,
+.tag-choices .pcolor,
+.tag-heading .pcolor
+	{
+	margin: 0;
+	}
+
+.tags-section
+	{
+	margin: 1.25rem 0;
+	}
+
+.tag-line
+	{
+	margin: 0.35rem 0 0.5rem;
+	}
+
+.tag-picker > summary
+	{
+	cursor: pointer;
+	color: var(--bfm-link);
+	font-size: 0.9rem;
+	}
+
+.tag-picker[open] > summary
+	{
+	margin-bottom: 0.6rem;
+	}
+
+.tag-choices
+	{
+	margin: 0;
+	padding: 0;
+	border: 0;
+	}
+
+.tag-boxes
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 1rem;
+	}
+
+.tag-boxes .choice-inline
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	font-weight: 400;
+	}
+
+.tag-filter-form
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 0.6rem;
+	margin: 0.5rem 0;
+	font-size: 0.88rem;
+	}
+
+.tag-filter-form label
+	{
+	margin: 0;
+	color: var(--bfm-ink-muted);
+	}
+
+.tag-table
+	{
+	width: 100%;
+	margin: 0.75rem 0 0.25rem;
+	border-collapse: collapse;
+	font-size: 0.9rem;
+	}
+
+.tag-table th,
+.tag-table td
+	{
+	padding: 0.45rem 0.5rem;
+	border-bottom: 1px solid var(--bfm-line);
+	text-align: left;
+	}
+
+.tag-table thead th
+	{
+	color: var(--bfm-ink-muted);
+	font-weight: 600;
+	}
+
+.tag-table .num
+	{
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	width: 6rem;
+	}
+
+.tag-table th[scope="row"]
+	{
+	font-weight: 400;
+	}
+
+.tag-actions
+	{
+	text-align: right;
+	white-space: nowrap;
+	}
+
+.tag-actions a + a
+	{
+	margin-left: 0.75rem;
+	}
+
+.tag-add-form
+	{
+	margin-top: 1.5rem;
+	}
+
+.tag-add-form h3
+	{
+	margin: 0 0 0.5rem;
+	font-size: 1rem;
+	}
+
+.tag-heading
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	}
+
+.tag-review
+	{
+	margin-top: 0.25rem;
+	}
+
+.tag-review .review-list
+	{
+	margin: 0;
+	}
+
+/* ------------------------------------------- activity feeds (C5 Part 3) */
+
+.feed
+	{
+	list-style: none;
+	margin: 0 0 1rem;
+	padding: 0;
+	}
+
+.feed-line
+	{
+	padding: 0.5rem 0;
+	border-bottom: 1px solid var(--bfm-line);
+	line-height: 1.45;
+	}
+
+.feed-line .pmeta,
+.feed-where
+	{
+	margin-left: 0.35rem;
+	}
+
+.feed-where
+	{
+	color: var(--bfm-ink-muted);
+	font-size: 0.875rem;
+	}
+
+.feed-excerpt
+	{
+	display: block;
+	margin: 0.25rem 0 0 1rem;
+	padding-left: 0.6rem;
+	border-left: 3px solid var(--bfm-line);
+	color: var(--bfm-ink-muted);
+	overflow-wrap: anywhere;
+	}
+
+.feed-groupbox summary
+	{
+	cursor: pointer;
+	}
+
+.feed-group
+	{
+	list-style: none;
+	margin: 0.35rem 0 0 1.25rem;
+	padding: 0;
+	}
+
+.feed-group li
+	{
+	padding: 0.2rem 0;
+	}
+
+.feed-filters
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.5rem 1rem;
+	margin-bottom: 1rem;
+	}
+
+.feed-filters .form-actions
+	{
+	margin: 0;
+	}
+
+/* A row of fields on a phone (4c batch 5): a select is as wide as its
+   longest option, so a long project or person name would push the page
+   past the screen. Each field may shrink to the row, its select with it. */
+.feed-filters > *,
+.search-filters > *,
+.picker > *
+	{
+	min-width: 0;
+	max-width: 100%;
+	}
+
+.feed-switches a + a,
+.feed-paging a + a
+	{
+	margin-left: 1rem;
+	}
+
+.feed-paging
+	{
+	margin: 0.5rem 0 1.5rem;
+	}
+
+.recent-block
+	{
+	margin-top: 1.5rem;
+	}
+
+.site-log .log-action
+	{
+	margin-left: 0.35rem;
+	font-size: 0.8rem;
+	color: var(--bfm-ink-muted);
+	}
+
+.log-details dl
+	{
+	margin: 0.25rem 0 0 1rem;
+	}
+
+.log-details dt
+	{
+	font-weight: 600;
+	}
+
+.log-details dd
+	{
+	margin: 0 0 0.25rem;
+	overflow-wrap: anywhere;
+	}
+
+/* -------------------------------------------- notifications (C6 Part 2) */
+
+.site-notify
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	}
+
+.notify-count
+	{
+	display: inline-block;
+	min-width: 1.25rem;
+	padding: 0 0.35rem;
+	border-radius: 999px;
+	background: var(--bfm-bad);
+	color: var(--bfm-bad-ink);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+	text-align: center;
+	}
+
+.notify-count[hidden]
+	{
+	display: none;
+	}
+
+.notify-line.unread
+	{
+	border-left: 3px solid var(--bfm-bad);
+	padding-left: 0.6rem;
+	}
+
+.notify-new
+	{
+	margin-right: 0.35rem;
+	color: var(--bfm-bad);
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	}
+
+.notify-why
+	{
+	margin-left: 0.35rem;
+	color: var(--bfm-ink-muted);
+	font-size: 0.8rem;
+	font-style: italic;
+	}
+
+.feed-group li.unread
+	{
+	font-weight: 600;
+	}
+
+.follow-box
+	{
+	margin: 0.75rem 0 1rem;
+	}
+
+.follow-box form
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	}
+
+.follow-box .hint
+	{
+	margin: 0.25rem 0 0;
+	}
+
+.notify-table td
+	{
+	text-align: center;
+	}
+
+.notify-prefs[disabled]
+	{
+	opacity: 0.55;
+	}
+
+.notify-prefs,
+.notify-copies
+	{
+	margin: 0 0 1rem;
+	}
+
+/* ---- search (C7 Part 3) ------------------------------------------------ */
+
+.site-search
+	{
+	display: flex;
+	flex: 1 1 11rem;
+	gap: 0.35rem;
+	max-width: 18rem;
+	margin: 0;
+	}
+
+.site-search input[type="search"]
+	{
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 0.25rem 0.5rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-surface);
+	color: var(--bfm-ink);
+	font: inherit;
+	}
+
+.site-search button
+	{
+	padding: 0.25rem 0.6rem;
+	}
+
+.search-form .search-q input
+	{
+	width: 100%;
+	max-width: 20rem;
+	}
+
+.search-filters
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.5rem 1rem;
+	}
+
+.search-scope,
+.search-head
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.35rem 1rem;
+	margin: 1rem 0 0.5rem;
+	font-size: 0.9rem;
+	}
+
+.search-count
+	{
+	margin: 0;
+	font-weight: 600;
+	}
+
+.search-results
+	{
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	}
+
+.search-result
+	{
+	padding: 0.75rem 0;
+	border-top: 1px solid var(--bfm-line);
+	}
+
+.search-title
+	{
+	margin: 0;
+	font-weight: 600;
+	}
+
+.search-kind
+	{
+	margin-right: 0.4rem;
+	color: var(--bfm-ink-muted);
+	font-size: 0.78rem;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	}
+
+.search-mark
+	{
+	margin-left: 0.4rem;
+	padding: 0 0.35rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: 3px;
+	color: var(--bfm-ink-muted);
+	font-size: 0.75rem;
+	font-weight: 400;
+	}
+
+.search-where
+	{
+	margin: 0.1rem 0 0.3rem;
+	color: var(--bfm-ink-muted);
+	font-size: 0.85rem;
+	}
+
+.search-piece
+	{
+	margin: 0.2rem 0;
+	font-size: 0.9rem;
+	}
+
+.search-piece strong
+	{
+	font-weight: 700;
+	}
+
+.search-comments
+	{
+	list-style: none;
+	margin: 0.4rem 0 0 1rem;
+	padding: 0 0 0 0.75rem;
+	border-left: 2px solid var(--bfm-line);
+	}
+
+.search-comments li
+	{
+	margin: 0.35rem 0;
+	}
+
+.search-more
+	{
+	margin: 0.3rem 0 0 1rem;
+	font-size: 0.88rem;
+	}
+
+.search-paging
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 1.25rem 0 0;
+	}
+
+.search-paging [aria-current="page"]
+	{
+	font-weight: 700;
+	}
+
+/* A module's one-press answer form (M1 Part 15 step 25f, P15-Q11 A):
+   one button per choice, large enough to press on a phone; on a change or
+   set form, the row's value now is marked. ModuleForms::answer(). */
+.answer-buttons
+	{
+	margin: 0.5rem 0 0;
+	}
+
+.answer-buttons .btn-secondary
+	{
+	min-height: 2.75rem;
+	min-width: 2.75rem;
+	padding: 0.5rem 1rem;
+	font-size: 0.95rem;
+	}
+
+.answer-buttons .btn-secondary[aria-pressed="true"]
+	{
+	border-color: var(--bfm-link);
+	box-shadow: inset 0 0 0 1px var(--bfm-accent);
+	font-weight: 600;
+	}
+
+.answer-buttons .btn-secondary:disabled
+	{
+	cursor: wait;
+	opacity: 0.6;
+	}
+
+/* check's verdict (M1 Part 16 step 26a, P15-Q12 A; behaviors.js): after a
+   wrong answer the right choice and the pressed one are marked, by these
+   and by the words behaviors.js adds to each button, never by color alone.
+   The choices are held (disabled) until Continue, so they keep full
+   strength here rather than the waiting look above. */
+.answer-buttons .btn-secondary.answer-right,
+.answer-buttons .btn-secondary.answer-wrong
+	{
+	cursor: default;
+	opacity: 1;
+	font-weight: 600;
+	}
+
+.answer-buttons .btn-secondary.answer-right
+	{
+	border-color: var(--bfm-ok);
+	box-shadow: inset 0 0 0 2px var(--bfm-ok);
+	}
+
+.answer-buttons .btn-secondary.answer-wrong
+	{
+	border-color: var(--bfm-bad);
+	box-shadow: inset 0 0 0 2px var(--bfm-bad);
+	}
+
+.answer-buttons .answer-mark
+	{
+	font-weight: 400;
+	}
+
+.check-result
+	{
+	margin: 0.5rem 0 0;
+	}
+
+/* ---- the look (M3 Part 5b: ProjectCamp's layout and proportions) ------- */
+
+/* Danny 11-30 (all A): every page in the frame; heading bars in ProjectCamp's
+   shape, solid, in the page's pale tint with dark bold text and a line under
+   each; ProjectCamp's proportions scaled from its 13px text to 16px; a project's
+   overview and the Projects home in a main column and a side column. Only
+   the look changes: every element, id and class the pages had is still there. */
+
+/* The page's title bar: the box's first heading (or a project's head, path
+   and kind with it) across the top of the box, flush with its edges. */
+main.boot > h1:first-child,
+main.boot > .project-head:first-child
+	{
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: var(--bfm-head-bar-height);
+	margin: calc(-1 * var(--bfm-box-pad)) calc(-1 * var(--bfm-box-pad)) 0;
+	padding: 0.6rem var(--bfm-box-pad);
+	background: var(--bfm-surface-sunk);
+	border-bottom: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm) var(--bfm-radius-sm) 0 0;
+	}
+
+main.boot > h1:first-child,
+main.boot > .project-head:first-child h1
+	{
+	font-size: var(--bfm-head-bar-size);
+	line-height: var(--bfm-line-height-tight);
+	overflow-wrap: anywhere;
+	}
+
+main.boot > .project-head:first-child h1
+	{
+	margin: 0;
+	}
+
+main.boot > .project-head:first-child .path
+	{
+	margin: 0 0 0.15rem;
+	}
+
+main.boot > .project-head:first-child .sub
+	{
+	margin: 0.1rem 0 0;
+	}
+
+/* What follows the title bar starts the box's padding below it; a tabs bar a
+   little closer, as ProjectCamp's tabs sit on its title bar. */
+main.boot > :is(h1, .project-head):first-child + *
+	{
+	margin-top: var(--bfm-box-pad);
+	}
+
+main.boot > :is(h1, .project-head):first-child + .nav-underline
+	{
+	margin-top: 0.75rem;
+	}
+
+/* Columns straight under the title bar (the Projects home: no tabs between)
+   start at the title bar's foot, so the main column's first bar meets it
+   (M3 Part 5's closing check, 11-30). */
+main.boot > :is(h1, .project-head):first-child + .page-cols
+	{
+	margin-top: 0;
+	}
+
+@media (min-width: 992px)
+	{
+	main.boot > :is(h1, .project-head):first-child + .page-cols > .page-main > h2:first-child,
+	main.boot > :is(h1, .project-head):first-child + .page-cols > .page-main > section:first-child > h2:first-child
+		{
+		border-top: 0;
+		}
+	}
+
+/* Section heading bars: a part of the page named by its heading, across the
+   box from edge to edge. A heading straight in the box, or first in a section
+   straight in the box or in the main column; the items' head, which holds its
+   view links beside the heading as ProjectCamp's bars hold theirs. */
+main.boot > h2:not(.visually-hidden),
+main.boot > section > h2:first-child:not(.visually-hidden),
+.page-main > h2:not(.visually-hidden),
+.page-main > section > h2:first-child:not(.visually-hidden),
+main.boot .items-head
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
+	min-height: var(--bfm-head-bar-height);
+	margin: var(--bfm-box-pad) calc(-1 * var(--bfm-box-pad));
+	padding: 0.5rem var(--bfm-box-pad);
+	background: var(--bfm-surface-sunk);
+	border-top: 1px solid var(--bfm-line);
+	border-bottom: 1px solid var(--bfm-line);
+	font-size: var(--bfm-head-bar-size);
+	line-height: var(--bfm-line-height-tight);
+	overflow-wrap: anywhere;
+	}
+
+main.boot .items-head
+	{
+	justify-content: space-between;
+	font-size: var(--bfm-text-base);
+	}
+
+main.boot .items-head h2
+	{
+	margin: 0;
+	font-size: var(--bfm-head-bar-size);
+	}
+
+/* A bar right under the title bar or the tabs needs no second line on top. */
+main.boot > :is(h1, .project-head):first-child + h2,
+main.boot > .nav-underline + h2
+	{
+	border-top: 0;
+	}
+
+/* Forms and long text keep to a readable width inside the wide box: a form,
+   a description or comment, and a paragraph or facts list straight in the
+   box or its sections. Lists, tables and the item list use the box's width. */
+main.boot form,
+main.boot .description,
+main.boot > :is(p, dl):not(.alert),
+main.boot > section > :is(p, dl):not(.alert)
+	{
+	max-width: var(--bfm-page-width);
+	}
+
+/* The two columns (a project's overview, the Projects home). A phone (and a
+   window under 992 pixels) shows the side column's top part, the main
+   column, then the side column's rest; wider, the side column runs down the
+   right of the box in the page's pale tint, its parts one under the other,
+   as ProjectCamp's. */
+.page-cols
+	{
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-areas: "top" "main" "rest";
+	margin-top: var(--bfm-box-pad);
+	}
+
+.page-side-top  { grid-area: top; }
+.page-main      { grid-area: main; min-width: 0; }
+.page-side-rest { grid-area: rest; }
+
+.page-side
+	{
+	margin: 0 calc(-1 * var(--bfm-box-pad));
+	padding: 0 var(--bfm-box-pad) var(--bfm-box-pad);
+	background: var(--bfm-surface-sunk);
+	border-top: 1px solid var(--bfm-line);
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+.page-side-rest
+	{
+	margin-top: var(--bfm-box-pad);
+	}
+
+/* The last part of the box reaches its foot, as the side column does. */
+main.boot > .page-cols:last-child
+	{
+	margin-bottom: calc(-1 * var(--bfm-box-pad));
+	}
+
+main.boot > .page-cols:last-child > .page-side-rest
+	{
+	border-bottom: 0;
+	border-radius: 0 0 var(--bfm-radius-sm) var(--bfm-radius-sm);
+	}
+
+.page-side-top:not(:has(> h2:first-child))
+	{
+	padding-top: var(--bfm-box-pad);
+	}
+
+/* The side column's own bars: ProjectCamp's smaller ones, a shade darker
+   than the column. */
+main.boot .page-side > h2,
+main.boot .page-side > section > h2:first-child
+	{
+	display: flex;
+	align-items: center;
+	min-height: var(--bfm-side-bar-height);
+	margin: var(--bfm-box-pad) calc(-1 * var(--bfm-box-pad)) 0.75rem;
+	padding: 0.3rem var(--bfm-box-pad);
+	background: var(--bfm-bg);
+	border-top: 1px solid var(--bfm-line);
+	border-bottom: 1px solid var(--bfm-line);
+	font-size: var(--bfm-side-bar-size);
+	line-height: var(--bfm-line-height-tight);
+	overflow-wrap: anywhere;
+	}
+
+main.boot .page-side > h2:first-child,
+main.boot .page-side > section:first-child > h2:first-child
+	{
+	margin-top: 0;
+	border-top: 0;
+	}
+
+/* In the side column: facts one under the other, buttons as ProjectCamp's
+   full-width ones, the short lists without their indent. */
+.page-side dl
+	{
+	grid-template-columns: fit-content(50%) minmax(0, 1fr);
+	margin-bottom: 0;
+	}
+
+.page-side .button-row,
+.page-side .projects-actions
+	{
+	display: grid;
+	gap: 0.4rem;
+	margin: 0.75rem 0 0;
+	}
+
+.page-side .button-row .btn,
+.page-side .projects-actions .btn
+	{
+	display: block;
+	width: 100%;
+	}
+
+.page-side .ptree,
+.page-side ul.plain
+	{
+	margin-bottom: 0;
+	}
+
+.page-side .inline-form,
+.page-side .kind-filter
+	{
+	margin-top: 0.75rem;
+	}
+
+.page-side .follow-box
+	{
+	margin: 0;
+	}
+
+/* The main column's first part sits right under the tabs. */
+.page-main > :first-child:not(h2, section)
+	{
+	margin-top: 0;
+	}
+
+@media (min-width: 992px)
+	{
+	.page-cols
+		{
+		grid-template-columns: minmax(0, 1fr) var(--bfm-side-width);
+		grid-template-rows: auto 1fr;
+		grid-template-areas: "main top" "main rest";
+		column-gap: var(--bfm-box-pad);
+		margin-top: var(--bfm-box-pad);
+		}
+
+	/* The side column: one strip from under the tabs to the box's foot,
+	   flush with the box's right edge, a line on its left. */
+	.page-side
+		{
+		margin: 0 calc(-1 * var(--bfm-box-pad)) 0 0;
+		border-top: 0;
+		border-bottom: 0;
+		border-left: 1px solid var(--bfm-line);
+		}
+
+	.page-side-rest
+		{
+		margin-top: 0;
+		padding-top: 0;
+		}
+
+	main.boot .page-side-rest > h2:first-child,
+	main.boot .page-side-rest > section:first-child > h2:first-child
+		{
+		margin-top: 0;
+		border-top: 1px solid var(--bfm-line);
+		}
+
+	/* The main column's first bar is level with the side column's top. */
+	main.boot .page-main > h2:first-child,
+	main.boot .page-main > section:first-child > h2:first-child,
+	main.boot .page-main > section:first-child > .items-head:first-child
+		{
+		margin-top: 0;
+		}
+
+	/* A main-column bar stops at the side column's line. */
+	.page-main > h2:not(.visually-hidden),
+	.page-main > section > h2:first-child:not(.visually-hidden),
+	.page-main .items-head
+		{
+		margin-right: calc(-1 * var(--bfm-box-pad));
+		}
+
+	main.boot > .page-cols:last-child > .page-side-rest
+		{
+		border-radius: 0 0 var(--bfm-radius-sm) 0;
+		}
+	}
+
+/* ---- the Access area's side menu (M3 Part 5c, Q12 A; C8 decision 45) -- */
+
+/* admin/nav.tpl: <nav class="access-menu"> holds <details
+   class="access-menu-fold">, its summary the Menu button, its body three
+   groups of links. Each Access page wraps the menu and its own content in
+   .access-cols, the content in .page-main.access-main (so its h2 are heading
+   bars, as in a project's main column). Below 992 pixels (and in a browser
+   without ::details-content) the menu is a band under the title bar with
+   the Menu button; from 992 it is a column down the box's left side, drawn
+   open, in the page's pale tint as the side column of Part 5b. */
+main.boot > h1:first-child + .access-cols
+	{
+	margin-top: 0;
+	}
+
+.access-cols
+	{
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	}
+
+main.boot > .access-cols:last-child
+	{
+	margin-bottom: calc(-1 * var(--bfm-box-pad));
+	}
+
+.access-main
+	{
+	grid-area: auto;   /* not .page-main's "main": this grid names no areas */
+	padding-bottom: var(--bfm-box-pad);
+	}
+
+/* The content's first bar sits right under the menu (beside it from 992
+   pixels, flush under the title bar), with no second line on top. */
+main.boot .access-main > h2:first-child
+	{
+	margin-top: 0;
+	border-top: 0;
+	}
+
+/* Whatever comes first in the content (a notice, a paragraph) starts the
+   box's padding below the menu; a heading bar sets its own. */
+.access-main > :first-child:not(h2, section)
+	{
+	margin-top: var(--bfm-box-pad);
+	}
+
+.access-main > :is(p, dl):not(.alert),
+.access-main > section > :is(p, dl):not(.alert)
+	{
+	max-width: var(--bfm-page-width);
+	}
+
+.access-menu
+	{
+	margin: 0 calc(-1 * var(--bfm-box-pad));
+	padding: 0.75rem var(--bfm-box-pad);
+	background: var(--bfm-surface-sunk);
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+/* The Menu button: it names the page shown, so on a phone the button says
+   where you are; a small chevron turns when the menu is open. */
+.access-menu-fold > summary
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	max-width: 100%;
+	list-style: none;
+	text-align: left;
+	white-space: normal;
+	}
+
+.access-menu-fold > summary::-webkit-details-marker
+	{
+	display: none;
+	}
+
+.access-menu-fold > summary::after
+	{
+	content: "";
+	flex: none;
+	width: 0.45rem;
+	height: 0.45rem;
+	margin: -0.2rem 0.15rem 0 0.1rem;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+	}
+
+.access-menu-fold[open] > summary::after
+	{
+	margin-top: 0.25rem;
+	transform: rotate(-135deg);
+	}
+
+.access-menu-here
+	{
+	font-weight: 600;
+	overflow-wrap: anywhere;
+	}
+
+.access-menu-body
+	{
+	padding-top: 0.75rem;
+	}
+
+/* A group's name: one of the side column's smaller bars. */
+.access-group-name
+	{
+	display: flex;
+	align-items: center;
+	min-height: var(--bfm-side-bar-height);
+	margin: 0 calc(-1 * var(--bfm-box-pad));
+	padding: 0.3rem var(--bfm-box-pad);
+	background: var(--bfm-bg);
+	border-top: 1px solid var(--bfm-line);
+	border-bottom: 1px solid var(--bfm-line);
+	color: var(--bfm-ink);
+	font-size: var(--bfm-side-bar-size);
+	font-weight: 600;
+	line-height: var(--bfm-line-height-tight);
+	}
+
+/* The links, one a line across the column; the current one on the box's
+   white with a mark at the column's edge, in the page's text color. */
+.access-group
+	{
+	--bs-nav-link-padding-x: 0;
+	--bs-nav-link-padding-y: 0.4rem;
+	--bs-nav-link-color: var(--bfm-link);
+	--bs-nav-link-hover-color: var(--bfm-link-hover);
+	margin: 0 0 0.5rem;
+	padding: 0.25rem 0 0;
+	list-style: none;
+	}
+
+.access-group .nav-link
+	{
+	margin: 0 calc(-1 * var(--bfm-box-pad));
+	padding-left: calc(var(--bfm-box-pad) - 3px);
+	padding-right: var(--bfm-box-pad);
+	border-left: 3px solid transparent;
+	overflow-wrap: anywhere;
+	}
+
+.access-group .nav-link:hover:not(.active)
+	{
+	text-decoration: underline;
+	}
+
+.access-group .nav-link.active
+	{
+	color: var(--bfm-ink);
+	font-weight: 600;
+	background: var(--bfm-surface);
+	border-left-color: var(--bfm-link);
+	}
+
+.access-group .nav-link:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: calc(-1 * var(--bfm-focus-width) - 1px);
+	box-shadow: none;
+	}
+
+@supports selector(::details-content)
+	{
+	@media (min-width: 992px)
+		{
+		.access-cols
+			{
+			grid-template-columns: var(--bfm-side-width) minmax(0, 1fr);
+			column-gap: var(--bfm-box-pad);
+			}
+
+		/* One strip from under the title bar to the box's foot, flush with
+		   the box's left edge, a line on its right. */
+		.access-menu
+			{
+			margin: 0 0 0 calc(-1 * var(--bfm-box-pad));
+			padding: 0 var(--bfm-box-pad) var(--bfm-box-pad);
+			border-bottom: 0;
+			border-right: 1px solid var(--bfm-line);
+			}
+
+		main.boot > .access-cols:last-child > .access-menu
+			{
+			border-radius: 0 0 0 var(--bfm-radius-sm);
+			}
+
+		.access-menu-fold > summary
+			{
+			display: none;
+			}
+
+		.access-menu-fold::details-content
+			{
+			display: block;
+			content-visibility: visible;
+			}
+
+		.access-menu-body
+			{
+			padding-top: 0;
+			}
+
+		.access-menu-body > .access-group-name:first-child
+			{
+			border-top: 0;
+			}
+		}
+	}
+
+/* ---- icons beside words (M3 Part 5d, Q13 A) ---------------------------- */
+
+/* @icon prints <svg class="bi"> from the stored Bootstrap Icons sprite, always
+   before a word, hidden from screen readers. It takes the text's own color and
+   size, so the settings, Light or Dark and a theme's colors need nothing more;
+   Bootstrap's own lift (-0.125em) sets it on the text's line. */
+.bi
+	{
+	display: inline-block;
+	flex-shrink: 0;
+	width: 1em;
+	height: 1em;
+	margin-inline-end: 0.375em;
+	vertical-align: -0.125em;
+	fill: currentColor;
+	overflow: visible;
+	}
+
+/* The top bar's Search button sits in a row that shrinks it: its icon and
+   word stay on one line. */
+.site-search button
+	{
+	flex: none;
+	white-space: nowrap;
+	}
+
+/* A feed or notification line's icon: the kind of thing, in the quieter
+   text color, so the sentence stays what is read first. A space follows it
+   in the markup, so its own margin is small. */
+.feed-line > .bi,
+.feed-groupbox > summary > .bi
+	{
+	margin-inline-end: 0.125em;
+	color: var(--bfm-ink-muted);
+	}
+
+/* The Look tab's accent color (M3 Part 6c): a patch of the color in use,
+   drawn from the setting (an inline style would be refused by the site's
+   content rules), beside its name. */
+.look-swatch
+	{
+	display: inline-block;
+	width: 3rem;
+	height: 3rem;
+	border: 1px solid var(--bfm-line-strong);
+	border-radius: var(--bfm-radius);
+	background: var(--bfm-accent);
+	}
+
+/* ---- the user guide's commands (U1 decisions item 4) -------------------
+   A help topic writes a command or a line of a file as a "> " quote (the help
+   Markdown has no code blocks): drawn in the mono face on a sunk panel, so it
+   reads as something to type, wrapping anywhere so a long path fits 360. */
+.help-body blockquote
+	{
+	margin: 0.75rem 0;
+	padding: 0.55rem 0.85rem;
+	background: var(--bfm-surface-sunk);
+	border-left: 3px solid var(--bfm-line-strong);
+	border-radius: var(--bfm-radius-sm);
+	color: var(--bfm-ink);
+	font-family: var(--bfm-font-mono);
+	font-size: var(--bfm-text-sm);
+	overflow-wrap: anywhere;
+	}
+
+.help-body blockquote p
+	{
+	margin: 0;
+	}
+
+/* Printing (M2 Part 8 step 8c2, P8-Q4 A and "Done either way"): any page
+   prints as its content alone, so a family can print a transcript or a year
+   summary from the browser. The site bar, the "Acting for" banner, the
+   project's tabs, every form and button, the one-press part and notices are
+   left off; the page is black on white whatever the screen's colors (the
+   dark scheme included), one page wide, with no card frame; a table gets
+   borders on every cell and keeps each row on one page. Nothing here is
+   drawn on screen. */
+@media print
+	{
+	/* Black on white whatever the look the person chose (M3 Part 6d): Dark's
+	   and Same as my device's blocks (tokens.css, a theme's, the accent's)
+	   name :root with [data-bs-theme], so a plain :root lost to them and a
+	   printed page kept Dark's pale gray for muted text (a transcript's
+	   table heads, 2.3 to 1 on paper), and a theme's own :root, loaded
+	   after this file, would win too. html:root outweighs them all. */
+	html:root,
+	html:root[data-bs-theme],
+	html:root:not([data-bs-theme="light"])
+		{
+		--bfm-bg: #fff;
+		--bfm-surface: #fff;
+		--bfm-ink: #000;
+		--bfm-ink-muted: #333;
+		--bfm-line: #000;
+		}
+
+	body
+		{
+		padding: 0;
+		color: #000;
+		background: #fff;
+		font-size: 11pt;
+		}
+
+	.site-bar,
+	.acting-banner,
+	.nav-underline,
+	form,
+	button,
+	.module-add-members,
+	.module-import,
+	.alert-success,
+	.alert-danger,
+	.follow-box,
+	.no-print
+		{
+		display: none !important;
+		}
+
+	/* The logo and the site's name head a printed page (M3 Part 6b: a
+	   transcript names its school, M2 decision 17), when there is a logo;
+	   the rest of the bar is left off. */
+	.site-bar.has-logo
+		{
+		display: flex !important;
+		margin: 0 0 0.75rem;
+		padding: 0 0 0.5rem;
+		background: #fff;
+		border: 0;
+		border-bottom: 1px solid #000;
+		}
+
+	.site-bar.has-logo > :not(.site-name)
+		{
+		display: none !important;
+		}
+
+	.site-bar.has-logo > .site-name
+		{
+		color: #000;
+		font-size: 14pt;
+		}
+
+	.site-logo
+		{
+		height: 1.5cm;
+		max-width: 7cm;
+		padding: 0;
+		background: none;
+		}
+
+	main.boot
+		{
+		max-width: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		box-shadow: none;
+		background: #fff;
+		}
+
+	/* The look's bars and columns (M3 Part 5b): plain headings, one column.
+	   The heading bars' own selectors are named too (M3 Part 6d): they
+	   outweigh main.boot h2, so a printed transcript's year kept its bar,
+	   near black in Dark when the browser prints backgrounds. */
+	main.boot > :is(h1, .project-head):first-child,
+	main.boot > h2:not(.visually-hidden),
+	main.boot > section > h2:first-child:not(.visually-hidden),
+	.page-main > h2:not(.visually-hidden),
+	.page-main > section > h2:first-child:not(.visually-hidden),
+	main.boot h2,
+	main.boot .items-head,
+	.page-side,
+	.page-side h2
+		{
+		margin-left: 0;
+		margin-right: 0;
+		padding-left: 0;
+		padding-right: 0;
+		background: #fff;
+		border: 0;
+		}
+
+	.page-cols
+		{
+		display: block;
+		}
+
+	/* The Access area's menu (M3 Part 5c): left off; its content full width. */
+	.access-menu
+		{
+		display: none !important;
+		}
+
+	.access-cols
+		{
+		display: block;
+		}
+
+	main.boot > .access-cols:last-child
+		{
+		margin-bottom: 0;
+		}
+
+	a,
+	a:visited
+		{
+		color: #000;
+		text-decoration: none;
+		}
+
+	table
+		{
+		width: 100%;
+		border-collapse: collapse;
+		}
+
+	/* A table that scrolls inside its box on screen is printed whole (M3
+	   Part 7b: a module's transcript). */
+	.table-responsive
+		{
+		overflow: visible;
+		}
+
+	table th,
+	table td
+		{
+		border: 1px solid #000;
+		padding: 0.2rem 0.4rem;
+		color: #000;
+		background: #fff;
+		}
+
+	tr,
+	li
+		{
+		break-inside: avoid;
+		}
+
+	h2,
+	h3
+		{
+		break-after: avoid;
+		}
+	}

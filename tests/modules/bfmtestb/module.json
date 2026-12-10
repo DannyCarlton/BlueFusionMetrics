@@ -1,0 +1,19 @@
+{
+	"id": "bfmtestb",
+	"name": "Test module B",
+	"version": "0.1.0",
+	"core": "0.14.0",
+	"needs": {"bfmtesta": "0.1.0"},
+	"permissions": [
+		{"name": "bfmtestb.see", "scope": "project", "label": "See tallies", "description": "Open the second test module's page and add to it.", "roles": ["lead", "contributor", "full"]}
+	],
+	"pages": [
+		{"path": "tally", "sheet": "tally.cbs", "kind": "project", "permission": "bfmtestb.see", "title": "Tally", "tab": "Tally"}
+	],
+	"tables": {
+		"tally": {"shows": "label", "fields": {"label": {"label": "Tally"}}}
+	},
+	"log": [
+		{"name": "bfmtestb.tally.added", "says": "added the tally {thing}"}
+	]
+}

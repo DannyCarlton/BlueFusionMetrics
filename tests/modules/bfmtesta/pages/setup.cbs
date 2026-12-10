@@ -1,0 +1,5 @@
+{page project}
+<h2>Test quiz setup</h2>
+{part form add_question}
+{part form add_choice}
+{/page}

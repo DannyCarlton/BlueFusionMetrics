@@ -1,0 +1,40 @@
+{data this
+    from   question
+    where  id = $at.id
+}
+
+{data quizzes
+    from   quiz
+    where  course = $project.id
+    index  id
+}
+
+{data choices
+    from   choice
+    where  question = $at.id
+    order  id
+}
+
+{page project}
+{each q in this}
+<h2>Question: {q.title}</h2>
+<p class="quiz">In the quiz <a href="../quiz/{q.quiz}">{quizzes[q.quiz].title}</a>.</p>
+{/each}
+<h3>Its choices</h3>
+{if choices}
+<ul class="choices">
+{each c in choices}<li class="choice{if c.correct} right{/if}">{c.text}{if c.correct} <strong>(right answer)</strong>{/if} <a class="change" href="../choice/{c.id}">Change</a></li>
+{/each}
+</ul>
+{else}
+<p class="quiz-note">No choices yet.</p>
+{/if}
+<p class="quiz-note">Pupils see the choices shuffled. A question needs four, exactly one of them right.</p>
+<h3>Add a choice</h3>
+{each q in this}{part form add_choice}{/each}
+<h3>Change this question</h3>
+{part form change_question}
+<h3>Put this question in the bin</h3>
+<p class="bin-note">Its choices go with it, and come back if it is restored from the course's Bin page.</p>
+{part form remove_question}
+{/page}

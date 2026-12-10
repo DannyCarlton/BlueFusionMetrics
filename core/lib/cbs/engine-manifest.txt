@@ -1,0 +1,26 @@
+# The CodeBase Engine as copied into this folder by tools/copy-in.php. Never edit these files here:
+# change the engine in its own folder and copy in again. A copy-in refuses a file that matches neither
+# this list nor the engine.
+# Engine version: 1.13.0
+# Engine commit: ddf8483540332b8922cfb81d1e026ad1972a4bd1 (Update 19 files in CHANGELOG.md, CodeBaseEngineNotes.md, CR2075toL830.md, docs, engine, L830toCR2075.md, spec, tests)
+# Written 2026-12-09 14:32 UTC by PHP 8.1.6.
+7c054c6ce53e858c72c1aef41ae613143c060fda6a7104c135d12179e09bd2e2  LICENSE
+af03257b29b05698b7a252bf2502e24e041444e5c7f22c06b89f61e99cb42545  engine/SheetActions.php
+255d7ba106e85d8c0a23331877e9aa6f9abcdf4be5fe856e29218c64b16a2c4b  engine/SheetError.php
+02d0f82d256e033fadcc8a559b93550eacad547595b1166378009a177a3bc0e1  engine/SheetExpression.php
+d78c337dd4f12f8603dda95383fec6647130eaafba63f8269ed5b4b3de25559b  engine/SheetFillCall.php
+68f5af72bd2eccf4b84946175549b8fde9d86bbf5536c9faddf0a1d3e73d2547  engine/SheetFilterCall.php
+4ba25bab86f6a765fbe7b979eea94f06350158592367257ad5be76eea1aafba8  engine/SheetHost.php
+776637c9e9df1753a860f8c2ef69b7ae797108258733df8ae89b9275507e2c60  engine/SheetHostReads.php
+346edb9ce0648119095939e4dda893a4872ee090b9fe0f85207f45816c889576  engine/SheetInstaller.php
+bba759fb3b4c7cc09b0c2e086ebf1f9fc3edbbf4c056c1e2ee3dd18c98b83a44  engine/SheetLexer.php
+6e785608adf714defc4d7294aba2ff68ea174bae5706b7b70f27bd5417fa5f77  engine/SheetLoader.php
+65703a2f94e86347b074a60f74df58d9ec3e02f781d1114fe0a23260cfceec29  engine/SheetMarkup.php
+382b8b27551c659e15455ceb3df0aa4f2b89f80fbdb05ca3d864beb3084c0f5b  engine/SheetParser.php
+f4849d168dad946edf31398ad9bf3e2131de955b950924097b2c0efc480084f7  engine/SheetQuery.php
+c102dfb3962b6ead6e136b2fbb96f3d01fcf70091a4c4714ca6593b35d6c4df1  engine/SheetRegistry.php
+5d326e67deada38ec05627993774bc0c5f1a7f4db2acf50374d4f125c2ea5534  engine/SheetShim.php
+183b4c05f3655a2f8383ab54eb8dc9676bd9e99ea852edd947d9adf4377cb26b  engine/SheetStore.php
+f92d8bde6add4bcf5ad4a191cb94cd771c95a39bfac740d9d076cf41dc8dfd75  engine/SheetToken.php
+7306e8577701a163981e771c70311844711b4c017bebb908077bcb526e294725  engine/SheetVersion.php
+8cdc7c33ab33a593ed14ee1ccce83ca8a873dbc1f10522fd7f10645aea8b6188  engine/SheetWalker.php

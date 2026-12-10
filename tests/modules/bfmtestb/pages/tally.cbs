@@ -1,0 +1,11 @@
+{data tallies
+    from   tally
+    where  course = $project.id
+    order  label
+}
+
+{page project}
+<h2>Tally</h2>
+<ul class="bfmtestb-tallies">{each t in tallies}<li>{t.label}</li>{/each}</ul>
+{part form add_tally}
+{/page}

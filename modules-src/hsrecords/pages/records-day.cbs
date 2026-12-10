@@ -1,0 +1,15 @@
+{data this
+    from   day
+    where  id = $at.id
+}
+
+{page project}
+{each d in this}<h2>{d.pupil|person}: {d.on|date format long}</h2>
+<p class="records-day">{d.hours|rounded 2} hours{if d.note}. {d.note}{/if}</p>
+{/each}
+<h3>Change this day</h3>
+{part form change_day}
+{part form change_my_day}
+{part form remove_day}
+<p><a href="../days">Days</a></p>
+{/page}

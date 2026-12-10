@@ -1,0 +1,88 @@
+{action add_note
+    kind    add
+    table   note
+    fields  title, body
+    with    course = $project.id
+    allow   bfmtesta.write
+    log     bfmtesta.note.added
+}
+
+{action edit_note kind change table note fields title, body allow bfmtesta.write rows any log bfmtesta.note.changed}
+
+{action mark_done kind set table note fields done allow bfmtesta.write rows any log bfmtesta.note.done}
+
+{action drop_note kind remove table note allow bfmtesta.write rows any log bfmtesta.note.removed}
+
+{action add_question kind add table question fields title, position with course = $project.id allow bfmtesta.write log bfmtesta.question.added}
+
+{action add_choice kind add table choice fields question, text, correct with course = $project.id allow bfmtesta.write log bfmtesta.choice.added}
+
+{action report
+    kind    add
+    table   answer
+    fields  knew
+    beside  question
+    with    course = $project.id
+    allow   bfmtesta.see
+    log     bfmtesta.answer.added
+}
+
+{action pick
+    kind    add
+    table   answer
+    fields  choice
+    beside  question
+    with    course = $project.id
+    allow   bfmtesta.see
+    log     bfmtesta.answer.picked
+}
+
+{action start_attempt kind add table attempt fields pupil, course allow bfmtesta.see log bfmtesta.attempt.started}
+
+{field note.title
+    required
+    length  2 200
+}
+
+{field question.title
+    required
+    length  2 200
+}
+
+{field question.position
+    between 0 1000
+}
+
+{field choice.question
+    required
+    one_of  question
+}
+
+{field choice.text
+    required
+    length  1 100
+}
+
+{field answer.question
+    one_of  question
+}
+
+{field answer.knew
+    required
+    choices "yes" "no"
+}
+
+{field answer.choice
+    required
+    one_of  choice matching question
+}
+
+{on core.member.added
+    run   start_attempt
+    with  pupil  = $event.person
+    with  course = $event.project
+}
+
+{cleanup attempt
+    older  30 days
+}

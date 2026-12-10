@@ -1,0 +1,60 @@
+{data this
+    from   quiz
+    where  id = $at.id
+}
+
+{data lessons
+    from   lesson
+    where  course = $project.id
+    index  id
+}
+
+{data questions
+    from   question
+    where  quiz = $at.id
+    order  position
+}
+
+{data choices
+    from   choice
+    where  course = $project.id
+    group  question
+    count  rows
+    index  question
+}
+
+{data rights
+    from   choice
+    where  course = $project.id and correct = 1
+    group  question
+    count  rows
+    index  question
+}
+
+{page project}
+{each z in this}
+<h2>Quiz: {z.title}</h2>
+<p class="lesson">For the lesson <a href="../lesson/{z.lesson}">{lessons[z.lesson].title}</a>. Pupils finish that lesson by this quiz.</p>
+{/each}
+<p><a href="../../teach">All units and lessons</a></p>
+<h3>Its questions</h3>
+{if questions}
+<ol class="questions">
+{each q in questions}<li class="question"><a href="../question/{q.id}">{q.title}</a> <span class="counts">({if choices[q.id]}{choices[q.id].count}{else}0{/if} choices, {if rights[q.id]}{rights[q.id].count}{else}0{/if} right)</span></li>
+{/each}
+</ol>
+<p class="quiz-note">Each question needs four choices, exactly one of them right.</p>
+{else}
+<p class="quiz-note">No questions yet.</p>
+{/if}
+{part quiz_check}
+{part import}
+<h3>Add a question</h3>
+<p class="quiz-note">Saving it opens the question, where its four choices are added.</p>
+{part form add_question}
+<h3>Change this quiz</h3>
+{part form change_quiz}
+<h3>Put this quiz in the bin</h3>
+<p class="bin-note">Its questions and choices go with it, and come back if it is restored from the course's Bin page. While it is in the bin, the lesson has no quiz.</p>
+{part form remove_quiz}
+{/page}

@@ -1,0 +1,61 @@
+{data units
+    from   unit
+    where  course = $project.id
+    order  position
+}
+
+{data lessons
+    from   lesson
+    where  course = $project.id
+    order  position
+}
+
+{data named
+    from   lesson
+    where  course = $project.id
+    index  id
+}
+
+{data quizzes
+    from   quiz
+    where  course = $project.id
+    index  lesson
+}
+
+{data works
+    from   work
+    where  course = $project.id
+    order  position
+}
+
+{page project}
+<h2>Units and lessons</h2>
+<p class="teach-note">Every lesson opens here, whatever its lock.</p>
+<ol class="units">
+{each u in units}
+<li class="unit">
+<h3>{u.title} <a class="change" href="./teach/unit/{u.id}">Change</a></h3>
+<ol class="lessons">
+{each l in lessons}{if l.unit = u.id}
+<li class="lesson"><a href="./teach/lesson/{l.id}">{l.title}</a>{if l.opens_after} <span class="lock">{if named[l.opens_after]}(opens after {named[l.opens_after].title}){else}(opens after a lesson in the bin, so open to pupils now){/if}</span>{/if}{if quizzes[l.id]} <span class="quiz">(quiz: <a href="./teach/quiz/{quizzes[l.id].id}">{quizzes[l.id].title}</a>)</span>{/if}</li>
+{/if}{/each}
+</ol>
+</li>
+{/each}
+</ol>
+<h3>Add a unit</h3>
+{part form add_unit}
+<h3>Add a lesson</h3>
+{part form add_lesson}
+<h2>Graded work</h2>
+{if works}
+<ol class="graded-work">
+{each w in works}<li class="graded-work-line"><a href="./teach/work/{w.id}">{w.title}</a> (out of {w.out_of|rounded 4})</li>
+{/each}
+</ol>
+{else}
+<p class="teach-note">No graded work yet.</p>
+{/if}
+<h3>Add graded work</h3>
+{part form add_work}
+{/page}

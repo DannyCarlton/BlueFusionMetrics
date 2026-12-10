@@ -1,0 +1,11 @@
+{
+	"name": "zqcolors",
+	"title": "Test colors",
+	"version": "1.0.0",
+	"description": "A test theme of colors only: one stylesheet, no templates (M3 Part 1). Installed by template-selftest's scratch tree and by devstatus/scripts/m3p1-theme.php.",
+	"author": "BlueFusionMetrics tests",
+	"licence": "Apache-2.0",
+	"needs": "0.14.0",
+	"styles": ["css/colors.css"],
+	"dark": true
+}

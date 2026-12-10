@@ -1,0 +1,20 @@
+# Defense in depth.
+#
+# The docroot is SUPPOSED to be /public. But plenty of self-hosters point it at
+# the project root instead, which would put config/, storage/, and core/ on the
+# web. This file blocks the damage if that happens.
+#
+# ProjectPier left phpinfo.php, session_test.php and php.ini at its repo root --
+# full server disclosure for anyone whose docroot was the project directory.
+
+Options -Indexes
+
+# Nothing here should ever be requested directly. If the docroot is /public as
+# intended, this file is never consulted and costs nothing.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

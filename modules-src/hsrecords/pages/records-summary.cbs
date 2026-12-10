@@ -1,0 +1,95 @@
+{data years
+    from   year
+    where  school_year = $project.id
+}
+
+{data mine
+    from   student
+    where  school_year = $project.id and pupil = $reader.id
+}
+
+{data lines
+    from   student
+    where  school_year = $project.id
+    order  id
+}
+
+{data totals
+    from   day
+    where  school_year = $project.id
+    count  rows
+    sum    hours
+    group  pupil
+    index  pupil
+}
+
+{data course_lines
+    from   course_line
+    where  pupil = $reader.id
+    order  id
+}
+
+{data course_total
+    from   course_hours
+    where  pupil = $reader.id
+    sum    hours
+    group  course_line
+    index  course_line
+}
+
+{data enrolled
+    from   learn.enrollment
+    where  pupil = $reader.id
+    index  course
+}
+
+{data grades
+    from   learn.result
+    where  pupil = $reader.id
+    index  course
+}
+
+{page project}
+<h2>Year summary</h2>
+{each y in years}<p class="year-dates">From {y.first_day|date format long} to {y.last_day|date format long}.</p>
+{/each}
+{if mine}
+{each s in mine}<h3 class="records-child">{s.pupil|person}</h3>
+<div class="table-responsive">
+<table class="table records-summary">
+<tbody>
+<tr><th>Days</th><td class="summary-days">{if totals[s.pupil]}{totals[s.pupil].count}{else}0{/if}</td></tr>
+<tr><th>Hours</th><td class="summary-hours">{if totals[s.pupil]}{totals[s.pupil].sum|rounded 2}{else}0{/if}</td></tr>
+</tbody>
+</table>
+</div>
+{/each}
+<h3>Courses</h3>
+<div class="table-responsive">
+<table class="table records-course-summary">
+<thead><tr><th>Course</th><th>Hours</th><th>Final grade</th><th>Credits</th></tr></thead>
+<tbody>
+{each c in projects}{if c.parent = $project.id and enrolled[c.id]}<tr><th>{c.name}</th><td class="course-hours">{each l in course_lines}{if l.course = c.id}{if course_total[l.id]}{course_total[l.id].sum|rounded 2}{else}0{/if}{/if}{/each}</td><td class="course-grade">{if grades[c.id]}{grades[c.id].grade}{else}not graded yet{/if}</td><td class="course-credits">{if grades[c.id] and grades[c.id].credits}{grades[c.id].credits|rounded 4}{/if}</td></tr>
+{/if}{/each}
+</tbody>
+</table>
+</div>
+<p class="records-note">Days count every day recorded in this school year. Hours by course are those written on each Course's Hours tab (empty where none are kept). Final grades and credits are the Course's gradebook as it is now.</p>
+<p class="records-note no-print"><a href="../../../../hsrecords/transcript">Transcript</a>: every school year, to print. The browser's Print leaves out the site's menus and forms.</p>
+{else}
+{if lines}
+<div class="table-responsive">
+<table class="table records-totals">
+<thead><tr><th>Child</th><th>Days</th><th>Hours</th></tr></thead>
+<tbody>
+{each s in lines}<tr><th>{s.pupil|person}</th><td class="records-days-total">{if totals[s.pupil]}{totals[s.pupil].count}{else}0{/if}</td><td class="records-hours-total">{if totals[s.pupil]}{totals[s.pupil].sum|rounded 2}{else}0{/if}</td></tr>
+{/each}
+</tbody>
+</table>
+</div>
+<p class="records-note no-print">Each child's courses, final grades and credits are on their own summary: act for the child (<a href="../../../../account/acting-for">Acting for</a>) and open this tab again, or open their Transcript to print it.</p>
+{else}
+<p class="records-note">No child keeps records here yet.</p>
+{/if}
+{/if}
+{/page}

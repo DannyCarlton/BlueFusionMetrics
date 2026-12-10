@@ -1,0 +1,36 @@
+{table year
+    first_day    day
+    last_day     day
+    school_year  project
+}
+
+{table student
+    owned
+    pupil        person
+    school_year  project
+}
+
+{table day
+    owned
+    student      id
+    pupil        person
+    on           day
+    hours        number
+    note         text 500
+    school_year  project
+}
+
+{table course_line
+    owned
+    pupil   person
+    course  project
+}
+
+{table course_hours
+    owned
+    course_line  id
+    pupil        person
+    on           day
+    hours        number
+    course       project
+}

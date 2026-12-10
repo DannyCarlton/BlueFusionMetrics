@@ -1,0 +1,56 @@
+{data units
+    from   unit
+    where  course = $project.id
+    order  position
+}
+
+{data lessons
+    from   lesson
+    where  course = $project.id
+    order  position
+}
+
+{data named
+    from   lesson
+    where  course = $project.id
+    index  id
+}
+
+{data mine
+    from   done
+    where  pupil = $reader.id and course = $project.id
+    index  lesson
+}
+
+{data total
+    from   lesson
+    where  course = $project.id
+    count  rows
+}
+
+{data progress
+    from   done
+    where  pupil = $reader.id and course = $project.id
+    count  rows
+}
+
+{page project}
+<h2>Lessons</h2>
+{if total.count}
+<p class="progress">{progress.count} of {total.count} lessons done, {progress.count|percent_of total.count|rounded 0}%</p>
+{else}
+<p class="progress">No lessons yet.</p>
+{/if}
+<ol class="units">
+{each u in units}
+<li class="unit">
+<h3>{u.title}</h3>
+<ol class="lessons">
+{each l in lessons}{if l.unit = u.id}
+<li class="lesson"><a href="./lesson/{l.id}">{l.title}</a>{if mine[l.id]} <span class="finished">(finished)</span>{/if}{if l.opens_after and named[l.opens_after] and not mine[l.opens_after]} <span class="lock">(opens after {named[l.opens_after].title})</span>{/if}</li>
+{/if}{/each}
+</ol>
+</li>
+{/each}
+</ol>
+{/page}

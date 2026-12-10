@@ -1,0 +1,20 @@
+{data this
+    from   mark
+    where  id = $at.id
+}
+
+{data works
+    from   work
+    where  course = $project.id
+    index  id
+}
+
+{page project}
+{each m in this}<h2>Mark: {m.pupil|person}{if works[m.work]}, {works[m.work].title}{/if}</h2>
+<p class="mark">{m.points|rounded 4}{if works[m.work]} out of {works[m.work].out_of|rounded 4}{/if}</p>
+{if works[m.work]}<p><a href="../work/{m.work}">Back to {works[m.work].title}</a></p>{/if}{/each}
+<h3>Change this mark</h3>
+{part form change_mark}
+<h3>Put it in the bin</h3>
+{part form remove_mark}
+{/page}

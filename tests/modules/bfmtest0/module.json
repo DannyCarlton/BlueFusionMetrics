@@ -1,0 +1,10 @@
+{
+	"id": "bfmtest0",
+	"name": "Test module 0",
+	"version": "0.1.0",
+	"core": "0.14.0",
+	"settings": [
+		{"name": "bfmtest0_greeting", "type": "text", "label": "Greeting", "max": 40, "default": "Hello <there>"},
+		{"name": "bfmtest0_count", "type": "int", "label": "Count", "min": 0, "max": 9, "default": 3}
+	]
+}

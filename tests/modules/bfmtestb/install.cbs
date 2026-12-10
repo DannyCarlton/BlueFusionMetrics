@@ -1,0 +1,4 @@
+{table tally
+    label   text 50
+    course  project
+}

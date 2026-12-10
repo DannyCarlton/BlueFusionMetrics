@@ -1,0 +1,3 @@
+I want to put BlueFusionMetrics on my web hosting and I have never run a website before. I have attached SETUP-HELPER.md from the BlueFusionMetrics download: please read it first and follow its rules. Help me one step at a time and wait for me after each step. Ask me what I see on my screen instead of guessing. Never ask me for any password, token or the contents of config.php; tell me where to type them myself. Start by asking me what you need to know.
+
+(If you cannot attach files, paste this text first, then paste everything in SETUP-HELPER.md right after it.)

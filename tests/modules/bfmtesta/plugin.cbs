@@ -1,0 +1,38 @@
+{data recent
+    from   note
+    where  course = $project.id
+    order  title
+    load   project
+}
+
+{on home.blocks}
+<div class="bfmtesta-home"><p>{$setting.bfmtesta_greeting}, {$reader.name} at {$account.name}</p></div>
+{/on}
+
+{on account.tabs}
+<a href="/bfmtesta" class="bfmtesta-acct">Test board</a>
+{/on}
+
+{on project.tabs}
+<span class="bfmtesta-ptab">A {$project.id}</span>
+{/on}
+
+{on project.sidebar}
+<div class="bfmtesta-side"><p>{$words.members} of this {$words.project|lower}</p><ul>{each n in recent}<li>{n.title}</li>{/each}</ul></div>
+{/on}
+
+{on project.after}
+<p class="bfmtesta-after">After {$project.name}</p>
+{/on}
+
+{on item.sidebar}
+<p class="bfmtesta-iside">Item {$item.title}</p>
+{/on}
+
+{on item.after}
+<p class="bfmtesta-iafter">After item {$item.id} in {$project.id}</p>
+{/on}
+
+{on person.details}
+<p class="bfmtesta-person">Person {$person.name}</p>
+{/on}

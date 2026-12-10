@@ -1,0 +1,4 @@
+# Every file kept byte for byte (E2 Part 7a, 2026-12-09): git changes no line endings, on Windows or
+# anywhere, so the development folder, the repository and the release zip hold the same bytes (some
+# files are checked by their hash, as Bootstrap's are).
+* -text

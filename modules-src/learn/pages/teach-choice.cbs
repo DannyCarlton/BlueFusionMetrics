@@ -1,0 +1,21 @@
+{data this
+    from   choice
+    where  id = $at.id
+}
+
+{data questions
+    from   question
+    where  course = $project.id
+    index  id
+}
+
+{page project}
+{each c in this}
+<h2>Choice: {c.text}</h2>
+<p class="question">For the question <a href="../question/{c.question}">{questions[c.question].title}</a>.{if c.correct} This is its right answer.{/if}</p>
+{/each}
+<h3>Change this choice</h3>
+{part form change_choice}
+<h3>Put this choice in the bin</h3>
+{part form remove_choice}
+{/page}

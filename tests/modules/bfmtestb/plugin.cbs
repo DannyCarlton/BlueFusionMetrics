@@ -1,0 +1,3 @@
+{on project.after}
+<p class="bfmtestb-after">B after {$project.name}</p>
+{/on}

@@ -1,0 +1,6 @@
+{action add_tally kind add table tally fields label with course = $project.id allow bfmtestb.see log bfmtestb.tally.added}
+
+{field tally.label
+    required
+    length  1 50
+}

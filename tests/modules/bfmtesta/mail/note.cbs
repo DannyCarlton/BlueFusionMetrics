@@ -1,0 +1,3 @@
+{page mail}
+<p>A test note for {$reader.name} at {$account.name}.</p>
+{/page}

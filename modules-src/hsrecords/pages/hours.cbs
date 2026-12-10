@@ -1,0 +1,36 @@
+{data lines
+    from   course_line
+    where  course = $project.id
+    order  id
+}
+
+{data hours_of
+    from   course_hours
+    where  course = $project.id
+    order  on
+    index  course_line, id
+}
+
+{data total
+    from   course_hours
+    where  course = $project.id
+    sum    hours
+    group  course_line
+    index  course_line
+}
+
+{page project}
+<h2>Hours</h2>
+{if lines}
+<ol class="hours-lines">
+{each l in lines}<li class="hours-line"><span class="records-child">{l.pupil|person}</span>: <span class="hours-total">{if total[l.id]}{total[l.id].sum|rounded 2}{else}0{/if} hours in all</span>
+<ul class="records-days">{each h in hours_of[l.id]}<li><a href="./hours/{h.id}">{h.on|date format long}</a>: {h.hours|rounded 2} hours</li>{/each}</ul>
+{part form add_hours}{part form my_hours}</li>
+{/each}
+</ol>
+<p class="records-note">One line a child a day on this course; a day already recorded is changed on its own page.</p>
+{else}
+<p class="records-note">No child keeps hours here yet.</p>
+{/if}
+{part add_members}
+{/page}

@@ -1,0 +1,23 @@
+{data lines
+    from   student
+    where  school_year = $project.id
+    order  id
+}
+
+{data week
+    from   day
+    where  school_year = $project.id and on between $today.week_start and $today.week_end
+    order  on
+}
+
+{page project}
+<h2>This week</h2>
+<p class="records-week">Monday {$today.week_start} to Sunday {$today.week_end}.</p>
+{if lines}
+{each s in lines}<h3 class="records-child">{s.pupil|person}</h3>
+<ul class="records-days">{each d in week}{if d.student = s.id}<li><a href="./day/{d.id}">{d.on|date format long}</a>: {d.hours|rounded 2} hours{if d.note}. {d.note}{/if}</li>{/if}{/each}</ul>
+{/each}
+{else}
+<p class="records-note">No child keeps records here yet.</p>
+{/if}
+{/page}

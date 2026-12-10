@@ -1,0 +1,177 @@
+{action set_year
+    kind    add
+    table   year
+    fields  first_day, last_day
+    with    school_year = $project.id
+    allow   hsrecords.keep
+    log     hsrecords.year.set
+    once    school_year
+}
+
+{action change_year
+    kind    change
+    table   year
+    fields  first_day, last_day
+    allow   hsrecords.keep
+    rows    any
+    log     hsrecords.year.changed
+}
+
+{field year.first_day
+    required
+}
+
+{field year.last_day
+    required
+}
+
+{action enroll
+    kind    add
+    table   student
+    fields  pupil
+    with    school_year = $project.id
+    allow   hsrecords.keep
+    log     hsrecords.student.added
+    for     pupil
+    once    school_year, pupil
+}
+
+{field student.pupil
+    required
+}
+
+{action add_day
+    kind    add
+    table   day
+    fields  on, hours, note
+    with    school_year = $project.id
+    allow   hsrecords.keep
+    log     hsrecords.day.added
+    beside  student
+    for     pupil from student
+    once    pupil, on
+}
+
+{action my_day
+    kind    add
+    table   day
+    fields  on, hours, note
+    with    pupil = $reader.id
+    with    school_year = $project.id
+    allow   hsrecords.own
+    log     hsrecords.day.added
+    beside  student
+    once    pupil, on
+}
+
+{action change_day
+    kind    change
+    table   day
+    fields  on, hours, note
+    allow   hsrecords.keep
+    rows    any
+    log     hsrecords.day.changed
+}
+
+{action change_my_day
+    kind    change
+    table   day
+    fields  on, hours, note
+    allow   hsrecords.own
+    rows    own
+    log     hsrecords.day.changed
+}
+
+{action remove_day
+    kind    remove
+    table   day
+    allow   hsrecords.keep
+    rows    any
+    log     hsrecords.day.removed
+}
+
+{field day.student
+    one_of  student
+}
+
+{field day.on
+    required
+}
+
+{field day.hours
+    required
+    between 0 24
+}
+
+{field day.note
+    length  0 500
+}
+
+{action enroll_course
+    kind    add
+    table   course_line
+    fields  pupil
+    with    course = $project.id
+    allow   hsrecords.keep
+    log     hsrecords.course_line.added
+    for     pupil
+    once    course, pupil
+}
+
+{field course_line.pupil
+    required
+}
+
+{action add_hours
+    kind    add
+    table   course_hours
+    fields  on, hours
+    with    course = $project.id
+    allow   hsrecords.keep
+    log     hsrecords.hours.added
+    beside  course_line
+    for     pupil from course_line
+    once    pupil, on, course
+}
+
+{action my_hours
+    kind    add
+    table   course_hours
+    fields  on, hours
+    with    pupil = $reader.id
+    with    course = $project.id
+    allow   hsrecords.own
+    log     hsrecords.hours.added
+    beside  course_line
+    once    pupil, on, course
+}
+
+{action change_hours
+    kind    change
+    table   course_hours
+    fields  on, hours
+    allow   hsrecords.keep
+    rows    any
+    log     hsrecords.hours.changed
+}
+
+{action remove_hours
+    kind    remove
+    table   course_hours
+    allow   hsrecords.keep
+    rows    any
+    log     hsrecords.hours.removed
+}
+
+{field course_hours.course_line
+    one_of  course_line
+}
+
+{field course_hours.on
+    required
+}
+
+{field course_hours.hours
+    required
+    between 0 24
+}
