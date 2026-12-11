@@ -519,8 +519,12 @@ if ($dbUp)
 	$home = $handle($req('GET', '/'));
 	$check('home 200', $home->status === 200);
 	$check('home has CSP', str_contains((string) $home->header('Content-Security-Policy'), "default-src 'self'"));
-	$check('home is real page', str_contains($home->body(), 'real HTTP layer'));
-	$check('home rendered from the one copy (M3 Part 2)', str_contains($home->body(), 'core/templates/home.tpl'));
+	// Q4 A (2026-12-11): a plain welcome, the site's name and a Log in
+	// button, no build notes (1.0.0 shipped the A2 placeholder). Where the
+	// template comes from is checked above ("template found in the one copy").
+	$check('home: a Log in button (Q4 A)', str_contains($home->body(), 'class="btn btn-primary" href="/login"'));
+	$check('home: no build notes (Q4 A)', !str_contains($home->body(), 'real HTTP layer')
+		&& !str_contains($home->body(), 'home.tpl') && !str_contains($home->body(), 'template engine'));
 	$check('home names no PHP version or server software to a visitor (U1 decisions item 6)', !str_contains($home->body(), PHP_VERSION)
 		&& !str_contains($home->body(), PHP_SAPI . ')') && !str_contains($home->body(), '<dt>PHP</dt>'));
 	$check('home: a visitor with no form gets no cookie', $home->cookies() === []);
@@ -716,6 +720,9 @@ if ($dbUp)
 	$check('folder: home link is /sub/', str_contains($subLogin, 'href="/sub/"'));
 	$check('folder: no top-of-site address left in the page',
 		preg_match('~\b(?:href|src|action|data-[a-z-]*url)="/(?!sub/|sub")~', $subLogin) !== 1);
+
+	$check('folder: home page Log in button goes to /sub/login (Q4 A)',
+		str_contains($handleSub($rqSub('GET', '/'))->body(), 'class="btn btn-primary" href="/sub/login"'));
 
 	$rootLogin = $handle($rq('GET', '/login'))->body();
 	$check('root install: addresses unchanged, empty bfm-base',
