@@ -388,8 +388,10 @@ $wError = $thrown(static function () use ($w, &$wHome): void
 	});
 
 $check('PW with no module on, the real home page renders', $wError === '' && str_contains($wHome, '<main class="boot">'), $wError);
-$check('PW ... and adds nothing between the details and the note',
-	preg_match('~</dl>\s*<p class="note">~', $wHome) === 1);
+// Q4 A (2026-12-11): home.tpl is now the site's name and a Log in button,
+// then home.blocks, then </main> (the details list and note are gone).
+$check('PW ... and adds nothing between the Log in button and the end of <main>',
+	preg_match('~>Log in</a></p>\s*</main>~', $wHome) === 1);
 $check('PW ... and loads no engine class (the engine loads only when a module draws)',
 	!class_exists(SheetRegistry::class, false) && !class_exists(SheetLoader::class, false) && !class_exists(SheetWalker::class, false));
 $check('PW ... and nothing is a fault', $w->get(ModulePoints::class)->faults() === []);
@@ -1127,8 +1129,9 @@ $check('PH ... and the plain-file wrapper is still there', in_array('file', stre
 
 		$check('PD the real home.tpl through the real Engine draws bfmtest0\'s {on home.blocks}',
 			$error === '' && $block > 0, $error !== '' ? $error : implode(' | ', $mp->faults()));
-		$check('PD ... inside <main>, after the details, where home.tpl fires it',
-			$block > (int) strpos($html, '</dl>') && $block < (int) strpos($html, '</main>'));
+		$check('PD ... inside <main>, after the Log in button, where home.tpl fires it',
+			strpos($html, '>Log in</a>') !== false
+			&& $block > (int) strpos($html, '>Log in</a>') && $block < (int) strpos($html, '</main>'));
 		$check('PD ... with $reader.name and $account.name filled by the site', str_contains($html, '<p>Notes for Olive Owner at m1-points</p>'));
 		$check('PD ... $setting: bfmtest0\'s own values, escaped; bfmtestx\'s field empty for it (P-8 A)',
 			str_contains($html, '<p class="setting">Hello &lt;there&gt; 3 []</p>') && !str_contains($html, 'OTHER'),
