@@ -24,9 +24,10 @@
      The zone picker is a plain grouped select without script.
      zone-picker.js adds a filter box (the installer's way: the list is
      rebuilt as you type, since hiding options does not work in Safari)
-     and, when the browser's zone differs from the one shown, a "Use it"
-     button. It never changes the choice by itself: this is the site's
-     zone, already set, not a new one. --}}
+     and a "Use it" button for the browser's zone (Q5, 2026-12-11: shown
+     whenever that zone is in the list). A click or Enter on a zone in the
+     open list closes it to the choice (Q5 A). It never changes the choice
+     by itself: this is the site's zone, already set, not a new one. --}}
 @extends('layout')
 
 @section('title', 'General settings')

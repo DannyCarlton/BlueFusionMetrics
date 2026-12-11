@@ -10,9 +10,13 @@
  *     survives the filter; otherwise the first match is taken, so the
  *     field is never left empty. Enter moves to the list instead of
  *     sending the form.
- *   - Browser's zone: when it differs from the one selected, a hint says
- *     so with a "Use it" button. Never chosen by itself: this picker edits
- *     a zone that is already set.
+ *   - Picking (Q5 A, 2026-12-11): a click on a zone in the open list, or
+ *     Enter on it, closes the list to one line showing the choice and
+ *     clears the search, so the pick is visibly made.
+ *   - Browser's zone: a hint names it with a "Use it" button (Q5, shown
+ *     whenever the browser's zone is in the list, so it is one click away
+ *     again after a search). Never chosen by itself: this picker edits a
+ *     zone that is already set.
  */
 (function ()
 	{
@@ -108,6 +112,32 @@
 				}
 			});
 
+		// A click on the list's scroll bar is not a pick: its target is the
+		// select, not an option.
+		function choose()
+			{
+			filter.value = "";
+			repopulate("");
+			select.focus();
+			}
+
+		select.addEventListener("click", function (event)
+			{
+			if (select.size > 1 && event.target && event.target.tagName === "OPTION")
+				{
+				choose();
+				}
+			});
+
+		select.addEventListener("keydown", function (event)
+			{
+			if (event.key === "Enter" && select.size > 1)
+				{
+				event.preventDefault();
+				choose();
+				}
+			});
+
 		var detected = null;
 
 		try
@@ -119,7 +149,7 @@
 			detected = null;
 			}
 
-		if (!hint || !detected || detected === select.value || !all.some(function (z) { return z.value === detected; }))
+		if (!hint || !detected || !all.some(function (z) { return z.value === detected; }))
 			{
 			return;
 			}
@@ -135,7 +165,6 @@
 			filter.value = "";
 			repopulate("");
 			select.value = detected;
-			hint.hidden = true;
 			select.focus();
 			});
 

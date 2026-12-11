@@ -878,11 +878,24 @@ function timezoneField(string $selected = 'UTC'): string
       });
 
       // Preselect whatever the browser thinks we are in. Most people stop here.
+      // Q5 (2026-12-11): the hint keeps a "Use it" button, so the detected
+      // zone is one click away again after a search changed the choice.
       var detected = null;
       try { detected = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
       if (detected && all.some(function (z) { return z.value === detected; })) {
         select.value = detected;
-        hint.textContent = "Detected from your browser: " + detected.replace(/_/g, " ") + ".";
+        hint.textContent = "Detected from your browser: " + detected.replace(/_/g, " ") + ". ";
+        var use = document.createElement("button");
+        use.type = "button";
+        use.className = "btn btn-quiet";
+        use.textContent = "Use it";
+        use.addEventListener("click", function () {
+          filter.value = "";
+          repopulate("");
+          select.value = detected;
+          select.focus();
+        });
+        hint.appendChild(use);
       }
 
       filter.hidden = false;
@@ -927,6 +940,22 @@ function timezoneField(string $selected = 'UTC'): string
       // Enter in the filter box should not submit the form mid-search.
       filter.addEventListener("keydown", function (event) {
         if (event.key === "Enter") { event.preventDefault(); select.focus(); }
+      });
+
+      // Q5 A (2026-12-11): picking from the open list (a click on a zone, or
+      // Enter on it) closes the list to one line showing the choice and clears
+      // the search, so the pick is visibly made. A click on the list's scroll
+      // bar is not a pick (its target is the select, not an option).
+      function choose() {
+        filter.value = "";
+        repopulate("");
+        select.focus();
+      }
+      select.addEventListener("click", function (event) {
+        if (select.size > 1 && event.target && event.target.tagName === "OPTION") { choose(); }
+      });
+      select.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && select.size > 1) { event.preventDefault(); choose(); }
       });
     })();
     </script>';
