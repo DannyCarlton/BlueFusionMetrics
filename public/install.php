@@ -944,8 +944,8 @@ function timezoneField(string $selected = 'UTC'): string
 
       // Q5 A (2026-12-11): picking from the open list (a click on a zone, or
       // Enter on it) closes the list to one line showing the choice and clears
-      // the search, so the pick is visibly made. A click on the list's scroll
-      // bar is not a pick (its target is the select, not an option).
+      // the search, so the pick is visibly made. A click on the scroll bar of
+      // the list is not a pick (its target is the select, not an option).
       function choose() {
         filter.value = "";
         repopulate("");
