@@ -3915,6 +3915,27 @@ main.boot .access-main > h2:first-child
 	margin: 0;
 	}
 
+/* ---- the tour's written steps (T1, Danny 12-12: folded away) ------------
+   HelpService::foldedSteps puts each tour's steps under a closed "Read every
+   step"; the line is a plain clickable label with room below it, so the next
+   heading and the Next: link do not sit against it. */
+.help-steps
+	{
+	margin: 0.25rem 0 1.25rem;
+	}
+
+.help-steps > summary
+	{
+	cursor: pointer;
+	font-weight: 600;
+	color: var(--bfm-link);
+	}
+
+.help-steps[open] > summary
+	{
+	margin-bottom: 0.75rem;
+	}
+
 /* Printing (M2 Part 8 step 8c2, P8-Q4 A and "Done either way"): any page
    prints as its content alone, so a family can print a transcript or a year
    summary from the browser. The site bar, the "Acting for" banner, the

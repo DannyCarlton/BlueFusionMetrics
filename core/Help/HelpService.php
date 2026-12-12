@@ -188,7 +188,8 @@ final class HelpService
 
 		$project = $this->project($projectId);
 		$body    = HelpLibrary::fill($t['body'], $this->wordFn($project));
-		$html    = Markdown::toHelpHtml($body, fn (string $form, string $to): ?string => $this->link($form, $to, $project));
+		$link    = fn (string $form, string $to): ?string => $this->link($form, $to, $project);
+		$html    = $book === '' && $name === self::TOUR_TOPIC ? self::foldedSteps($body, $link) : Markdown::toHelpHtml($body, $link);
 		$group   = null;
 		$next    = null;
 
@@ -214,6 +215,51 @@ final class HelpService
 		return ['title' => HelpLibrary::fill($t['title'], $this->wordFn($project)), 'html' => $html,
 			'group' => $group ?? ['title' => 'Help', 'href' => $this->base . '/help'], 'book' => $book, 'next' => $next,
 			'tour' => $book === '' && $name === self::TOUR_TOPIC && $this->tour() !== null];
+		}
+
+	/**
+	 * The tour's topic drawn with its steps folded away (T1, Danny 12-12: the
+	 * written steps were a wall of words): the text before the first "##"
+	 * heading as it is; under each "##" heading, the text before its first
+	 * "###" step as it is, then the steps inside a closed <details> whose
+	 * summary is "Read every step". Every piece is drawn by
+	 * Markdown::toHelpHtml; only the <details> and <summary> tags are added.
+	 *
+	 * @param \Closure(string, string): ?string $link
+	 */
+	private static function foldedSteps(string $body, \Closure $link): string
+		{
+		$out  = [];
+		$part = preg_split('~^(?=## )~m', $body) ?: [$body];
+
+		foreach ($part as $i => $chunk)
+			{
+			$at = strpos($chunk, "\n### ");
+
+			if ($i === 0 || $at === false)
+				{
+				$out[] = Markdown::toHelpHtml($chunk, $link);
+				continue;
+				}
+
+			$out[] = Markdown::toHelpHtml(substr($chunk, 0, $at), $link);
+			$out[] = '<details class="help-steps"><summary>Read every step</summary>';
+			$out[] = Markdown::toHelpHtml(substr($chunk, $at + 1), $link);
+			$out[] = '</details>';
+			}
+
+		return implode("\n", $out);
+		}
+
+	/**
+	 * Whether the tour can run here (T1, Danny 12-12: no box until it can):
+	 * its script, public/themes/default/js/tour.js (T1 Part 3), is there.
+	 * Until then the Projects page offers nothing, so nobody lands on the
+	 * written steps expecting a tour.
+	 */
+	public function tourReady(): bool
+		{
+		return is_file(rtrim($this->basePath, '/\\') . '/public/themes/default/js/tour.js');
 		}
 
 	/**

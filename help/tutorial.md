@@ -1,12 +1,10 @@
 # A first tour of the site
 
-This tour walks you through the site once, from start to finish, on the real pages. A circle shows which button to click, and a box beside it says what to do. You click the real button, and the tour follows you to the next page. Whatever you make along the way is real, and at the end you choose whether to keep it.
+This tour walks you through the site once, on its real pages. A circle shows which button to click, and a box beside it says what to do. Whatever you make is real, and at the end you choose whether to keep it.
 
-To begin, click **Start the tour** at the top of this page. The site also offers the tour once, the first time you log in. You can stop at any time with **Stop**, or step away with **Pause** and come back with **Back to the tour**.
+To begin, click **Start the tour**. You can stop at any time.
 
-There are two tours. The full tour is for anyone allowed to start {projects}: it takes ten to fifteen minutes. The short tour is for everyone else: it shows where things are and changes nothing.
-
-Each step below is one stop on the tour, so you can also read the steps here without taking it.
+There are two tours: the full tour, for anyone allowed to start {projects} (ten to fifteen minutes), and the short tour, for everyone else, which changes nothing. Under each, **Read every step** shows its steps, to read without taking the tour.
 
 @tour example id=school label="School" top="School year" inside="Math" level="Lesson" levels="Lessons" item1="Lesson 1: Counting to 100" item2="Lesson 2: Adding" item3="Lesson 3: Taking away" comment="We did this one outside, with chalk."
 @tour example id=home label="Home" top="Our house" inside="Spring cleaning" level="Job" levels="Jobs" item1="Clean out the garage" item2="Wash the windows" item3="Plant the garden" comment="We need more seed packets first."

@@ -151,6 +151,8 @@ return static function (): \Closure
 			// Light or dark (M3 Part 3 step 3d, Q4 A): always one's own.
 			$r->get('/account/look', ['account.php', 'account_look'], 'account.look');
 			$r->post('/account/look', ['account.php', 'account_look_save'], 'account.look.save');
+			// T1 (Danny 12-12): No thanks on the Projects page's tour box.
+			$r->post('/tour/close', ['account.php', 'account_tour_close'], 'tour.close');
 
 			// "Email me about" (C6 section 6): one's own, or while acting for
 			// someone, theirs (Q16 A). No person in the address: nobody can

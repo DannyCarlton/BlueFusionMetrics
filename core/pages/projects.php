@@ -97,6 +97,11 @@ if (!function_exists('projects_index'))
 			// C5 Q9 B: the latest activity across every project the person
 			// sees, below the tree; /activity has the rest, with filters.
 			'feed'          => projects_home_feed($deps),
+			// T1 (Danny 12-12): the box offering the tour, until No thanks or
+			// the tour's end; never while acting for someone; and only once the
+			// tour can run (its script is there: T1 Part 3), so nobody lands on
+			// the written steps expecting a tour.
+			'tourOffer'     => $deps->help()->tourReady() && $deps->account()->tourOffered(),
 			]);
 		}
 	}

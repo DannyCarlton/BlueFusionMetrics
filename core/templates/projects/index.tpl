@@ -24,6 +24,8 @@
                        sees (C5 Q9 B): FeedService::home() with 20 lines
                        and times, drawn by feed/lines; moreUrl continues
                        on /activity (null when there is no more)
+     $tourOffer  true while the person has neither said No thanks to the
+                 tour nor finished it (T1), and is not acting for someone
      @plugins('home.blocks') (M2 Part 3 step 3d): what modules add to the
      home page, under "due for me". This is the home page after login, so
      the point is here as well as in home.tpl (a visitor's). --}}
@@ -37,6 +39,22 @@
 
 	@if ($notice !== null)
 	<p class="alert alert-success" role="status">{{ $notice }}</p>
+	@endif
+
+	@if ($tourOffer ?? false)
+	{{-- T1 (Danny 12-12: "an obvious notice of the available tutorial"; a box until dismissed). Take the tour opens the
+	     tour's help topic; from T1 Part 3, tour.js starts the tour itself from data-tour-start. No thanks: gone for good. --}}
+	<section class="alert alert-primary tour-offer" aria-labelledby="tour-offer-heading">
+		<p id="tour-offer-heading" class="fs-5 mb-2"><strong>New here? Take a first tour of the site</strong></p>
+		<p>It walks you through the site once, on its real pages. A circle shows each button to click, and a box beside it says what to do. You can stop at any time.</p>
+		<div class="d-flex flex-wrap align-items-center gap-2">
+			<a class="btn btn-primary" href="{{ $base }}/help/tutorial" data-tour-start>Take the tour</a>
+			<form method="post" action="{{ $base }}/tour/close" class="inline">
+				@csrf
+				<button type="submit" class="btn btn-link">No thanks</button>
+			</form>
+		</div>
+	</section>
 	@endif
 
 	{{-- The look (M3 Part 5b, Danny 11-30 A): ProjectCamp's main column and side column, as on a project's

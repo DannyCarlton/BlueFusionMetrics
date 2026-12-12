@@ -338,6 +338,24 @@ final class AccountService
 		return 'saved';
 		}
 
+	// ============================================================== tour
+
+	/**
+	 * Whether the Projects page offers the tour (T1; Danny 12-12: a box
+	 * until dismissed): the logged-in person has neither clicked No thanks
+	 * nor finished it. Never while acting for someone: the page is theirs.
+	 */
+	public function tourOffered(): bool
+		{
+		return $this->context->record()?->actingForUserId === null && $this->users->tourOpen($this->me()->id);
+		}
+
+	/** No thanks (and, from T1 Part 4, the tour's end): the box goes for good. Not logged: a display choice. */
+	public function closeTour(): void
+		{
+		$this->users->closeTour($this->me()->id);
+		}
+
 	// ======================================== lockouts (security.manage)
 
 	/**

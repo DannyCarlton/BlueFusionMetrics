@@ -10,7 +10,9 @@ declare(strict_types=1);
  *   the help home: a visitor sees only the public topics and a way to log
  *   in; the Owner sees every group as theirs; a Basic person sees Running
  *   the site and the server's group under "Every other topic"
- *   the tour (T1 Part 1): its topic's Start the tour button, HelpService::tour()
+ *   the tour (T1 Part 1): its topic's Start the tour button, HelpService::tour();
+ *   the Projects page's tour box (T1, Danny 12-12): shown to everyone, gone
+ *   after No thanks for that person only, never while acting for someone
  *   a topic: a public one opens for a visitor, any other sends them to log
  *   in (303 /login), an unknown one 404; logged in, words are the account's
  *   own (Project renamed to Course), and with ?p= a project's
@@ -33,6 +35,7 @@ use Bfm\Core\Http\Request;
 require_once $basePath . '/tests/throwaway-accounts.php';
 require_once $basePath . '/core/pages/help.php';
 require_once $basePath . '/core/pages/projects.php';
+require_once $basePath . '/core/pages/account.php';
 
 (static function () use ($check, $basePath): void
 	{
@@ -187,6 +190,10 @@ require_once $basePath . '/core/pages/projects.php';
 			&& str_contains($r['body'], '<p class="help-tour-start" hidden><button type="button" class="btn btn-primary" data-tour-start>Start the tour</button></p>')
 			&& !str_contains($r['body'], '@tour') && !str_contains($r['body'], '{eg:') && str_contains($r['body'], '<strong>School year</strong>'),
 			substr(strip_tags($r['body']), 0, 300));
+		$check('the tour\'s topic: each tour\'s steps folded under a closed Read every step (Danny 12-12), the introduction before them',
+			substr_count($r['body'], '<details class="help-steps"><summary>Read every step</summary>') === 2 && !str_contains($r['body'], '<details class="help-steps" open')
+			&& strpos($r['body'], 'To begin, click') < strpos($r['body'], '<details class="help-steps">')
+			&& strpos($r['body'], '<details class="help-steps">') < strpos($r['body'], '1. What will you use this site for?'));
 		$r = $hit(static fn () => help_topic($req('/help/tags', [], ['topic' => 'tags']), $as($owner)->get(Deps::class)));
 		$check('another topic has no Start the tour button', $r['status'] === 200 && !str_contains($r['body'], 'data-tour-start'));
 		$t = $as($owner)->get(\Bfm\Core\Help\HelpService::class)->tour();
@@ -195,6 +202,64 @@ require_once $basePath . '/core/pages/projects.php';
 			&& $t['full'][1]['title'] === 'Start your first course' && str_contains($t['full'][2]['html'], '<strong>{eg:top}</strong>')
 			&& $t['full'][2]['fill'] === [['mark' => 'project-name', 'value' => 'top']], json_encode($t === null ? null : $t['full'][1]));
 		$check('HelpService::tour(): none for a visitor', $as(null)->get(\Bfm\Core\Help\HelpService::class)->tour() === null);
+
+		// -------------------------------------- the tour box (T1; Danny 12-12, a box until dismissed)
+		// No box until the tour can run (its script, T1 Part 3): made here for these checks when it is
+		// not there yet, and removed again.
+		$box    = '<section class="alert alert-primary tour-offer" aria-labelledby="tour-offer-heading">';
+		$script = $basePath . '/public/themes/default/js/tour.js';
+		$made   = false;
+
+		if (!is_file($script))
+			{
+			$r = $hit(static fn () => projects_index($req('/projects'), $as($owner, 'projects')->get(Deps::class)));
+			$check('the tour box: none while the tour\'s script is not there (Danny 12-12)', $r['status'] === 200 && !str_contains($r['body'], 'tour-offer')
+				&& $as($owner)->get(\Bfm\Core\Help\HelpService::class)->tourReady() === false);
+			$made = file_put_contents($script, "// help-selftest: a stand-in for T1 Part 3's tour script, removed at once.\n") !== false;
+			}
+
+		try
+		{
+		$r   = $hit(static fn () => projects_index($req('/projects'), $as($owner, 'projects')->get(Deps::class)));
+		$check('the tour box: on the Owner\'s Courses page, heading, Take the tour to the tour\'s topic, No thanks posting to /tour/close',
+			$r['status'] === 200 && str_contains($r['body'], $box) && str_contains($r['body'], 'New here? Take a first tour of the site')
+			&& str_contains($r['body'], '<a class="btn btn-primary" href="' . $base . '/help/tutorial" data-tour-start>Take the tour</a>')
+			&& str_contains($r['body'], 'action="' . $base . '/tour/close"') && str_contains($r['body'], '>No thanks</button>'),
+			substr(strip_tags($r['body']), 0, 300));
+		$r = $hit(static fn () => projects_index($req('/projects'), $as($pupil, 'projects')->get(Deps::class)));
+		$check('the tour box: a Basic person gets it too (everyone, T1-Q10 C)', $r['status'] === 200 && str_contains($r['body'], $box));
+		$post = new Request('POST', '/tour/close', [], [], ['REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => '192.0.2.10', 'HTTP_USER_AGENT' => 'help-selftest'], [], $appUrl);
+		$r = $hit(static fn () => account_tour_close($post, $as($owner, 'tour.close')->get(Deps::class)));
+		$check('No thanks: back to the Courses page', $r['status'] === 303 && str_ends_with($r['location'], '/projects'), $r['status'] . ' ' . $r['location']);
+		$r = $hit(static fn () => projects_index($req('/projects'), $as($owner, 'projects')->get(Deps::class)));
+		$check('No thanks: the box is gone for the Owner, on a new login too', $r['status'] === 200 && !str_contains($r['body'], 'tour-offer'));
+		$closed = $pdo->prepare('SELECT id, tour_closed_at IS NULL AS open FROM users WHERE account_id = ? AND id IN (?, ?) ORDER BY id');
+		$closed->execute([$account, $owner, $pupil]);
+		$rows = $closed->fetchAll(\PDO::FETCH_KEY_PAIR);
+		$check('No thanks: stored for that person only (users.tour_closed_at)', (int) $rows[$owner] === 0 && (int) $rows[$pupil] === 1, json_encode($rows));
+		$r = $hit(static fn () => account_tour_close($post, $as($owner, 'tour.close')->get(Deps::class)));
+		$check('No thanks a second time: harmless', $r['status'] === 303);
+		// Acting for someone: the same login's session with the switch on, bound before any service is made.
+		$c = new Container();
+		((require $basePath . '/core/services.php')($cfg))($c);
+		$c->get(TenantContext::class)->bind($account);
+		$c->get(CurrentRoute::class)->set('projects', []);
+		$t = new TenantContext();
+		$t->bind($account);
+		$sessions = new SessionStore($pdo, $t, AuthConfig::fromConfig([]));
+		[$rec, $user] = $sessions->find($sessions->create($pupil, 'browser', 'password', '192.0.2.9', 'help-selftest')->token);
+		$c->get(SessionContext::class)->bind(new \Bfm\Core\Auth\SessionRecord($rec->id, $rec->userId, $rec->lengthKind, $rec->loginMethod,
+			$rec->csrfSecret, $rec->cookieExpires, $rec->touchDue, $owner), $user);
+		$check('the tour box: never while acting for someone (the page is theirs)', $c->get(\Bfm\Core\Auth\AccountService::class)->tourOffered() === false
+			&& $as($pupil, 'projects')->get(\Bfm\Core\Auth\AccountService::class)->tourOffered() === true);
+		}
+		finally
+		{
+		if ($made)
+			{
+			@unlink($script);
+			}
+		}
 		}
 	finally
 		{

@@ -2,6 +2,10 @@
 
 The **{Projects}** page lists every {project} you can see, with what is due for you above them. It is the page you see after logging in. To come back to it from any page, click the site's name at the left of the top bar, or click **{Projects}** in the top bar and then **All {projects}** at the foot of the box that opens.
 
+## The tour box
+
+Until you take the tour, or click **No thanks**, a box at the top of this page is headed **New here? Take a first tour of the site**. **Take the tour** starts it: see [A first tour of the site](help:tutorial). **No thanks** hides the box for good, on any device; the tour stays in Help.
+
 ## What is on it
 
 - **Due for you**: open {items} assigned to you that have a due date, in four groups: **Overdue**, **Today**, **Next 7 days** and **Later**. Each line names its {project} and its due date. Click one to open it. {Items} with no due date, {items} whose start day is still ahead, done ones and those in archived {projects} are left out.

@@ -298,6 +298,29 @@ final class CredentialStore extends TenantRepository
 		}
 
 	/**
+	 * Whether the person still gets the box offering the tour (T1): true
+	 * until they click No thanks or finish it (users.tour_closed_at).
+	 */
+	public function tourOpen(int $userId): bool
+		{
+		$open = $this->scoped(
+			'SELECT tour_closed_at IS NULL FROM {T} WHERE {SCOPE} AND id = :id LIMIT 1',
+			['id' => $userId],
+		)->fetchColumn();
+
+		return $open !== false && (int) $open === 1;
+		}
+
+	/** Ends the tour's offer for the person (T1). True when it was still open. */
+	public function closeTour(int $userId): bool
+		{
+		return $this->scoped(
+			'UPDATE {T} SET tour_closed_at = NOW() WHERE {SCOPE} AND id = :id AND tour_closed_at IS NULL',
+			['id' => $userId],
+		)->rowCount() === 1;
+		}
+
+	/**
 	 * Which of these (normalized) login names belong to a user in this
 	 * account. For the "Locked-out users" page, which also lists names
 	 * nobody has (typos, guessing).

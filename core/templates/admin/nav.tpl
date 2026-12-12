@@ -31,7 +31,7 @@
 	<p class="access-group-name" id="access-group-people">People and access</p>
 	<ul class="nav flex-column access-group" aria-labelledby="access-group-people">
 		@if ($canPeople)
-		<li><a class="nav-link{{ $tab === 'people' ? ' active' : '' }}" href="{{ $base }}/admin/people" {{ $tab === 'people' ? 'aria-current=page' : '' }} data-tour="access-people">@icon('people')People</a></li>
+		<li><a class="nav-link{{ $tab === 'people' ? ' active' : '' }}" data-tour="access-people" href="{{ $base }}/admin/people" {{ $tab === 'people' ? 'aria-current=page' : '' }}>@icon('people')People</a></li>
 		@endif
 		@if ($canRoles)
 		<li><a class="nav-link{{ $tab === 'roles' ? ' active' : '' }}" href="{{ $base }}/admin/roles" {{ $tab === 'roles' ? 'aria-current=page' : '' }}>@icon('person-gear')Roles and Limits</a></li>

@@ -27,6 +27,7 @@ declare(strict_types=1);
  *   POST /account/acting-for/stop         stop                   account_acting_for_stop
  *   GET  /account/look                    Light or dark          account_look
  *   POST /account/look                    save it                account_look_save
+ *   POST /tour/close                      No thanks to the tour  account_tour_close
  *
  * The work is in AccountService (Deps::account()). These functions read the
  * form, pick the template data and choose the response.
@@ -522,6 +523,21 @@ if (!function_exists('account_look_save'))
 			}
 
 		return Response::redirect('/account/look?done=' . $done);
+		}
+	}
+
+if (!function_exists('account_tour_close'))
+	{
+	/**
+	 * No thanks on the Projects page's tour box (T1; Danny 12-12: a box until
+	 * dismissed). The box is gone for good, on any device; the tour stays in
+	 * Help. Back to the Projects page.
+	 */
+	function account_tour_close(Request $request, Deps $deps): Response
+		{
+		$deps->account()->closeTour();
+
+		return Response::redirect('/projects');
 		}
 	}
 
