@@ -7,6 +7,7 @@
 			"needs": [],
 			"topics": [
 				"start",
+				"tutorial",
 				"logging-in",
 				"forgotten-password",
 				"passkeys",

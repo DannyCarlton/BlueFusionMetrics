@@ -63,7 +63,7 @@
 	@else
 	<ul class="items{{ $items['flat'] ? ' flat' : '' }}{{ $items['view']['sort'] === 'due' ? ' by-due' : '' }}" data-items data-view="{{ $items['viewQuery'] }}">
 		@foreach ($items['rows'] as $r)
-		<li id="item-{{ $r['id'] }}" class="item depth-{{ $r['shownDepth'] }}{{ $r['done'] ? ' done' : '' }}{{ $r['overdue'] ? ' overdue' : '' }}" data-id="{{ $r['id'] }}" data-parent="{{ $r['parentId'] ?? '' }}" data-depth="{{ $r['depth'] }}" data-due="{{ $r['moment'] ?? '' }}" data-order="{{ $r['order'] }}" data-children="{{ $r['hasChildren'] ? '1' : '' }}" data-reorder="{{ $r['canStep'] ? '1' : '' }}" data-folded="{{ $r['folded'] ? '1' : '' }}" {{ $r['folded'] ? 'hidden' : '' }}>
+		<li id="item-{{ $r['id'] }}" class="item depth-{{ $r['shownDepth'] }}{{ $r['done'] ? ' done' : '' }}{{ $r['overdue'] ? ' overdue' : '' }}" data-id="{{ $r['id'] }}" data-parent="{{ $r['parentId'] ?? '' }}" data-depth="{{ $r['depth'] }}" data-due="{{ $r['moment'] ?? '' }}" data-order="{{ $r['order'] }}" data-children="{{ $r['hasChildren'] ? '1' : '' }}" data-reorder="{{ $r['canStep'] ? '1' : '' }}" data-folded="{{ $r['folded'] ? '1' : '' }}" data-tour-row {{ $r['folded'] ? 'hidden' : '' }}>
 			<div class="item-main">
 				@if ($r['canDone'] && $r['done'])
 				<form method="post" action="{{ $base }}/projects/{{ $items['projectId'] }}/items/{{ $r['id'] }}/reopen" class="inline item-tick" data-item-action>
@@ -75,17 +75,17 @@
 				<form method="post" action="{{ $base }}/projects/{{ $items['projectId'] }}/items/{{ $r['id'] }}/done" class="inline item-tick" data-item-action>
 					@csrf
 					<input type="hidden" name="view" value="{{ $items['viewQuery'] }}">
-					<button type="submit" class="tick" title="Mark done" aria-label="Mark done: {{ $r['title'] }}"><span aria-hidden="true"></span></button>
+					<button type="submit" class="tick" title="Mark done" data-tour="item-done" aria-label="Mark done: {{ $r['title'] }}"><span aria-hidden="true"></span></button>
 				</form>
 				@else
-				<span class="tick tick-static{{ $r['done'] ? ' tick-on' : '' }}" aria-hidden="true">{{ $r['done'] ? '✓' : '' }}</span>
+				<span class="tick tick-static{{ $r['done'] ? ' tick-on' : '' }}" aria-hidden="true" data-tour="item-done">{{ $r['done'] ? '✓' : '' }}</span>
 				@endif
 
 				<span class="item-text">
 					@if ($r['pathText'] !== '')
 					<span class="ipath">{{ $r['pathText'] }} › </span>
 					@endif
-					<a class="ititle" href="{{ $base }}/projects/{{ $items['projectId'] }}/items/{{ $r['id'] }}">{{ $r['title'] }}</a>
+					<a class="ititle" href="{{ $base }}/projects/{{ $items['projectId'] }}/items/{{ $r['id'] }}" data-tour="item-link">{{ $r['title'] }}</a>
 					<span class="visually-hidden">({{ $r['levelName'] }}{{ $r['done'] ? ', done' : '' }})</span>
 				</span>
 
@@ -149,9 +149,9 @@
 		<input type="hidden" name="view" value="{{ $items['viewQuery'] }}">
 		<label class="form-label" for="quick-title">New {{ bfm_mid($items['topName']) }}</label>
 		<div class="quick-row">
-			<input class="form-control" type="text" id="quick-title" name="title" maxlength="250" required autocomplete="off">
-			<button type="submit" class="btn btn-secondary btn-sm">@icon('plus-lg')Add</button>
-			<a class="btn-link-plain" href="{{ $base }}/projects/{{ $items['projectId'] }}/items/new">With details…</a>
+			<input class="form-control" type="text" id="quick-title" name="title" data-tour="quick-add-title" maxlength="250" required autocomplete="off">
+			<button type="submit" class="btn btn-secondary btn-sm" data-tour="quick-add-button">@icon('plus-lg')Add</button>
+			<a class="btn-link-plain" href="{{ $base }}/projects/{{ $items['projectId'] }}/items/new" data-tour="with-details">With details…</a>
 			<a class="btn-link-plain" href="{{ $base }}/projects/{{ $items['projectId'] }}/items/several" data-add-several>Add several…</a>
 		</div>
 	</form>

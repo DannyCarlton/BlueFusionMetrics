@@ -67,7 +67,7 @@
 
 		<div class="mb-3">
 			<label class="form-label" for="name">Name</label>
-			<input class="form-control" type="text" id="name" name="name" value="{{ $values['name'] }}" maxlength="150" required {{ isset($fields['name']) ? 'aria-invalid=true aria-describedby=name-error' : '' }}>
+			<input class="form-control" type="text" id="name" name="name" data-tour="project-name" value="{{ $values['name'] }}" maxlength="150" required {{ isset($fields['name']) ? 'aria-invalid=true aria-describedby=name-error' : '' }}>
 			@if (isset($fields['name']))
 			<p class="field-error" id="name-error">{{ $fields['name'] }}</p>
 			@endif
@@ -157,8 +157,8 @@
 				<span class="head" aria-hidden="true">One</span>
 				<span class="head" aria-hidden="true">Several</span>
 				@foreach ($levelRows as $i => $l)
-				<input class="form-control" type="text" name="levels[{{ $i }}][name]" value="{{ $l['name'] }}" maxlength="50" aria-label="Level {{ $i + 1 }} name" data-preset-field="{{ $i }}.name">
-				<input class="form-control" type="text" name="levels[{{ $i }}][plural]" value="{{ $l['plural'] }}" maxlength="50" aria-label="Level {{ $i + 1 }}, several" data-preset-field="{{ $i }}.plural">
+				<input class="form-control" type="text" name="levels[{{ $i }}][name]" value="{{ $l['name'] }}" maxlength="50" aria-label="Level {{ $i + 1 }} name" data-preset-field="{{ $i }}.name"{{ $i === 0 ? ' data-tour=level-1-name' : '' }}>
+				<input class="form-control" type="text" name="levels[{{ $i }}][plural]" value="{{ $l['plural'] }}" maxlength="50" aria-label="Level {{ $i + 1 }}, several" data-preset-field="{{ $i }}.plural"{{ $i === 0 ? ' data-tour=level-1-plural' : '' }}>
 				@endforeach
 			</div>
 		</fieldset>
@@ -210,7 +210,7 @@
 		@endif
 
 		<p class="form-actions">
-			<button type="submit" class="btn btn-primary">@icon('check-lg'){{ $creating ? 'Create' : 'Save' }}</button>
+			<button type="submit" class="btn btn-primary" data-tour="project-create">@icon('check-lg'){{ $creating ? 'Create' : 'Save' }}</button>
 			<a class="btn-link-plain" href="{{ $base }}{{ $creating ? ($parent === null ? '/projects' : '/projects/' . $parent['id']) : '/projects/' . $project['id'] }}">Cancel</a>
 		</p>
 	</form>

@@ -165,7 +165,7 @@
 		</fieldset>
 
 		<p class="form-actions">
-			<button type="submit" class="btn btn-primary">@icon('plus-lg')Add</button>
+			<button type="submit" class="btn btn-primary" data-tour="person-add">@icon('plus-lg')Add</button>
 			<a class="btn-link-plain" href="{{ $base }}/admin/people">Cancel</a>
 		</p>
 	</form>

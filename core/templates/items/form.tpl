@@ -55,7 +55,7 @@
 
 		<div class="mb-3">
 			<label class="form-label" for="title">Title</label>
-			<input class="form-control" type="text" id="title" name="title" value="{{ $values['title'] }}" maxlength="250" required {{ isset($fields['title']) ? 'aria-invalid=true aria-describedby=title-error' : '' }}>
+			<input class="form-control" type="text" id="title" name="title" data-tour="item-title" value="{{ $values['title'] }}" maxlength="250" required {{ isset($fields['title']) ? 'aria-invalid=true aria-describedby=title-error' : '' }}>
 			@if (isset($fields['title']))
 			<p class="field-error" id="title-error">{{ $fields['title'] }}</p>
 			@endif
@@ -80,7 +80,7 @@
 			</div>
 			<div class="mb-3">
 				<label class="form-label" for="due_on">Due</label>
-				<input class="form-control" type="date" id="due_on" name="due_on" value="{{ $values['due_on'] }}" {{ isset($fields['due_on']) ? 'aria-invalid=true aria-describedby=due-error' : '' }}>
+				<input class="form-control" type="date" id="due_on" name="due_on" data-tour="item-due" value="{{ $values['due_on'] }}" {{ isset($fields['due_on']) ? 'aria-invalid=true aria-describedby=due-error' : '' }}>
 				@if (isset($fields['due_on']))
 				<p class="field-error" id="due-error">{{ $fields['due_on'] }}</p>
 				@endif
@@ -134,7 +134,7 @@
 		@endif
 
 		<p class="form-actions">
-			<button type="submit" class="btn btn-primary">@icon('check-lg'){{ $creating ? 'Add' : 'Save details' }}</button>
+			<button type="submit" class="btn btn-primary" data-tour="item-add">@icon('check-lg'){{ $creating ? 'Add' : 'Save details' }}</button>
 			@if ($creating)
 			<a class="btn-link-plain" href="{{ $base }}/projects/{{ $head['id'] }}{{ $back === 'item' && $parent !== null ? '/items/' . $parent['id'] : ($viewQuery !== '' ? '?' . $viewQuery : '') . '#items' }}">Cancel</a>
 			@else

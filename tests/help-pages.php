@@ -10,6 +10,7 @@ declare(strict_types=1);
  *   the help home: a visitor sees only the public topics and a way to log
  *   in; the Owner sees every group as theirs; a Basic person sees Running
  *   the site and the server's group under "Every other topic"
+ *   the tour (T1 Part 1): its topic's Start the tour button, HelpService::tour()
  *   a topic: a public one opens for a visitor, any other sends them to log
  *   in (303 /login), an unknown one 404; logged in, words are the account's
  *   own (Project renamed to Course), and with ?p= a project's
@@ -174,11 +175,26 @@ require_once $basePath . '/core/pages/projects.php';
 		$c = $as($pupil, 'project', ['id' => (string) $garden]);
 		$r = $hit(static fn () => project_show($req('/projects/' . $garden, [], ['id' => (string) $garden]), $c->get(Deps::class)));
 		$check('a project\'s page: the top bar\'s Help link is its overview topic, for that project', $r['status'] === 200
-			&& str_contains($r['body'], '<a class="nav-link site-help" href="' . $base . '/help/overview?p=' . $garden . '">'), '');
+			&& str_contains($r['body'], '<a class="nav-link site-help" href="' . $base . '/help/overview?p=' . $garden . '"'), '');
 		$c = $as($pupil, 'project', ['id' => '999999999']);
 		$check('a project the person cannot see: the link carries no project', $c->get(\Bfm\Core\Help\HelpService::class)->linkFor() === $base . '/help/overview');
 		$c = $as($pupil, 'notifications.count');
 		$check('a route with no topic of its own: the help home', $c->get(\Bfm\Core\Help\HelpService::class)->linkFor() === $base . '/help');
+
+		// ------------------------------------------------------ the tour (T1 Part 1)
+		$r = $hit(static fn () => help_topic($req('/help/tutorial', [], ['topic' => 'tutorial']), $as($owner)->get(Deps::class)));
+		$check('the tour\'s topic: opens, its Start the tour button drawn hidden, no tour line, the School names', $r['status'] === 200
+			&& str_contains($r['body'], '<p class="help-tour-start" hidden><button type="button" class="btn btn-primary" data-tour-start>Start the tour</button></p>')
+			&& !str_contains($r['body'], '@tour') && !str_contains($r['body'], '{eg:') && str_contains($r['body'], '<strong>School year</strong>'),
+			substr(strip_tags($r['body']), 0, 300));
+		$r = $hit(static fn () => help_topic($req('/help/tags', [], ['topic' => 'tags']), $as($owner)->get(Deps::class)));
+		$check('another topic has no Start the tour button', $r['status'] === 200 && !str_contains($r['body'], 'data-tour-start'));
+		$t = $as($owner)->get(\Bfm\Core\Help\HelpService::class)->tour();
+		$check('HelpService::tour(): four sets, 21 and 7 steps, titles in the account\'s words, {eg:top} left for the script', is_array($t)
+			&& count($t['examples']) === 4 && count($t['full']) === 21 && count($t['short']) === 7
+			&& $t['full'][1]['title'] === 'Start your first course' && str_contains($t['full'][2]['html'], '<strong>{eg:top}</strong>')
+			&& $t['full'][2]['fill'] === [['mark' => 'project-name', 'value' => 'top']], json_encode($t === null ? null : $t['full'][1]));
+		$check('HelpService::tour(): none for a visitor', $as(null)->get(\Bfm\Core\Help\HelpService::class)->tour() === null);
 		}
 	finally
 		{

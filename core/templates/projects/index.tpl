@@ -46,7 +46,7 @@
 	<div class="page-side page-side-top">
 		<p class="projects-actions">
 			@if ($canCreate)
-			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new">@icon('plus-lg')New {{ bfm_label('project', false, true) }}</a>
+			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new" data-tour="new-project">@icon('plus-lg')New {{ bfm_label('project', false, true) }}</a>
 			@foreach ($kinds as $k)
 			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new?kind={{ $k['name'] }}">@icon('plus-lg')New {{ $k['label'] }}</a>
 			@endforeach
@@ -85,8 +85,8 @@
 		@else
 		<ul class="ptree">
 			@foreach ($rows as $r)
-			<li class="depth-{{ min($r['depth'], 6) }}{{ $r['completed'] ? ' done' : '' }}">
-				<a class="pname" href="{{ $base }}/projects/{{ $r['id'] }}">
+			<li class="depth-{{ min($r['depth'], 6) }}{{ $r['completed'] ? ' done' : '' }}" data-tour-row>
+				<a class="pname" href="{{ $base }}/projects/{{ $r['id'] }}" data-tour="project-link">
 					@if ($r['color'] !== null)
 					<span class="pcolor pcolor-{{ $r['color'] }}" aria-hidden="true"></span>
 					@endif

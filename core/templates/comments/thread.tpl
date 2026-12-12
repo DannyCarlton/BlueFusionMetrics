@@ -105,7 +105,7 @@
 		@endif
 		<div class="mb-3">
 			<label class="form-label" for="comment-body">New {{ bfm_label('comment', false, true) }}</label>
-			{{-- word: ids --}}<textarea class="form-control" id="comment-body" name="body" rows="5" maxlength="{{ $thread['max'] }}" required data-mention-url="{{ $base }}{{ $thread['mentionUrl'] }}" aria-describedby="comment-help{{ isset($thread['fields']['body']) ? ' comment-error' : '' }}" {{ isset($thread['fields']['body']) ? 'aria-invalid=true' : '' }}>{{ $thread['body'] }}</textarea>
+			{{-- word: ids --}}<textarea class="form-control" id="comment-body" name="body" data-tour="comment-box" rows="5" maxlength="{{ $thread['max'] }}" required data-mention-url="{{ $base }}{{ $thread['mentionUrl'] }}" aria-describedby="comment-help{{ isset($thread['fields']['body']) ? ' comment-error' : '' }}" {{ isset($thread['fields']['body']) ? 'aria-invalid=true' : '' }}>{{ $thread['body'] }}</textarea>
 			<p class="form-text" id="comment-help">{{ $thread['help'] }}</p>
 			@if (isset($thread['fields']['body']))
 			<p class="field-error" id="comment-error">{{ $thread['fields']['body'] }}</p>
@@ -122,7 +122,7 @@
 		</div>
 		@endif
 		<div class="button-row">
-			<button type="submit" class="btn btn-primary">@icon('plus-lg')Add {{ bfm_label('comment', false, true) }}</button>
+			<button type="submit" class="btn btn-primary" data-tour="comment-add">@icon('plus-lg')Add {{ bfm_label('comment', false, true) }}</button>
 		</div>
 	</form>
 	@elseif ($thread['can']['reason'] !== null)

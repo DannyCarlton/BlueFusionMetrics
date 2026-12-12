@@ -12,7 +12,7 @@
      Undated items, items not started yet, done ones, binned ones and those
      in archived projects never reach this list. Others' sections are folded
      (details) and work without script. --}}
-<section class="due" aria-labelledby="due-heading">
+<section class="due" aria-labelledby="due-heading" data-tour="due-list">
 	@foreach ($due['sections'] as $s)
 	@if ($s['self'])
 	<h2 id="due-heading">{{ $dueActing ? 'Due for ' . $s['name'] : 'Due for you' }}</h2>

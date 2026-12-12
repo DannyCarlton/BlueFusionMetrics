@@ -23,7 +23,7 @@
 	<div class="page-main access-main">
 
 	<h2>People</h2>
-	<p class="form-actions"><a class="btn btn-primary" href="{{ $base }}/admin/people/new">@icon('plus-lg')Add a person</a></p>
+	<p class="form-actions"><a class="btn btn-primary" href="{{ $base }}/admin/people/new" data-tour="add-person">@icon('plus-lg')Add a person</a></p>
 
 	<form method="get" action="{{ $base }}/admin/people" class="picker">
 		<div class="mb-2">

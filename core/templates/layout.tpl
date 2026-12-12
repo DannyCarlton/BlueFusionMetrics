@@ -139,8 +139,8 @@
 		<nav class="site-user navbar-nav" aria-label="Site">
 			<span class="switcher"><a class="nav-link" href="{{ $base }}/projects" data-switcher-url="{{ $base }}/projects/switcher">@icon('kanban'){{ bfm_label('project', true) }}</a></span>
 			<a class="site-notify nav-link" href="{{ $base }}/notifications">@icon('bell')Notifications<span class="notify-count" data-notify-count {{ $notifyCount === 0 ? 'hidden' : '' }}><span data-notify-n>{{ $notifyCount }}</span><span class="visually-hidden"> unread</span></span></a>
-			<a class="nav-link" href="{{ $base }}/admin">@icon('shield-lock')Access</a>
-			<a class="nav-link site-help" href="{{ $helpHref ?? ($base . '/help') }}">@icon('question-circle')Help</a>
+			<a class="nav-link" href="{{ $base }}/admin" data-tour="top-access">@icon('shield-lock')Access</a>
+			<a class="nav-link site-help" href="{{ $helpHref ?? ($base . '/help') }}" data-tour="help-link">@icon('question-circle')Help</a>
 			<a class="site-user-name nav-link" href="{{ $base }}/account">@icon('person-circle'){{ $currentUser->displayName }}</a>
 			<form method="post" action="{{ $base }}/logout" class="site-logout">
 				@csrf

@@ -150,6 +150,12 @@ if (PHP_SAPI !== 'cli')   // E2 6b finding 2: every bin tool is the command line
  *                              and both name only routes there are. A
  *                              module's help is held to the same at upload
  *                              (ModuleCheck step 1c).
+ *  18. The tour's marks.      (T1 Part 2; core/Help/HelpCheck::tourMarks)
+ *                              Every data-tour mark the steps in
+ *                              help/tutorial.md name is on a template in
+ *                              core/templates, and every data-tour mark there
+ *                              is named by a step: a restyle that drops one
+ *                              fails here instead of breaking the tour.
  *
  * Rules 5, 7, 11, 13, 14 and 16 are core/Template/ThemeCheck's, which the
  * Look tab (Access > Look, M3 Part 6a) also runs on a theme before an Owner
@@ -602,6 +608,20 @@ if ($help['faults'] !== [])
 		}
 	}
 
+// Rule 18: the tour's marks (T1 Part 2): core/Help/HelpCheck::tourMarks.
+$tourMarks = \Bfm\Core\Help\HelpCheck::tourMarks($base);
+
+if ($tourMarks['faults'] !== [])
+	{
+	$failed++;
+	echo 'the tour\'s marks (rule 18)', "\n";
+
+	foreach ($tourMarks['faults'] as $f)
+		{
+		echo '  ', $f, "\n";
+		}
+	}
+
 // Rule 10: every finding listed and failing (step 24g; P14-Q9, Q10 A).
 $phpSide  = WordCheck::phpFiles($base);
 $wordsPhp = [];
@@ -706,5 +726,6 @@ if ($wordList !== null)
 
 echo "\n", $themeCount, " theme.json file(s) read (rule 12)\n";
 echo $help['topics'], ' help topic(s) read (rule 17)', "\n";
+echo $tourMarks['marks'], ' tour mark(s), each on a template (rule 18)', "\n";
 echo count($files), ' template(s) checked, ', $failed, " with problems\n";
 exit($failed === 0 ? 0 : 1);

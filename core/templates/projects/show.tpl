@@ -246,7 +246,7 @@
 		@endif
 		@if ($can['project.edit'] && !$archived)
 		<p class="button-row">
-			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new?parent={{ $p['id'] }}">@icon('plus-lg')New {{ $head['kindLabel'] ?? bfm_label('project', false, true) }} inside it</a>
+			<a class="btn btn-secondary btn-sm" data-tour="new-inside" href="{{ $base }}/projects/new?parent={{ $p['id'] }}">@icon('plus-lg')New {{ $head['kindLabel'] ?? bfm_label('project', false, true) }} inside it</a>
 			@foreach ($kinds as $k)
 			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new?parent={{ $p['id'] }}&amp;kind={{ $k['name'] }}">@icon('plus-lg')New {{ $k['label'] }} inside it</a>
 			@endforeach

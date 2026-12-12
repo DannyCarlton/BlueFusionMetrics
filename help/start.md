@@ -2,6 +2,8 @@
 
 This guide explains each page of this site: what the page is for, and the exact steps to do things on it. Every page has a **Help** link in the top bar that opens the part of this guide about that page.
 
+New to the site? [A first tour of the site](help:tutorial) walks you through it once, on the real pages, with a circle on each button to click.
+
 ## How the guide is arranged
 
 The topics are in groups, one for each kind of reader. The **Help** page lists the groups written for you first, and every other topic under **Every other topic**. Read only what you need: each topic stands on its own.

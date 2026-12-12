@@ -13,6 +13,10 @@ declare(strict_types=1);
  *       core's real help/ (passes) and on copies with one fault each
  *   HM  without the database: a module's help, module.json's `help` and
  *       ModuleCheck step 1c on a folder made for it
+ *   HT  without the database: the tour's script (T1 Part 1): help/tutorial.md
+ *       read (its sets, both tours' steps), what the help page draws of it,
+ *       a refusal for each kind of fault, and the help check reporting one;
+ *       rule 18 (T1 Part 2): the marks the steps name against the templates'
  *   HP  against the database, in a throwaway account removed at the end:
  *       the pages as a visitor (the public topics only; any other sends
  *       them to log in), as the Owner (every group theirs) and as a Basic
@@ -299,9 +303,136 @@ $check('ModuleCheck 1c: a file in no group, an article, a plain word, three link
 unlink($mdir . '/help/quiz.md');
 $f = ModuleCheck::helpFaults('zqhp', $mdir, $m['manifest'], $files());
 $check('ModuleCheck 1c: a topic named and not there', in_array('zqhp/help/quiz.md is named in module.json\'s `help` and is not there.', $f, true), implode(' | ', $f));
+// T1 Part 1: the tour is core's; a module's help holds no tour lines.
+file_put_contents($mdir . '/help/quiz.md', "# A quiz\n\n### 1. Start\n\n@tour step tour=full page=any do=ask\n\nNothing more.\n");
+$f = ModuleCheck::helpFaults('zqhp', $mdir, $m['manifest'], $files());
+$check('ModuleCheck 1c: a module\'s help with tour lines is refused (T1)', in_array('zqhp/help/quiz.md has tour lines ("@tour ...") or {eg:...}: only the site\'s own tour has them.', $f, true), implode(' | ', $f));
 $check('ModuleFolder: help/<topic>.md is a place a module may hold; help/x.txt and help/a/b.md are not',
 	\Bfm\Core\Modules\ModuleFolder::pathFault('help/lessons.md', 10) === null && \Bfm\Core\Modules\ModuleFolder::pathFault('help/x.txt', 10) !== null
 	&& \Bfm\Core\Modules\ModuleFolder::pathFault('help/a/b.md', 10) !== null);
+$rm($tmp);
+
+// ====================================================================== HT
+$section = 'HT';
+echo "HT the tour's script in help/tutorial.md (T1 Part 1)\n";
+
+$a = HelpLibrary::tourAttrs('id=school label="My own" top=""  item1=x');
+$check('tourAttrs reads plain, quoted and empty values', $a === ['id' => 'school', 'label' => 'My own', 'top' => '', 'item1' => 'x'], json_encode($a));
+$check('tourAttrs refuses a key twice, an open quote and a bare word', HelpLibrary::tourAttrs('a=1 a=2') === null
+	&& HelpLibrary::tourAttrs('a="open') === null && HelpLibrary::tourAttrs('a=1 bare') === null);
+
+$text = (string) file_get_contents($basePath . '/help/tutorial.md');
+$tour = HelpLibrary::tour($text, $routes);
+$full = $tour['steps']['full'];
+$short = $tour['steps']['short'];
+$check('help/tutorial.md reads with no fault, every page a route', $tour['faults'] === [], implode(' | ', $tour['faults']));
+$check('four example sets, School first; My own asks (top empty)', array_column($tour['examples'], 'id') === ['school', 'home', 'work', 'own']
+	&& $tour['examples'][0]['top'] === 'School year' && $tour['examples'][3]['top'] === '');
+$check('the full tour: 21 steps, the question first, Keep it / Move it to the bin last', count($full) === 21 && $full[0]['do'] === 'ask'
+	&& end($full)['do'] === 'finish' && array_column($full, 'n') === range(1, 21));
+$check('the short tour: 7 steps, ending, changing nothing (no fill, no step that ticks or sends)', count($short) === 7 && end($short)['do'] === 'finish'
+	&& array_merge(...array_column($short, 'fill')) === [] && !in_array('comment-add', array_column($short, 'on'), true));
+$check('step 3 fills the name with the set\'s top and waits for Next', $full[2]['page'] === 'projects.new' && $full[2]['on'] === 'project-name'
+	&& $full[2]['fill'] === [['project-name', 'top']] && $full[2]['do'] === 'next');
+$check('step 12 fills two boxes, one a day a week ahead', $full[11]['fill'] === [['item-title', 'item3'], ['item-due', '+7']]);
+$check('the invite steps (16 to 19) skip to step 20', array_column(array_slice($full, 15, 4), 'skip') === [20, 20, 20, 20]);
+$check('a step\'s text is what follows its line, {eg:...} kept', str_starts_with($full[2]['text'], 'The tour has typed a name') && str_contains($full[2]['text'], '{eg:top}'));
+
+$r = HelpLibrary::readTopic($text, 'tutorial.md');
+$check('the help page shows no tour line and the first set\'s names', $r['faults'] === [] && !str_contains($r['body'], '@tour')
+	&& !str_contains($r['body'], '{eg:') && str_contains($r['body'], '**School year**') && str_contains($r['body'], '**Lesson 1: Counting to 100**'));
+$check('withoutTour keeps the file\'s line numbers', substr_count(HelpLibrary::withoutTour(HelpLibrary::lines($text)), "\n") === substr_count(HelpLibrary::lines($text), "\n"));
+$check('a topic with no tour lines comes back unchanged', HelpLibrary::withoutTour("# T\n\nPlain.\n") === "# T\n\nPlain.\n"
+	&& HelpLibrary::tourFaults("# T\n\nPlain.\n") === []);
+
+$ex   = '@tour example id=a label="A" top="Top" inside="In" level="Job" levels="Jobs" item1="One" item2="Two" item3="Three" comment="Hi"';
+$good = "# Tour\n\n" . $ex . "\n\n### 1. Ask\n\n@tour step tour=full page=any do=ask\n\nPick one.\n\n"
+	. "### 2. Click\n\n@tour step tour=full page=projects on=new-project fill=project-name:top do=click\n\nClick **{eg:top}**.\n\n"
+	. "### 3. End\n\n@tour step tour=full page=any do=finish\n\nDone.\n";
+$r = HelpLibrary::tour($good, $routes);
+$check('a small sound tour reads', $r['faults'] === [] && count($r['steps']['full']) === 3, implode(' | ', $r['faults']));
+
+foreach ([
+	['an unknown do', ["do=click\n" => "do=jump\n"], 'do is ask, click, next or finish'],
+	['click with nothing to circle', [' on=new-project' => ''], 'do=click needs on='],
+	['finish with a mark', ['page=any do=finish' => 'page=any on=x do=finish'], 'circles nothing: no on='],
+	['finish before the end', ["### 3. End\n\n@tour step tour=full page=any do=finish" => "### 3. End\n\n@tour step tour=full page=any on=x do=next"], 'ends with a do=finish step'],
+	['a step not under its heading', ["### 2. Click\n\n@tour" => "### 2. Click\n\nWords first.\n\n@tour"], 'goes right under its "### N. Title" heading'],
+	['a heading out of order', ['### 2. Click' => '### 4. Click'], 'step 2 is headed 4'],
+	['a page that is not a route', ['page=projects ' => 'page=zq.nothing '], 'page=zq.nothing is no page of the site'],
+	['fill with no such name', ['project-name:top' => 'project-name:nope'], 'fill names "nope"'],
+	['fill that is not mark:name', ['project-name:top' => 'project-name'], 'fill is mark:name pairs'],
+	['a skip backwards', [' do=click' => ' do=click skip=1'], 'skip=1 is not a later step'],
+	['{eg:...} naming nothing', ['{eg:top}' => '{eg:nope}'], '{eg:nope} is not a set\'s name'],
+	['a set missing a key', [' comment="Hi"' => ''], 'an example set has exactly'],
+	['a set with the word plain', ['inside="In"' => 'inside="Project plan"'], 'holds a word the site may rename'],
+	['the first set asking (top empty)', ['top="Top"' => 'top=""'], 'the first example set names its top'],
+	['the question not first', ["@tour step tour=full page=any do=ask" => "@tour step tour=full page=any on=x do=next"], 'begins with do=ask'],
+	['a line that does not read', ['do=ask' => 'do=ask stray'], 'key=value pairs'],
+	] as [$name, $swap, $words])
+	{
+	$r = HelpLibrary::tour(strtr($good, $swap), $routes);
+	$check('refused: ' . $name, str_contains(implode(' | ', $r['faults']), $words), implode(' | ', $r['faults']));
+	}
+
+$dir = $fixture(static fn (string $h) => file_put_contents($h . '/tutorial.md', str_replace('page=projects on=new-project do=click', 'page=projects on=new-project do=jump',
+	(string) file_get_contents($h . '/tutorial.md'))));
+$got = HelpCheck::core($dir, $routes);
+$check('the help check (rule 17) reports a broken tour line', count($got['faults']) === 1 && str_contains($got['faults'][0], 'help/tutorial.md (the tour) line')
+	&& str_contains($got['faults'][0], 'do is ask, click, next or finish'), implode(' | ', $got['faults']));
+$rm($dir);
+
+// T1 Part 2: rule 18, the tour's marks on the templates.
+$real = HelpCheck::tourMarks($basePath);
+$check('rule 18: every mark the steps name is on a template, none left over (23 marks)', $real['faults'] === [] && $real['marks'] === 23,
+	implode(' | ', $real['faults']) . ' ' . $real['marks']);
+
+$marksDir = static function (array $templates) use ($tmp, $basePath): string
+	{
+	$dir = $tmp . DIRECTORY_SEPARATOR . 'hr' . bin2hex(random_bytes(3));
+	@mkdir($dir . '/help', 0775, true);
+	@mkdir($dir . '/core/templates/x', 0775, true);
+	copy($basePath . '/help/tutorial.md', $dir . '/help/tutorial.md');
+
+	foreach ($templates as $name => $body)
+		{
+		file_put_contents($dir . '/core/templates/' . $name, $body);
+		}
+
+	return $dir;
+	};
+
+$all = '';
+
+foreach (['new-project', 'project-name', 'level-1-name', 'level-1-plural', 'project-create', 'new-inside', 'quick-add-title', 'quick-add-button',
+	'with-details', 'item-title', 'item-due', 'item-add', 'item-done', 'item-link', 'comment-box', 'comment-add', 'top-access', 'access-people',
+	'add-person', 'person-add', 'help-link', 'due-list', 'project-link'] as $mk)
+	{
+	$all .= '<a data-tour="' . $mk . '">x</a>' . "\n";
+	}
+
+$dir = $marksDir(['a.tpl' => $all]);
+$got = HelpCheck::tourMarks($dir);
+$check('rule 18: a folder with each mark once passes', $got['faults'] === [], implode(' | ', $got['faults']));
+$rm($dir);
+$dir = $marksDir(['a.tpl' => str_replace('<a data-tour="with-details">x</a>', '', $all)]);
+$got = HelpCheck::tourMarks($dir);
+$check('rule 18: a mark dropped by a restyle is named', count($got['faults']) === 1 && str_contains($got['faults'][0], 'name the mark "with-details", and no template'),
+	implode(' | ', $got['faults']));
+$rm($dir);
+$dir = $marksDir(['a.tpl' => $all, 'x/b.tpl' => '<button data-tour="zq-extra">']);
+$got = HelpCheck::tourMarks($dir);
+$check('rule 18: a mark no step names is named, with its file', count($got['faults']) === 1
+	&& str_contains($got['faults'][0], 'core/templates/x/b.tpl: data-tour="zq-extra" is named by no step'), implode(' | ', $got['faults']));
+$rm($dir);
+$dir = $marksDir(['a.tpl' => str_replace('<a data-tour="level-1-name">x</a>', "<input{{ \$i === 0 ? ' data-tour=level-1-name' : '' }}>", $all)]);
+$got = HelpCheck::tourMarks($dir);
+$check('rule 18: a mark written inside {{ }} (no quotes) counts', $got['faults'] === [], implode(' | ', $got['faults']));
+$rm($dir);
+$dir = $marksDir([]);
+$got = HelpCheck::tourMarks($dir);
+$check('rule 18: templates with no marks (as 1.0.0\'s) give one fault per mark, 23', count($got['faults']) === 23);
+$rm($dir);
 $rm($tmp);
 
 // ====================================================================== HP

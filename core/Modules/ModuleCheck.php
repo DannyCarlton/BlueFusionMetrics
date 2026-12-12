@@ -4236,6 +4236,13 @@ final class ModuleCheck
 				continue;
 				}
 
+			// The tour is core's (T1: no module steps in 1.1.0): a module's
+			// help holds no tour lines and no {eg:...}.
+			if (preg_match('~^@tour\b|\{eg:~m', $raw) === 1)
+				{
+				$faults[] = $where . ' has tour lines ("@tour ...") or {eg:...}: only the site\'s own tour has them.';
+				}
+
 			foreach (\Bfm\Core\Help\HelpLibrary::wordFaults($raw) as $f)
 				{
 				$faults[] = $where . ' ' . $f;

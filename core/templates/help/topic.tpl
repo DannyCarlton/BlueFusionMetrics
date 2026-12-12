@@ -4,6 +4,7 @@
                  body, drawn by Markdown::toHelpHtml), group (title, href:
                  its "start here" topic), book ('' for core's, else the
                  module's id), next (title, href) or null
+                 tour: true on the tour's own topic (T1 Part 1)
        $visitor  true when nobody is logged in --}}
 @extends('layout')
 
@@ -13,6 +14,11 @@
 <main class="boot account help-page help-topic">
 	<h1>{{ $t['title'] }}</h1>
 	<p class="help-trail"><a href="{{ $base }}/help">@icon('question-circle')Help</a> &rsaquo; <a href="{{ $t['group']['href'] }}">{{ $t['group']['title'] }}</a></p>
+
+	@if ($t['tour'] ?? false)
+	{{-- T1 Part 1: drawn hidden; the tour's script shows it once it has loaded, so it is never a dead button. --}}
+	<p class="help-tour-start" hidden><button type="button" class="btn btn-primary" data-tour-start>Start the tour</button></p>
+	@endif
 
 	<div class="help-body">
 	{!! $t['html'] !!} {{-- raw: built by Markdown::toHelpHtml, every tag ours, the help file's text escaped --}}

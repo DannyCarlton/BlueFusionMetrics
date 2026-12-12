@@ -31,6 +31,9 @@ final class HelpService
 	/** A search at most. */
 	public const QUERY_MAX = 100;
 
+	/** The topic that holds the tour's script (T1 Part 1): core's, never a module's. */
+	public const TOUR_TOPIC = 'tutorial';
+
 	/** @var array<string, array{name:string, index:array<string,mixed>, dir:string}>|null '' => core; module id => its book */
 	private ?array $books = null;
 
@@ -167,7 +170,7 @@ final class HelpService
 	 * there is no such topic for this reader (the page answers 404; a
 	 * visitor asking for one that is not public is sent to log in by the page).
 	 *
-	 * @return array{title:string, html:string, group:array{title:string, href:string}, book:string, next:?array{title:string, href:string}}|null
+	 * @return array{title:string, html:string, group:array{title:string, href:string}, book:string, next:?array{title:string, href:string}, tour:bool}|null
 	 */
 	public function topic(string $book, string $name, ?int $projectId = null): ?array
 		{
@@ -209,7 +212,64 @@ final class HelpService
 			}
 
 		return ['title' => HelpLibrary::fill($t['title'], $this->wordFn($project)), 'html' => $html,
-			'group' => $group ?? ['title' => 'Help', 'href' => $this->base . '/help'], 'book' => $book, 'next' => $next];
+			'group' => $group ?? ['title' => 'Help', 'href' => $this->base . '/help'], 'book' => $book, 'next' => $next,
+			'tour' => $book === '' && $name === self::TOUR_TOPIC && $this->tour() !== null];
+		}
+
+	/**
+	 * The tour, for the tour's script (T1 Part 1): the example sets and each
+	 * tour's steps, every title and text with the reader's words filled and
+	 * the text drawn as the help page draws it. {eg:...} is left in, for the
+	 * script to fill with the chosen set's names (it is plain text, so it is
+	 * escaped like the rest). Null for a visitor, or when the topic is not
+	 * there or its tour lines do not read (the help check says why).
+	 *
+	 * @return array{examples: list<array<string,string>>, full: list<array<string,mixed>>, short: list<array<string,mixed>>}|null
+	 */
+	public function tour(): ?array
+		{
+		if ($this->reader() === null || !$this->mayRead('', self::TOUR_TOPIC))
+			{
+			return null;
+			}
+
+		$dir  = $this->books()['']['dir'] ?? null;
+		$text = $dir === null ? false : @file_get_contents($dir . '/' . self::TOUR_TOPIC . '.md');
+
+		if ($text === false)
+			{
+			return null;
+			}
+
+		$read = HelpLibrary::tour($text);
+
+		if ($read['faults'] !== [] || $read['steps']['full'] === [])
+			{
+			return null;
+			}
+
+		$word = $this->wordFn(null);
+		$out  = ['examples' => $read['examples'], 'full' => [], 'short' => []];
+
+		foreach ($read['steps'] as $tour => $list)
+			{
+			foreach ($list as $st)
+				{
+				$out[$tour][] = [
+					'n'     => $st['n'],
+					'title' => HelpLibrary::fill($st['title'], $word),
+					'html'  => Markdown::toHelpHtml(HelpLibrary::fill($st['text'], $word), fn (string $form, string $to): ?string => $this->link($form, $to, null)),
+					'page'  => $st['page'],
+					'on'    => $st['on'],
+					'do'    => $st['do'],
+					'fill'  => array_map(static fn (array $f): array => ['mark' => $f[0], 'value' => $f[1]], $st['fill']),
+					'row'   => $st['row'],
+					'skip'  => $st['skip'],
+					];
+				}
+			}
+
+		return $out;
 		}
 
 	/** Whether a visitor would be sent to log in for this topic (it exists, but is not public). */
