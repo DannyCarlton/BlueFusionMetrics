@@ -139,6 +139,9 @@ jobs:
       - name: template
         if: ${{ !cancelled() && env.GROUP == 'core' }}
         run: php bin/template-selftest.php
+      - name: update
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/update-selftest.php
 
       # Modules and the importer: in parts, as on the development server (each part under 300 s there).
       - name: m1 part 1

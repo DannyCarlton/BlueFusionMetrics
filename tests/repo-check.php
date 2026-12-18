@@ -19,7 +19,9 @@ declare(strict_types=1);
  *   - anything in storage/ but the folders' .htaccess files;
  *   - anything in modules/ or public/modules/ (installed modules are a site's
  *     data; their sources are modules-src/);
- *   - a zip, a .sha256, a database dump (.sql) or a log;
+ *   - a zip, a .sha256, a database dump (.sql), a log or a .key;
+ *   - the text of a private key in any file, and core/files.json (written into
+ *     each release zip, never kept here) (UPD Part 1);
  *   - a file over MAX_BYTES (a dump or a download left behind);
  * and requires the files a repository must hold (REQUIRED).
  *
@@ -32,11 +34,11 @@ const REFUSED_NAMES = [
 	'desktop.ini', 'install-token.txt',
 	];
 
-const REFUSED_ENDINGS = ['.bak', '.orig', '.old', '.tmp', '.swp', '~', '.pre-lcars', '.zip', '.sha256', '.sql', '.log'];
+const REFUSED_ENDINGS = ['.bak', '.orig', '.old', '.tmp', '.swp', '~', '.pre-lcars', '.zip', '.sha256', '.sql', '.log', '.key'];
 
 const REQUIRED = [
 	'.gitignore', '.gitattributes', 'LICENSE', 'README.md', 'INSTALL.md', 'CHANGELOG.md', 'THIRD-PARTY.md',
-	'core/version.php', 'config/config.sample.php', 'public/index.php', 'public/install.php',
+	'core/version.php', 'core/Update/release-keys.php', 'config/config.sample.php', 'public/index.php', 'public/install.php',
 	'.github/workflows/ci.yml', 'tests/ci-setup.php', 'tests/repo-check.php', 'tests/tenant-scope-check.php',
 	'extras/ai-help/SETUP-HELPER.md', 'extras/ai-help/START-PROMPT.txt', 'extras/ai-help/AGENTS.md',
 	];
@@ -115,11 +117,21 @@ foreach ($paths as $rel)
 		continue;
 		}
 
+	if ($rel === 'core/files.json')
+		{
+		$refused[] = "{$rel}: written into each release zip, never kept in the repository";
+		continue;
+		}
+
 	$size = @filesize($base . '/' . $rel);
 
 	if (is_int($size) && $size > MAX_BYTES)
 		{
 		$refused[] = "{$rel}: " . number_format($size) . ' bytes, over the ' . number_format(MAX_BYTES) . ' a repository file may have';
+		}
+	elseif (preg_match('/-----BEGIN [A-Z ]*PRIVATE KEY-----/', (string) @file_get_contents($base . '/' . $rel)) === 1)
+		{
+		$refused[] = "{$rel}: holds a private key. If it was ever pushed, that key must not be used again";
 		}
 	}
 
