@@ -23,6 +23,9 @@ declare(strict_types=1);
  *       person (Running the site among "Every other topic"), a topic's
  *       words filled from the account's own (?p= a project's kind too),
  *       the search, and the top bar's Help link from a project's page
+ *   HE  against the database, likewise: the pages a newcomer finds empty
+ *       (T1 Part 3b) say what to do next to whoever may do it, and who can
+ *       to anyone else
  *
  *   php bin\help-selftest.php
  */
@@ -435,6 +438,21 @@ $check('rule 18: templates with no marks (as 1.0.0\'s) give one fault per mark, 
 $rm($dir);
 $rm($tmp);
 
+// T1 Part 4: the full tour without its invite steps, for someone with no People page (HelpService::withoutSteps).
+$asTour = static fn (array $list): array => array_map(static fn (array $st): array => ['n' => $st['n'], 'on' => $st['on'], 'do' => $st['do'], 'skip' => $st['skip']], $list);
+$cut    = \Bfm\Core\Help\HelpService::withoutSteps($asTour($full), \Bfm\Core\Help\HelpService::INVITE_MARKS);
+$marksIn = static fn (array $list): array => array_values(array_intersect(array_column($list, 'on'), \Bfm\Core\Help\HelpService::INVITE_MARKS));
+$check('T1 Part 4: the invite marks are steps 16 to 19 of the full tour, each with Skip to 20', $marksIn($full) === \Bfm\Core\Help\HelpService::INVITE_MARKS
+	&& array_column(array_slice($full, 15, 4), 'skip') === [20, 20, 20, 20], json_encode(array_column($full, 'skip')));
+$check('T1 Part 4: without them, 17 steps numbered 1 to 17, none of the invite marks, no Skip left, Help 16, the end 17',
+	count($cut) === 17 && array_column($cut, 'n') === range(1, 17) && $marksIn($cut) === [] && array_filter(array_column($cut, 'skip')) === []
+	&& $cut[15]['on'] === 'help-link' && $cut[16]['do'] === 'finish', json_encode(array_column($cut, 'n')));
+$fake = [['n' => 1, 'on' => 'a', 'skip' => 4], ['n' => 2, 'on' => 'x', 'skip' => 3], ['n' => 3, 'on' => 'b', 'skip' => null], ['n' => 4, 'on' => 'c', 'skip' => null], ['n' => 5, 'on' => 'x', 'skip' => 6]];
+$cut  = \Bfm\Core\Help\HelpService::withoutSteps($fake, ['x']);
+$check('T1 Part 4: a skip follows its target\'s new number; one whose target and all after it went is dropped',
+	array_column($cut, 'n') === [1, 2, 3] && array_column($cut, 'skip') === [3, null, null], json_encode($cut));
+$check('T1 Part 4: no marks to leave out: the steps come back as they were', \Bfm\Core\Help\HelpService::withoutSteps($asTour($full), []) === $asTour($full));
+
 // ====================================================================== HP
 $section = 'HP';
 echo "HP the pages, against the database\n";
@@ -448,6 +466,10 @@ if ($mode === '--no-db')
 else
 	{
 	require $basePath . '/tests/help-pages.php';
+
+	$section = 'HE';
+	echo "HE the empty pages, against the database\n";
+	require $basePath . '/tests/empty-pages.php';
 	}
 
 printf("\n%d passed, %d failed (%.1f s)\n", $pass, $fail, microtime(true) - $started);

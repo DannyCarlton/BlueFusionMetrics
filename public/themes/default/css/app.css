@@ -953,6 +953,13 @@ main.auth h1
 	font-weight: 600;
 	}
 
+/* Bootstrap floats a legend and clears only the element right after it. When that is a hidden field (Add a person's
+   Site roles), the first tick box was drawn beside the legend, away from its words (12-18). */
+.choices legend + input[type="hidden"] + *
+	{
+	clear: left;
+	}
+
 /* The site's own buttons (4d): a quiz's one-press answers (ModuleForms
    answer() and pick()), the search box's button and behaviors.js's controls
    write btn-primary or btn-secondary without .btn. Bootstrap's own
@@ -1009,6 +1016,56 @@ main.account h2
 	align-items: center;
 	gap: 0.5rem;
 	margin: 0.75rem 0 1rem;
+	}
+
+/* A line that says what to do next with a link inside its sentence (T1 Part
+   3b): .current-value lays its parts out in a row, which would split it. */
+.current-value.empty-next
+	{
+	display: block;
+	}
+
+/* The panel on a page with nothing in it yet (T1 Part 3b, T1-Q28 A): Start
+   your first ..., Start the first ... */
+.empty-start
+	{
+	margin: var(--bfm-box-pad) 0;
+	padding: 1.25rem var(--bfm-box-pad);
+	background: var(--bfm-surface);
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm);
+	overflow-wrap: anywhere;
+	}
+
+.empty-start h3
+	{
+	margin: 0 0 0.5rem;
+	font-size: var(--bfm-head-bar-size);
+	font-weight: 700;
+	}
+
+.empty-start p
+	{
+	max-width: var(--bfm-page-width);
+	margin: 0 0 1rem;
+	}
+
+.empty-start p:last-child
+	{
+	margin-bottom: 0;
+	}
+
+.empty-start .btn
+	{
+	white-space: normal;
+	}
+
+.empty-start .empty-kinds
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
 	}
 
 .form-actions

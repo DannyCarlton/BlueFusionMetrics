@@ -1,0 +1,250 @@
+/*
+ * The tour's look (T1 Part 3): the ring round the circled button, the dimmed
+ * page, the box with its arrow, and the "Back to the tour" bar. tour.js
+ * builds the elements and sets only their positions; every color here is a
+ * theme setting (tokens.css), so Light, Dark, Same as my device, a theme's
+ * colors and the account's accent all reach the tour (template-check rule
+ * 13 refuses any other color). The dimming is the darkest setting of the
+ * look at half strength: the text color in Light, the page color in Dark.
+ *
+ * The ring never takes a click (pointer-events: none): the person clicks
+ * the real button through it. The box sits above everything the site draws
+ * (Bootstrap's highest layer is 1090, its toasts).
+ */
+
+.tour {
+  --tour-dim: var(--bfm-ink);
+}
+
+:root[data-bs-theme="dark"] .tour {
+  --tour-dim: var(--bfm-bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) .tour {
+    --tour-dim: var(--bfm-bg);
+  }
+}
+
+.tour-ring {
+  position: fixed;
+  z-index: 1095;
+  pointer-events: none;
+  border: 3px solid var(--bfm-focus);
+  border-radius: var(--bfm-radius);
+  /* A second edge in the page's own color, so the ring shows on the top bar, whose color is the focus color. */
+  outline: 2px solid var(--bfm-surface);
+  transition:
+    left var(--bfm-duration) var(--bfm-ease),
+    top var(--bfm-duration) var(--bfm-ease),
+    width var(--bfm-duration) var(--bfm-ease),
+    height var(--bfm-duration) var(--bfm-ease);
+}
+
+/* The dimming round the ring: a shadow spread past the screen's edges, from just outside the ring's two
+   edges (3 px border, 2 px outline), see-through on its own (the ring's edges stay solid). */
+.tour-ring::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 200vmax var(--tour-dim);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.tour-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1095;
+  pointer-events: none;
+  background: var(--tour-dim);
+  opacity: 0.5;
+}
+
+.tour-box {
+  position: fixed;
+  z-index: 1096;
+  top: 0;
+  left: 0;
+  width: 22rem;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  overflow-x: visible;
+  padding: var(--bfm-space-3) var(--bfm-space-4) var(--bfm-space-4);
+  font-family: var(--bfm-font);
+  font-size: var(--bfm-text-base);
+  line-height: var(--bfm-line-height);
+  color: var(--bfm-ink);
+  background: var(--bfm-surface);
+  border: 1px solid var(--bfm-line-strong);
+  border-radius: var(--bfm-radius-lg);
+  box-shadow: var(--bfm-shadow-3);
+}
+
+/* No button to point at (the question, the end): in the middle of the screen. */
+.tour-box[data-placement="center"] {
+  top: 50%;
+  left: 50%;
+  width: 26rem;
+  transform: translate(-50%, -50%);
+}
+
+/* No room above or below the button: along the foot of the screen. */
+.tour-box[data-placement="dock"] {
+  top: auto;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* The arrow hangs outside the box, so the box must not clip it when it points. */
+.tour-box[data-placement="top"],
+.tour-box[data-placement="bottom"] {
+  overflow: visible;
+  max-height: none;
+}
+
+.tour-count {
+  margin: 0 0 var(--bfm-space-1);
+  font-size: var(--bfm-text-sm);
+  color: var(--bfm-ink-muted);
+}
+
+.tour-title {
+  margin: 0 0 var(--bfm-space-2);
+  padding: 0;
+  font-size: var(--bfm-text-lg);
+  font-weight: 600;
+  line-height: var(--bfm-line-height-tight);
+  color: var(--bfm-ink);
+  background: none;
+  border: 0;
+}
+
+/* The title takes the focus so a screen reader reads the step; it is not a control, and the box itself
+   shows where the focus is, so no outline is drawn round it. */
+.tour-title:focus,
+.tour-title:focus-visible {
+  outline: none;
+}
+
+.tour-text p {
+  margin: 0 0 var(--bfm-space-2);
+}
+
+.tour-text a {
+  color: var(--bfm-link);
+}
+
+.tour-extra:empty {
+  display: none;
+}
+
+.tour-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--bfm-space-2);
+  margin: var(--bfm-space-3) 0 var(--bfm-space-1);
+}
+
+.tour-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--bfm-space-2);
+  margin-top: var(--bfm-space-3);
+}
+
+.tour-name .form-label {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.tour-name .form-control {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bfm-space-2);
+  margin-top: var(--bfm-space-3);
+}
+
+/* The arrow (as tooltip.css draws it): the two slanted edges carry the border, the base does not. */
+.tour-arrow {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.tour-arrow-fill {
+  fill: var(--bfm-surface);
+}
+
+.tour-arrow-edge {
+  fill: none;
+  stroke: var(--bfm-line-strong);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+/* Paused, or the next step is on another page. */
+.tour-pill {
+  position: fixed;
+  z-index: 1096;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bfm-space-2);
+  max-width: calc(100vw - 24px);
+  padding: var(--bfm-space-2) var(--bfm-space-3);
+  font-size: var(--bfm-text-sm);
+  color: var(--bfm-ink);
+  background: var(--bfm-surface);
+  border: 1px solid var(--bfm-line-strong);
+  border-radius: var(--bfm-radius-lg);
+  box-shadow: var(--bfm-shadow-3);
+}
+
+.tour-ring[hidden],
+.tour-scrim[hidden],
+.tour-box[hidden],
+.tour-pill[hidden] {
+  display: none;
+}
+
+@media (max-width: 575.98px) {
+  .tour-box,
+  .tour-box[data-placement="center"] {
+    width: calc(100vw - 16px);
+  }
+
+  .tour-choices {
+    grid-template-columns: 1fr;
+  }
+
+  .tour-pill {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring {
+    transition: none;
+  }
+}
+
+@media print {
+  .tour {
+    display: none !important;
+  }
+}

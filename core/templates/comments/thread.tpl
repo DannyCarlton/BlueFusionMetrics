@@ -33,7 +33,7 @@
 	@endif
 
 	@if ($thread['comments'] === [])
-	<p class="current-value" data-comments-none>No {{ bfm_label('comment', true, true) }} yet.</p>
+	<p class="current-value" data-comments-none>No {{ bfm_label('comment', true, true) }} yet.{{ $thread['showForm'] && $thread['can']['add'] ? ' Write the first one below.' : '' }}</p>
 	@endif
 
 	<ol class="comment-list" data-comment-list>

@@ -1,6 +1,6 @@
-# BlueFusionMetrics 1.0.0: instructions for an AI coding agent with access to the server
+# BlueFusionMetrics 1.1.0: instructions for an AI coding agent with access to the server
 
-You are working on a server that runs, or will run, BlueFusionMetrics 1.0.0: a PHP and MariaDB web application with no Composer and no build step. A person (the site's Owner, or a technical helper) has asked you to install, check, upgrade or repair it. These are the rules and the facts you need. The package's INSTALL.md and the help folder (help/install.md, config.md, cron.md, mail-setup.md, upgrading.md, backups.md, themes-modules.md, import-projectpier.md, each with a "For a technical helper" section) are the full reference: on facts they win where they differ from this file; the rules below hold always.
+You are working on a server that runs, or will run, BlueFusionMetrics 1.1.0: a PHP and MariaDB web application with no Composer and no build step. A person (the site's Owner, or a technical helper) has asked you to install, check, upgrade or repair it. These are the rules and the facts you need. The package's INSTALL.md and the help folder (help/install.md, config.md, cron.md, mail-setup.md, upgrading.md, backups.md, themes-modules.md, import-projectpier.md, each with a "For a technical helper" section) are the full reference: on facts they win where they differ from this file; the rules below hold always.
 
 ## Rules
 

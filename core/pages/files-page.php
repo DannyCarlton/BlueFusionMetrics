@@ -764,6 +764,7 @@ if (!function_exists('files_bin_page'))
 			'error'   => $error,
 			'files'   => array_map(static fn (array $f): array => $f + ['deletedText' => (string) projects_when($deps, $f['deletedAt'])], $bin['files']),
 			'folders' => array_map(static fn (array $f): array => $f + ['deletedText' => (string) projects_when($deps, $f['deletedAt'])], $bin['folders']),
+			'days'    => $deps->projects()->binDays(),
 			'purge'   => files_may_purge($deps),
 			]);
 		}

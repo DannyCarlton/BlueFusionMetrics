@@ -34,6 +34,22 @@ final class HelpService
 	/** The topic that holds the tour's script (T1 Part 1): core's, never a module's. */
 	public const TOUR_TOPIC = 'tutorial';
 
+	/**
+	 * The marks of the full tour's invite steps (T1-Q9 A; help/tutorial.md's steps 16 to 19). Someone who may start
+	 * {projects} but not manage people (a Member) has no People page to reach, so the tour leaves these steps out
+	 * for them (T1 Part 4): withoutSteps().
+	 */
+	public const INVITE_MARKS = ['top-access', 'access-people', 'add-person', 'person-add'];
+
+	/**
+	 * The tour's switch (T1, Danny 12-15: "use the switch"). On since T1
+	 * Part 5 (Danny 12-18: straight to 1.1.0). Off, the tour's files are
+	 * there with nothing shown: no box on the Projects page, no tour.js, no
+	 * Start the tour, /tour/steps a 404. The self-tests turn it off and on
+	 * for their own checks and put it back after.
+	 */
+	public static bool $tourOn = true;
+
 	/** @var array<string, array{name:string, index:array<string,mixed>, dir:string}>|null '' => core; module id => its book */
 	private ?array $books = null;
 
@@ -253,13 +269,14 @@ final class HelpService
 
 	/**
 	 * Whether the tour can run here (T1, Danny 12-12: no box until it can):
-	 * its script, public/themes/default/js/tour.js (T1 Part 3), is there.
-	 * Until then the Projects page offers nothing, so nobody lands on the
-	 * written steps expecting a tour.
+	 * its switch is on ($tourOn, Danny 12-15) and its script,
+	 * public/themes/default/js/tour.js (T1 Part 3), is there. Until then the
+	 * Projects page offers nothing, so nobody lands on the written steps
+	 * expecting a tour.
 	 */
 	public function tourReady(): bool
 		{
-		return is_file(rtrim($this->basePath, '/\\') . '/public/themes/default/js/tour.js');
+		return self::$tourOn && is_file(rtrim($this->basePath, '/\\') . '/public/themes/default/js/tour.js');
 		}
 
 	/**
@@ -316,6 +333,60 @@ final class HelpService
 			}
 
 		return $out;
+		}
+
+	/**
+	 * One tour's steps (as tour() gives them) without those that circle one of $marks (T1 Part 4): the rest are
+	 * numbered again from 1, and each skip= is moved to its target's new number, or, when the target itself was
+	 * left out, to the first kept step after it (none: the skip goes). tour.js counts "Step n of all" and jumps
+	 * to skip - 1, so both must follow the list it is given.
+	 *
+	 * @param list<array<string,mixed>> $steps
+	 * @param list<string>              $marks
+	 * @return list<array<string,mixed>>
+	 */
+	public static function withoutSteps(array $steps, array $marks): array
+		{
+		$newN = [];
+		$kept = [];
+
+		foreach ($steps as $st)
+			{
+			if ($st['on'] !== null && in_array($st['on'], $marks, true))
+				{
+				continue;
+				}
+
+			$newN[(int) $st['n']] = count($kept) + 1;
+			$kept[]               = $st;
+			}
+
+		$oldNs = array_keys($newN);
+
+		foreach ($kept as $k => $st)
+			{
+			$kept[$k]['n'] = $k + 1;
+
+			if ($st['skip'] === null)
+				{
+				continue;
+				}
+
+			$to = null;
+
+			foreach ($oldNs as $old)
+				{
+				if ($old >= (int) $st['skip'])
+					{
+					$to = $newN[$old];
+					break;
+					}
+				}
+
+			$kept[$k]['skip'] = $to !== null && $to > $k + 1 ? $to : null;
+			}
+
+		return $kept;
 		}
 
 	/** Whether a visitor would be sent to log in for this topic (it exists, but is not public). */

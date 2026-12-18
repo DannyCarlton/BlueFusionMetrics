@@ -35,7 +35,8 @@
                        can (view, start, workable); null without
                        comment.view
        $filesBlock     the Files block (C4 section 9): files (the 5 newest
-                       free-standing, files_rows()), total; null without
+                       free-standing, files_rows()), total, and while it is
+                       empty add and locked (T1-Q21 A); null without
                        file.view
        $recent         Recent activity (C5 Q9 B): FeedService::project()
                        with 10 lines and times, drawn by feed/lines
@@ -158,7 +159,13 @@
 		<section class="discussions-block" aria-labelledby="discussions-heading">
 			<h2 id="discussions-heading">{{ bfm_label('discussion', true) }}</h2>
 			@if ($discussions['rows'] === [])
+			@if ($discussions['can']['start'])
+			<p class="current-value">No {{ bfm_label('discussion', true, true) }} yet. Start one to talk something over with the {{ bfm_label('project', false, true) }}'s {{ bfm_label('member', true, true) }}.</p>
+			@elseif ($discussions['can']['workable'])
+			<p class="current-value">No {{ bfm_label('discussion', true, true) }} yet. The Lead and Contributors can start one (unless your site changed the roles).</p>
+			@else
 			<p class="current-value">No {{ bfm_label('discussion', true, true) }} yet.</p>
+			@endif
 			@else
 			<ul class="discussion-list">
 				@foreach ($discussions['rows'] as $d)
@@ -188,20 +195,28 @@
 		<section class="files-block" aria-labelledby="files-block-heading">
 			<h2 id="files-block-heading">{{ bfm_label('file', true) }}</h2>
 			@if ($filesBlock['files'] === [])
+			@if ($filesBlock['add'])
+			<p class="current-value empty-next">No {{ bfm_label('file', true, true) }} yet. Upload them on the <a href="{{ $base }}/projects/{{ $p['id'] }}/files">{{ bfm_label('file', true) }}</a> page.</p>
+			@elseif (!$filesBlock['locked'])
+			<p class="current-value">No {{ bfm_label('file', true, true) }} yet. The Lead and Contributors can upload them (unless your site changed the roles).</p>
+			@else
 			<p class="current-value">No {{ bfm_label('file', true, true) }} yet.</p>
+			@endif
 			@else
 			@include('files/list', ['fileList' => $filesBlock['files'], 'fileProject' => $p['id']])
 			@endif
+			@if ($filesBlock['files'] !== [] || !$filesBlock['add'])
 			<p class="button-row">
 				<a class="btn-link-plain" href="{{ $base }}/projects/{{ $p['id'] }}/files">{{ $filesBlock['total'] > 0 ? 'All ' . bfm_label('file', true, true) . ' (' . $filesBlock['total'] . ')' : bfm_label('file', true) }}</a>
 			</p>
+			@endif
 		</section>
 		@endif
 
 		<section class="recent-block" aria-labelledby="recent-heading">
 			<h2 id="recent-heading">Recent activity</h2>
 			@if ($recent['lines'] === [])
-			<p class="current-value">No activity yet.</p>
+			<p class="current-value">No activity yet. What anyone does in this {{ bfm_label('project', false, true) }} shows here, newest first.</p>
 			@else
 			@include('feed/lines', ['feedLines' => $recent['lines']])
 			@endif
@@ -217,7 +232,11 @@
 
 		<h2>Inside it</h2>
 		@if ($children === [])
-		<p class="current-value">No {{ bfm_label('project', true, true) }} inside this one{{ $can['project.edit'] && !$archived ? ' yet' : '' }}.</p>
+		@if ($can['project.edit'] && !$archived)
+		<p class="current-value">None yet. Each {{ bfm_label('project', false, true) }} inside this one has its own {{ bfm_label('item', true, true) }} and the same {{ bfm_label('member', true, true) }}.</p>
+		@else
+		<p class="current-value">No {{ bfm_label('project', true, true) }} inside this one.</p>
+		@endif
 		@else
 		<ul class="ptree">
 			@foreach ($children as $r)

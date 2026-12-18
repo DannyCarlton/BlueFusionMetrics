@@ -26,6 +26,11 @@
                        on /activity (null when there is no more)
      $tourOffer  true while the person has neither said No thanks to the
                  tour nor finished it (T1), and is not acting for someone
+       $emptyStart the page with no {projects} for someone who may start one
+                   (T1 Part 3b, T1-Q17 A): 'first', or 'new' when some are
+                   archived; the large button takes the tour's circle, and
+                   the empty "Due for you" box and the small New buttons are
+                   left out. Null otherwise
      @plugins('home.blocks') (M2 Part 3 step 3d): what modules add to the
      home page, under "due for me". This is the home page after login, so
      the point is here as well as in home.tpl (a visitor's). --}}
@@ -63,7 +68,7 @@
 	<div class="page-cols">
 	<div class="page-side page-side-top">
 		<p class="projects-actions">
-			@if ($canCreate)
+			@if ($canCreate && ($emptyStart ?? null) === null)
 			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new" data-tour="new-project">@icon('plus-lg')New {{ bfm_label('project', false, true) }}</a>
 			@foreach ($kinds as $k)
 			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new?kind={{ $k['name'] }}">@icon('plus-lg')New {{ $k['label'] }}</a>
@@ -89,7 +94,7 @@
 	</div>
 
 	<div class="page-main">
-		@if ($due !== null)
+		@if ($due !== null && ($emptyStart ?? null) === null)
 		@include('projects/due')
 		@endif
 
@@ -98,6 +103,21 @@
 		<h2>All {{ bfm_label('project', true, true) }}</h2>
 		@if ($rows === [] && $kindFilter !== '')
 		<p class="current-value">None of that kind that you can see.</p>
+		@elseif (($emptyStart ?? null) !== null)
+		<div class="empty-start">
+			<h3>{{ $emptyStart === 'first' ? 'Start your first ' : 'Start a new ' }}{{ bfm_label('project', false, true) }}</h3>
+			<p>Each {{ bfm_label('project', false, true) }} holds the work for one goal: its {{ bfm_label('item', true, true) }}, {{ bfm_label('discussion', true, true) }}, {{ bfm_label('file', true, true) }} and the people working on it.</p>
+			<p class="no-print"><a class="btn btn-primary btn-lg" href="{{ $base }}/projects/new" data-tour="new-project">@icon('plus-lg'){{ $emptyStart === 'first' ? 'Start your first ' : 'Start a new ' }}{{ bfm_label('project', false, true) }}</a></p>
+			@if ($kinds !== [])
+			<p class="no-print empty-kinds">Or start one of these:
+				@foreach ($kinds as $k)
+				<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new?kind={{ $k['name'] }}">@icon('plus-lg')New {{ $k['label'] }}</a>
+				@endforeach
+			</p>
+			@endif
+		</div>
+		@elseif ($rows === [] && !$canCreate && !$dueActing)
+		<p class="current-value">You are not in any {{ bfm_label('project', false, true) }} yet. Whoever runs this site adds you to the {{ bfm_label('project', true, true) }} you work in, and they show up here.</p>
 		@elseif ($rows === [])
 		<p class="current-value">No {{ bfm_label('project', true, true) }} you can see yet.</p>
 		@else

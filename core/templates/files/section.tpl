@@ -46,7 +46,14 @@
 	@endif
 
 	@if ($files['list'] === [])
+	{{-- T1-Q21 A: the next step, or who can take it. --}}
+	@if ($files['can']['add'])
+	<p class="current-value" data-files-none>No {{ bfm_label('file', true, true) }} yet. Choose them in the box below, or drag them onto it.</p>
+	@elseif ($files['can']['reason'] === null)
+	<p class="current-value" data-files-none>No {{ bfm_label('file', true, true) }} yet. The Lead and Contributors can upload them (unless your site changed the roles).</p>
+	@else
 	<p class="current-value" data-files-none>No {{ bfm_label('file', true, true) }} yet.</p>
+	@endif
 	@else
 	@include('files/list', ['fileList' => $files['list'], 'fileProject' => $files['projectId']])
 	@endif

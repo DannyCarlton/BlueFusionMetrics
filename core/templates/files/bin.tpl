@@ -8,6 +8,7 @@
                      free-standing), deletedText, deletedByName, removedOn
        $folders      binList() folders: id, name, files (in it),
                      deletedText, deletedByName, removedOn
+       $days         how long the bin keeps things (projects.bin_days)
        $purge        "Delete for good" offered (settings.manage) --}}
 @extends('layout')
 
@@ -28,7 +29,7 @@
 	@endif
 
 	@if ($files === [] && $folders === [])
-	<p class="current-value">Nothing in the bin.</p>
+	<p class="current-value">Nothing in the bin. Deleted {{ bfm_label('file', true, true) }} stay here for {{ $days }} {{ $days === 1 ? 'day' : 'days' }} and can be restored.</p>
 	@endif
 
 	@if ($folders !== [])

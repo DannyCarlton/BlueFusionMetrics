@@ -1,5 +1,25 @@
 # Changes
 
+## 1.1.0 (December 2026)
+
+Updating from 1.0.0 changes the database: follow the Help page Upgrading (its step 4 does it). Nothing else is needed.
+
+**New**
+- A first tour of the site, on its real pages: a circle shows each button to click, and a box beside it says what to do. It
+  asks what the site is for (school, home, work or your own) and fills in matching names. Anyone who may start projects
+  gets the full tour; everyone else gets a short one that changes nothing. The Projects page offers it to each person until
+  they take it or click No thanks, and Help has it at any time.
+- Pages with nothing in them yet say what to do next: a large Start your first project button, and a plain line on each
+  empty list. Someone who may not add anything is told who can.
+
+**Changed**
+- A site's home page, before logging in, is a plain welcome with a Log in button.
+- The time zone list, in the installer and in Settings: clicking a zone (or pressing Enter on it) closes the list and shows
+  the choice, and "Use it" always offers the browser's own zone.
+
+**Fixed**
+- Access > People > Add a person: the first Site roles tick box is beside its name again.
+
 ## 1.0.0 (December 2026)
 
 The first release. Everything below is new.

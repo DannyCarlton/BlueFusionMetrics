@@ -727,6 +727,22 @@ return static function (array $config): \Closure
 				});
 
 
+			// T1 Part 3: the route the page answers, handed to tour.js on its script tag (data-page), so a
+			// tour step knows its page. '' when none matched (an error page).
+			$engine->share('pageName', static fn (): string => (string) ($c->get(\Bfm\Core\Http\CurrentRoute::class)->name() ?? ''));
+			// T1 (Danny 12-15): the tour's switch and its script (HelpService::tourReady()); false on any fault.
+			$engine->share('tourOn', static function () use ($c): bool
+				{
+				try
+					{
+					return $c->get(\Bfm\Core\Help\HelpService::class)->tourReady();
+					}
+				catch (\Throwable)
+					{
+					return false;
+					}
+				});
+
 			// M3 Part 1 (Q6 A): layout.tpl prints these instead of naming a
 			// theme's folder (template-check rule 11). $themeStyles and
 			// $themeScripts: the default theme's files, then the active

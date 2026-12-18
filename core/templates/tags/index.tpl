@@ -39,7 +39,7 @@
 	@endif
 
 	@if ($rows === [])
-	<p class="current-value">No tags yet.</p>
+	<p class="current-value">No tags yet.{{ $can['manage'] ? ' Make one under New tag below, then put it on ' . bfm_label('item', true, true) . ', ' . bfm_label('discussion', true, true) . ' and ' . bfm_label('file', true, true) . ' from their own pages.' : '' }}</p>
 	@else
 	<div class="table-responsive">
 	<table class="table tag-table">

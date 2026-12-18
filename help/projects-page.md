@@ -34,4 +34,6 @@ When a module adds kinds of {projects} (Courses, say), a **Kind** list is shown.
 
 ## Starting new {projects}
 
+While there are no {projects} yet, the middle of the page has a large **Start your first {project}** button, and **Due for you** is left out until there is one.
+
 **New {project}** is shown only if your role lets you start {projects}; a module may add a **New** button for each kind it adds. See [Starting {projects}](help:new-project).

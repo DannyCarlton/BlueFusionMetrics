@@ -57,7 +57,14 @@
 	@endif
 
 	@if ($items['total'] === 0)
-	<p class="current-value">Nothing here yet.</p>
+	{{-- T1-Q19 A: the next step, or who can take it; archived or in a flat view, the plain line. --}}
+	@if ($items['can']['add'] && $items['topName'] !== null && !$items['flat'])
+	<p class="current-value">No {{ bfm_label('item', true, true) }} yet. Type the first {{ bfm_mid($items['topName']) }} in the box below and click Add.</p>
+	@elseif (!$items['can']['add'] && $items['can']['workable'])
+	<p class="current-value">No {{ bfm_label('item', true, true) }} yet. The {{ bfm_label('project', false, true) }}'s Lead and Contributors add them (unless your site changed the roles).</p>
+	@else
+	<p class="current-value">No {{ bfm_label('item', true, true) }} yet.</p>
+	@endif
 	@elseif ($items['rows'] === [])
 	<p class="current-value">Nothing in this view. <a href="{{ $base }}{{ $items['links']['clear'] }}#items">Show everything</a></p>
 	@else

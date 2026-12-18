@@ -16,7 +16,7 @@
 	@include('feed/filters')
 
 	@if ($feed['lines'] === [])
-	<p class="current-value">{{ $filters['active'] ? 'Nothing matches these filters.' : 'No activity yet.' }}</p>
+	<p class="current-value">{{ $filters['active'] ? 'Nothing matches these filters.' : 'No activity yet. What people do in your ' . bfm_label('project', true, true) . ' shows here, newest first.' }}</p>
 	@else
 	@include('feed/lines', ['feedLines' => $feed['lines']])
 	@endif

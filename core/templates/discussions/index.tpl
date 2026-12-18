@@ -34,7 +34,7 @@
 	@endif
 
 	<p class="button-row">
-		@if ($can['start'])
+		@if ($can['start'] && $total > 0)
 		<a class="btn btn-primary" href="{{ $base }}/projects/{{ $head['id'] }}/discussions/new">@icon('plus-lg')New {{ bfm_label('discussion', false, true) }}</a>
 		@endif
 		<a class="btn-link-plain" href="{{ $base }}/projects/{{ $head['id'] }}/bin">Bin</a>
@@ -46,7 +46,16 @@
 	<p class="items-note">Only {{ bfm_label('discussion', true, true) }} tagged "{{ $tagName }}". <a href="{{ $base }}/projects/{{ $head['id'] }}/discussions">Show all</a></p>
 	@endif
 
-	@if ($total === 0)
+	{{-- T1-Q20 A: with none yet, the New button is inside the panel. --}}
+	@if ($total === 0 && $can['start'])
+	<div class="empty-start">
+		<h3>Start the first {{ bfm_label('discussion', false, true) }}</h3>
+		<p>Each {{ bfm_label('discussion', false, true) }} is one conversation on one subject (a question, an idea, news) that the {{ bfm_label('project', false, true) }}'s {{ bfm_label('member', true, true) }} can read and reply to.</p>
+		<p class="no-print"><a class="btn btn-primary btn-lg" href="{{ $base }}/projects/{{ $head['id'] }}/discussions/new">@icon('plus-lg')New {{ bfm_label('discussion', false, true) }}</a></p>
+	</div>
+	@elseif ($total === 0 && $can['workable'])
+	<p class="current-value">No {{ bfm_label('discussion', true, true) }} yet. The Lead and Contributors can start one (unless your site changed the roles).</p>
+	@elseif ($total === 0)
 	<p class="current-value">No {{ bfm_label('discussion', true, true) }} yet.</p>
 	@elseif ($rows === [])
 	<p class="current-value">None carry this tag.</p>

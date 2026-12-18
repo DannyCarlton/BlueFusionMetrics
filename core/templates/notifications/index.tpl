@@ -38,8 +38,10 @@
 	</form>
 	@endif
 
-	@if ($page['lines'] === [])
-	<p class="current-value">Nothing here{{ $newerUrl !== null ? ' on this page' : ' yet' }}.</p>
+	@if ($page['lines'] === [] && $newerUrl !== null)
+	<p class="current-value">Nothing here on this page.</p>
+	@elseif ($page['lines'] === [])
+	<p class="current-value">Nothing here yet. You are told here when work is given to you, someone mentions your name, or something you follow changes. To follow any {{ bfm_label('item', false, true) }}, {{ bfm_label('discussion', false, true) }}, {{ bfm_label('file', false, true) }} or a whole {{ bfm_label('project', false, true) }}, click Follow on its page.</p>
 	@else
 	<ol class="feed notify-list">
 		@foreach ($page['lines'] as $l)

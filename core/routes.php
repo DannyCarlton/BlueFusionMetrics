@@ -153,6 +153,8 @@ return static function (): \Closure
 			$r->post('/account/look', ['account.php', 'account_look_save'], 'account.look.save');
 			// T1 (Danny 12-12): No thanks on the Projects page's tour box.
 			$r->post('/tour/close', ['account.php', 'account_tour_close'], 'tour.close');
+			// T1 Part 3: the tour's steps and example names, for tour.js (JSON; HelpService::tour()).
+			$r->get('/tour/steps', ['help.php', 'help_tour_steps'], 'tour.steps');
 
 			// "Email me about" (C6 section 6): one's own, or while acting for
 			// someone, theirs (Q16 A). No person in the address: nobody can

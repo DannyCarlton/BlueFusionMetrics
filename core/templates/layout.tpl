@@ -57,6 +57,14 @@
      the route it matched (Help\HelpService::linkFor), else the help home.
      An engine made outside services.php gets the help home.
 
+     The tour (T1 Part 3): tour.js, for a logged-in person who is not acting
+     for someone, finds [data-tour-start] (the Projects page's box, Start the
+     tour on its help topic) and runs the tour on the pages' data-tour marks.
+     data-page is the route the page answers ($pageName), so a step knows its
+     page; the steps come from data-steps-url. Its look is css/tour.css.
+     Only while $tourOn (HelpService::tourReady(): the tour's switch is on
+     and the script is there; on since T1 Part 5, 12-18).
+
      Notifications (C6 Q11 A): a link with the unread count ($notifyCount,
      shared: one indexed count per page; the badge is hidden at 0).
      notifications.js, loaded only for a logged-in person, asks
@@ -110,6 +118,9 @@
 @if ($currentUser !== null)
 <script src="{{ bfm_asset($base, 'js/switcher.js') }}" defer></script>
 <script src="{{ bfm_asset($base, 'js/notifications.js') }}" data-count-url="{{ $base }}/notifications/count" defer></script>
+@if ($actingFor === null && ($tourOn ?? false))
+<script src="{{ bfm_asset($base, 'js/tour.js') }}" data-steps-url="{{ $base }}/tour/steps" data-close-url="{{ $base }}/tour/close" data-page="{{ $pageName ?? '' }}" defer></script>
+@endif
 @endif
 @if ($cronPoll)
 <script src="{{ bfm_asset($base, 'js/cron.js') }}" data-url="{{ $base }}/cron/run" defer></script>

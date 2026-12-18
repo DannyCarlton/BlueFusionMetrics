@@ -75,6 +75,9 @@ require_once $basePath . '/core/pages/account.php';
 			};
 		$owner   = $person('owner@help.local', 'Hana Owner', true);
 		$pupil   = $person('pupil@help.local', 'Pip Pupil', false);
+		// T1 Part 4: a Member (may start courses, may not manage people).
+		$starter = $person('starter@help.local', 'Sam Starter', false);
+		$pdo->prepare('UPDATE user_site_roles SET role_id = ? WHERE account_id = ? AND user_id = ?')->execute([$keys['member'], $account, $starter]);
 		$garden  = $ins('INSERT INTO projects (account_id, parent_id, name, description, kind, created_by_id, created_at) VALUES (?, NULL, ?, ?, NULL, ?, NOW())',
 			[$account, 'Garden club', '', $owner]);
 		$pdo->prepare("INSERT INTO project_users (account_id, project_id, user_id, state, role_id, via, added_by_id, created_at)"
@@ -210,6 +213,18 @@ require_once $basePath . '/core/pages/account.php';
 		$script = $basePath . '/public/themes/default/js/tour.js';
 		$made   = false;
 
+		// The tour's switch (Danny 12-15): as shipped it is on (T1 Part 5, 12-18); off, nothing of the tour
+		// shows, whatever files are there. Put back as it was at the end.
+		$check('the tour\'s switch is on as shipped', \Bfm\Core\Help\HelpService::$tourOn === true);
+		$switch = \Bfm\Core\Help\HelpService::$tourOn;
+		\Bfm\Core\Help\HelpService::$tourOn = false;
+		$r   = $hit(static fn () => projects_index($req('/projects'), $as($owner, 'projects')->get(Deps::class)));
+		$off = $hit(static fn () => help_tour_steps($req('/tour/steps'), $as($owner, 'tour.steps')->get(Deps::class)));
+		$check('the tour\'s switch off: no box, no tour.js, /tour/steps 404, whether the script is there or not',
+			$r['status'] === 200 && !str_contains($r['body'], 'tour-offer') && !str_contains($r['body'], 'tour.js') && $off['status'] === 404
+			&& $as($owner)->get(\Bfm\Core\Help\HelpService::class)->tourReady() === false, $r['status'] . ' ' . $off['status']);
+		\Bfm\Core\Help\HelpService::$tourOn = true;
+
 		if (!is_file($script))
 			{
 			$r = $hit(static fn () => projects_index($req('/projects'), $as($owner, 'projects')->get(Deps::class)));
@@ -252,9 +267,49 @@ require_once $basePath . '/core/pages/account.php';
 			$rec->csrfSecret, $rec->cookieExpires, $rec->touchDue, $owner), $user);
 		$check('the tour box: never while acting for someone (the page is theirs)', $c->get(\Bfm\Core\Auth\AccountService::class)->tourOffered() === false
 			&& $as($pupil, 'projects')->get(\Bfm\Core\Auth\AccountService::class)->tourOffered() === true);
+
+		// -------------------------------------- the tour's script and its steps (T1 Part 3)
+		$r = $hit(static fn () => projects_index($req('/projects'), $as($owner, 'projects')->get(Deps::class)));
+		$check('the layout loads tour.js with its steps, close and page addresses (T1 Part 3)', $r['status'] === 200
+			&& preg_match('~<script src="' . preg_quote($base, '~') . '/themes/default/js/tour\.js\?v=[0-9a-f]+" data-steps-url="'
+				. preg_quote($base, '~') . '/tour/steps" data-close-url="' . preg_quote($base, '~') . '/tour/close" data-page="projects" defer></script>~', $r['body']) === 1,
+			preg_match('~<script[^>]*tour\.js[^>]*>~', $r['body'], $tm) === 1 ? $tm[0] : 'no tour.js');
+		$r = $hit(static fn () => projects_index($req('/projects'), $c->get(Deps::class)));
+		$check('no tour.js while acting for someone (it would make things as them)', $r['status'] === 200 && !str_contains($r['body'], 'tour.js'));
+		$r = $hit(static fn () => help_index($req('/help'), $as(null)->get(Deps::class)));
+		$check('no tour.js for a visitor', $r['status'] === 200 && !str_contains($r['body'], 'tour.js'));
+		$steps = static function (Container $as) use ($hit, $req): array
+			{
+			$r = $hit(static fn () => help_tour_steps($req('/tour/steps'), $as->get(Deps::class)));
+
+			return [$r['status'], json_decode($r['body'], true)];
+			};
+		[$st, $j] = $steps($as($owner, 'tour.steps'));
+		$check('GET /tour/steps for the Owner: the full tour, its sets and steps, the name question in the account\'s words', $st === 200
+			&& ($j['ok'] ?? null) === true && ($j['which'] ?? null) === 'full' && count($j['examples'] ?? []) === 4
+			&& count($j['full'] ?? []) === 21 && count($j['short'] ?? []) === 7 && ($j['askName'] ?? null) === 'What will you call your first course?'
+			&& ($j['full'][1]['title'] ?? null) === 'Start your first course', $st . ' ' . substr((string) json_encode($j), 0, 200));
+		[$st, $j] = $steps($as($pupil, 'tour.steps'));
+		$check('GET /tour/steps for a Basic person (may not start a course): the short tour', $st === 200 && ($j['which'] ?? null) === 'short',
+			$st . ' ' . ($j['which'] ?? '-'));
+		[$st, $j] = $steps($c);
+		$check('GET /tour/steps while acting for someone: 404', $st === 404 && ($j['ok'] ?? null) === false, (string) $st);
+		// T1 Part 4: the invite steps only for someone who may manage people.
+		$invite = \Bfm\Core\Help\HelpService::INVITE_MARKS;
+		[$st, $j] = $steps($as($owner, 'tour.steps'));
+		$check('GET /tour/steps for the Owner: the invite steps 16 to 19 are there, Skip to 20',
+			array_column(array_slice($j['full'] ?? [], 15, 4), 'on') === $invite && array_column(array_slice($j['full'] ?? [], 15, 4), 'skip') === [20, 20, 20, 20],
+			json_encode(array_column($j['full'] ?? [], 'on')));
+		[$st, $j] = $steps($as($starter, 'tour.steps'));
+		$check('GET /tour/steps for a Member (may start, may not manage people): the full tour without the invite steps, 17 numbered 1 to 17',
+			$st === 200 && ($j['which'] ?? null) === 'full' && count($j['full'] ?? []) === 17 && array_column($j['full'], 'n') === range(1, 17)
+			&& array_intersect(array_column($j['full'], 'on'), $invite) === [] && array_filter(array_column($j['full'], 'skip')) === []
+			&& ($j['full'][16]['do'] ?? null) === 'finish' && count($j['short'] ?? []) === 7, $st . ' ' . ($j['which'] ?? '-') . ' ' . count($j['full'] ?? []));
 		}
 		finally
 		{
+		\Bfm\Core\Help\HelpService::$tourOn = $switch;
+
 		if ($made)
 			{
 			@unlink($script);

@@ -86,6 +86,10 @@ if (!function_exists('projects_index'))
 			'archivedCount' => count($projects->archivedList()),
 			'binCount'      => count($projects->binList()),
 			'canCreate'     => $deps->permissions()->can('projects.create'),
+			// T1 Part 3b (T1-Q17 A): nothing here yet, for someone who may
+			// start one: the large "Start your first ..." in the main column.
+			'emptyStart'    => $tree === [] && $filter === null && $deps->permissions()->can('projects.create')
+				? ($projects->archivedList() === [] ? 'first' : 'new') : null,
 			// M1 Part 13 step 23b: a "New <kind>" button for each, and the Kind
 			// filter while there is any (P13-Q3 A, Q7 A).
 			'kinds'         => array_values($kinds),
@@ -379,7 +383,7 @@ if (!function_exists('projects_files_block'))
 	 * free-standing files as files/list draws them, and how many there are.
 	 * Null when the person sees the project but not its files.
 	 *
-	 * @return array{files:list<array<string,mixed>>, total:int}|null
+	 * @return array{files:list<array<string,mixed>>, total:int, add:bool, locked:bool}|null
 	 */
 	function projects_files_block(Deps $deps, int $id): ?array
 		{
@@ -387,7 +391,21 @@ if (!function_exists('projects_files_block'))
 
 		$b = $deps->files()->latest($id);
 
-		return $b === null ? null : ['files' => files_rows($deps, $b['files']), 'total' => $b['total']];
+		if ($b === null)
+			{
+			return null;
+			}
+
+		// T1 Part 3b (T1-Q21 A): the empty block says how to add one, or who
+		// can; asked only while it is empty.
+		$can = $b['files'] === [] ? $deps->files()->abilities(\Bfm\Core\Files\FileStore::FREE_STANDING, $id) : null;
+
+		return [
+			'files'  => files_rows($deps, $b['files']),
+			'total'  => $b['total'],
+			'add'    => $can['add'] ?? false,
+			'locked' => ($can['reason'] ?? null) !== null,
+			];
 		}
 	}
 

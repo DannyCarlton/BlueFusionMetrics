@@ -23,7 +23,7 @@ The tour asks one question: **School**, **Home**, **Work** or **My own**. Your a
 
 @tour step tour=full page=projects on=new-project do=click
 
-Each {project} keeps one piece of work together: its {items}, conversations and {=files}. On your {Projects} page, click **New {project}**.
+Each {project} keeps one piece of work together: its {items}, conversations and {=files}. On your {Projects} page, click **Start your first {project}**. If you already have some, the button is **New {project}**, in the side column.
 
 ### 3. Give it a name
 
@@ -107,7 +107,7 @@ Click **{eg:item2}** to open its own page, where its details and its {comments} 
 
 @tour step tour=full page=any on=top-access do=click skip=20
 
-To bring someone else in, such as a child, a helper or a co-worker, click **Access** in the top bar. To skip this part, click **Skip** in the tour's box.
+To bring someone else in, such as a child, a helper or a co-worker, click **Access** in the top bar. To skip this part, click **Skip** in the tour's box. (Steps 16 to 19 are part of the tour only for someone who may manage people: the Owner, and Admin unless your site changed it. For anyone else the tour goes on to Help.)
 
 ### 17. Open People
 
@@ -125,7 +125,7 @@ Click **Add a person**.
 
 @tour step tour=full page=admin.people.new on=person-add do=click skip=20
 
-Type their **Name**, and their **Contact address**: the email address their invitation goes to. Leave **Send them an invitation** chosen, so they choose their own password. Under **Add to {projects}**, tick the {project} you made. Then click **Add** at the foot of the form to send it, or **Skip** in the tour's box to send nothing. For a young child with no email, see [People](help:people).
+Type their **Name**, and their **Contact address**: the email address their invitation goes to. Leave **Send them an invitation** chosen, so they choose their own password. (If it cannot be chosen, mail is not set up on this site yet: type a starting password for them instead.) Under **Add to {projects}**, tick the {project} you made. Then click **Add** at the foot of the form to send it, or **Skip** in the tour's box to send nothing. For a young child with no email, see [People](help:people).
 
 ### 20. Help is always here
 
@@ -137,7 +137,7 @@ Every page has **Help** in the top bar. It opens the part of this guide about th
 
 @tour step tour=full page=any do=finish
 
-That is the whole loop: one {project} with another inside it, {items} added and one marked done, your first {comment}, and someone invited. Choose **Keep it** to go on working in what you made, or **Move it to the bin** to clear it away. Something in the bin can be brought back for a while (see [Deleting, and deleting for good](help:delete)).
+That is the whole loop: one {project} with another inside it, {items} added and one marked done, and your first {comment}. Choose **Keep it** to go on working in what you made, or **Move it to the bin** to clear it away: the first {project} you made opens on its Delete page, which lists everything inside it, and its **Move to the bin** button moves it all. Something in the bin can be brought back for a while (see [Deleting, and deleting for good](help:delete)).
 
 ## The short tour
 

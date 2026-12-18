@@ -686,7 +686,7 @@ $check('MJ core 0.14.0 and older are fine', ModuleManifest::coreFault(['core' =>
 $check('MJ versions compare number by number (1.10.0 is newer than 1.9.0)',
 	ModuleManifest::compare('1.10.0', '1.9.0') === 1 && ModuleManifest::compare('1.0.0', '1.0.0') === 0
 	&& ModuleManifest::compare('0.9.9', '1.0.0') === -1);
-$check('MJ this site is 1.0.0 (E2 Part 1c; was 0.14.0 by P5-Q7 A)', bfm_core_version() === '1.0.0', bfm_core_version());
+$check('MJ this site is 1.1.0 (T1 Part 5; changed with core/version.php at each release)', bfm_core_version() === '1.1.0', bfm_core_version());
 
 // ------------------------------------------------------------------ MF
 

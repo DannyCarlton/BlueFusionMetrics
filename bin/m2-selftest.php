@@ -8,7 +8,8 @@ declare(strict_types=1);
  * reached that before it was split, M1 Part 18 step 28d). Each section runs in
  * a process of its own and prints its last line "<CODE> <passed> <failed>".
  *
- *   part 1   Part 2, the site rules for M2
+ *   part 1   Part 2, the site rules for M2 (SW to NL; NB to FF run as part 5
+ *            since 12-18: the whole list reached the cap on 8.5)
  *     SW  (steps 2a, 2b, 2d) the site's words `opens`, `for <person column>`
  *         and all_steps_seen's `right <column> <value>`, at upload and on
  *         real pages (tests/m2-site-words.php; check names start OP, FR, RV)
@@ -244,6 +245,7 @@ declare(strict_types=1);
  *   php bin\m2-selftest.php --part=2     part 2 only
  *   php bin\m2-selftest.php --part=3     part 3 only
  *   php bin\m2-selftest.php --part=4     part 4 only
+ *   php bin\m2-selftest.php --part=5     part 5 only
  *
  * Together the parts run exactly the sections the whole run does. A section
  * goes in the part whose run time leaves room under 300 seconds.
@@ -263,13 +265,13 @@ $part     = 0;
 
 foreach (array_slice($argv, 1) as $arg)
 	{
-	if (preg_match('/\A--part=([1234])\z/', $arg, $pm) === 1)
+	if (preg_match('/\A--part=([12345])\z/', $arg, $pm) === 1)
 		{
 		$part = (int) $pm[1];
 		}
 	else
 		{
-		echo "usage: m2-selftest.php [--part=1|2|3|4]\n";
+		echo "usage: m2-selftest.php [--part=1|2|3|4|5]\n";
 		exit(2);
 		}
 	}
@@ -277,15 +279,15 @@ foreach (array_slice($argv, 1) as $arg)
 /** part => [section code => test file] */
 $parts = [
 	1 => ['SW' => 'm2-site-words', 'SR' => 'm2-site-rules', 'SK' => 'm2-sub-kinds', 'RD' => 'm2-reads', 'PJ' => 'm2-project-filter',
-		'PN' => 'm2-person-filter', 'SP' => 'm2-second-page', 'NL' => 'm2-no-loop', 'NB' => 'm2-names', 'CN' => 'm2-cleanup-names',
-		'RN' => 'm2-react-now', 'RR' => 'm2-react-row', 'QC' => 'm2-quiz-check', 'ON' => 'm2-once',
-		'AM' => 'm2-add-members', 'FF' => 'm2-for-from'],
+		'PN' => 'm2-person-filter', 'SP' => 'm2-second-page', 'NL' => 'm2-no-loop'],
 	2 => ['LA' => 'm2-learn-frame', 'LB' => 'm2-learn-teach', 'LC' => 'm2-learn-lesson', 'LD' => 'm2-learn-progress', 'LE' => 'm2-learn-setups',
 		'LF' => 'm2-learn-bin', 'LG' => 'm2-learn-quiz', 'LL' => 'm2-learn-gradebook',
 		'LM' => 'm2-learn-marks', 'LN' => 'm2-learn-grid'],
 	3 => ['LH' => 'm2-learn-start', 'LI' => 'm2-learn-quiz-take', 'LJ' => 'm2-learn-drill', 'LK' => 'm2-learn-e2e', 'LQ' => 'm2-learn-quiz-real',
 		'IP' => 'm2-import-page', 'IR' => 'm2-import-read', 'IL' => 'm2-learn-import', 'LO' => 'm2-learn-class'],
 	4 => ['ST' => 'm2-site-sets', 'RA' => 'm2-records-frame', 'BC' => 'm2-bundle-content', 'CK' => 'm2-check-cache'],
+	5 => ['NB' => 'm2-names', 'CN' => 'm2-cleanup-names', 'RN' => 'm2-react-now', 'RR' => 'm2-react-row', 'QC' => 'm2-quiz-check',
+		'ON' => 'm2-once', 'AM' => 'm2-add-members', 'FF' => 'm2-for-from'],
 	];
 
 foreach ($parts as $n => $sections)

@@ -5,7 +5,7 @@ Each {project} has a name, an optional description and dates, the names of its l
 ## To start one at the top of the list
 
 1. Open your {Projects} page: click the site's name at the left of the top bar.
-2. Click **New {project}**. A module (an add-on that gives the site new kinds of pages) that is switched on may add buttons of its own beside it, such as one for a Course: see "Kinds" below.
+2. Click **New {project}** (while you have none yet, the button is **Start your first {project}**). A module (an add-on that gives the site new kinds of pages) that is switched on may add buttons of its own beside it, such as one for a Course: see "Kinds" below.
 3. Fill in the form (below) and click **Create**.
 
 The new {project} opens on its overview, saying **Created.**
