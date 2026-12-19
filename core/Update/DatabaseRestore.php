@@ -95,9 +95,21 @@ final class DatabaseRestore
 
 	// ---------------------------------------------------------------- phases
 
-	/** @return array{0:string,1:int} */
-	private function start(array $b): array
+	/**
+	 * That the backup is finished, every file of it is the one that was
+	 * written, and it names only this site's tables. Changes nothing.
+	 *
+	 * @throws BackupFailed
+	 */
+	public function check(): void
 		{
+		$b = $this->backup ??= DatabaseBackup::readState($this->folder);
+
+		if (($b['finished'] ?? null) === null)
+			{
+			throw new BackupFailed('This backup was never finished, so it cannot be put back.');
+			}
+
 		foreach ($b['files'] as $f)
 			{
 			$path = $this->folder . '/' . $f['name'];
@@ -115,6 +127,12 @@ final class DatabaseRestore
 				throw new BackupFailed("The backup names a table that is not this site's ({$t['name']}). Nothing was changed.");
 				}
 			}
+		}
+
+	/** @return array{0:string,1:int} */
+	private function start(array $b): array
+		{
+		$this->check();
 
 		$this->pdo->exec('DROP TABLE IF EXISTS `' . self::PROGRESS . '`');
 		$this->pdo->exec('CREATE TABLE `' . self::PROGRESS . '` (`backup` CHAR(32) NOT NULL PRIMARY KEY, `phase` VARCHAR(10) NOT NULL, `n` INT UNSIGNED NOT NULL) ENGINE=InnoDB');

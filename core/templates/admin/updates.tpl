@@ -10,7 +10,10 @@
                  (why it cannot replace its own files), changed (shipped
                  files someone changed here)
        $last     how the last update ended: from, to, ok, problem, when; or null
-       $refused  why Install was refused: message, password (it was that); or null
+       $refused  why Install, or going back, was refused: message, password (it
+                 was that), back (it was going back); or null
+       $back     the backup the last update made: from (the version), day; or
+                 null
        $isOn     whether the site looks once a day
        $looked   when it last looked, or null for never; $good when it last
                  got an answer; $problem why the last look failed, or null
@@ -32,16 +35,18 @@
 	<p class="alert alert-success" role="status">{{ $notice }}</p>
 	@endif
 
-	@if ($last !== null && $last['ok'])
+	@if ($last !== null && $last['ok'] && $last['undo'])
+	<p class="alert alert-success" role="status">Went back from {{ $last['from'] }} to {{ $last['to'] }} on {{ $last['when'] }}.</p>
+	@elseif ($last !== null && $last['ok'])
 	<p class="alert alert-success" role="status">Updated from {{ $last['from'] }} to {{ $last['to'] }} on {{ $last['when'] }}.</p>
 	@elseif ($last !== null)
 	<div class="alert alert-danger" role="status">
-		<p><strong>{{ $last['to'] }} could not be installed.</strong> {{ $last['problem'] }}</p>
+		<p><strong>{{ $last['undo'] ? 'The site could not go back to ' . $last['to'] . '.' : $last['to'] . ' could not be installed.' }}</strong> {{ $last['problem'] }}</p>
 		<p>The site is as it was, on {{ $last['from'] }}. Tried {{ $last['when'] }}.</p>
 	</div>
 	@endif
 
-	@if ($refused !== null && $new === null)
+	@if ($refused !== null && ($refused['back'] ? $back === null : $new === null))
 	<p class="alert alert-danger" role="alert">{{ $refused['message'] }}</p>
 	@endif
 
@@ -111,7 +116,7 @@
 			</ul>
 		</div>
 		@endif
-		@if ($refused !== null)
+		@if ($refused !== null && !$refused['back'])
 		<p class="alert alert-danger" role="alert">{{ $refused['message'] }}</p>
 		@endif
 		<form method="post" action="{{ $base }}/admin/updates/install" class="form-narrow">
@@ -120,7 +125,7 @@
 			<input type="text" name="username" autocomplete="username" value="{{ $currentUser->loginName }}" readonly hidden>
 			<div class="mb-3">
 				<label class="form-label" for="upd-password">Your own current password</label>
-				<input class="form-control" id="upd-password" name="current_password" type="password" autocomplete="current-password" required data-password-toggle {{ $refused !== null && $refused['password'] ? 'aria-invalid=true' : '' }}>
+				<input class="form-control" id="upd-password" name="current_password" type="password" autocomplete="current-password" required data-password-toggle {{ $refused !== null && $refused['password'] && !$refused['back'] ? 'aria-invalid=true' : '' }}>
 			</div>
 			<p class="form-actions">
 				<button type="submit" class="btn btn-primary">Install {{ $new['version'] }}</button>
@@ -144,6 +149,29 @@
 			<button type="submit" class="btn btn-primary">@icon('check-lg')Save</button>
 		</p>
 	</form>
+
+	@if ($back !== null)
+	<section class="mt-4" aria-labelledby="go-back">
+		<h3 id="go-back">Going back to {{ $back['from'] }}</h3>
+		<p>The site was backed up on {{ $back['day'] }}, just before it was updated to {{ $version }}. If {{ $version }} does not work for you, the site can go back to that.</p>
+		<p class="alert alert-warning"><strong>Everything added or changed since then is lost</strong>, on every page and for everyone. What the database holds now is kept on the server for a technical helper, but no page can bring it back.</p>
+		@if ($refused !== null && $refused['back'])
+		<p class="alert alert-danger" role="alert">{{ $refused['message'] }}</p>
+		@endif
+		<form method="post" action="{{ $base }}/admin/updates/back" class="form-narrow">
+			@csrf
+			<input type="hidden" name="version" value="{{ $back['from'] }}">
+			<input type="text" name="username" autocomplete="username" value="{{ $currentUser->loginName }}" readonly hidden>
+			<div class="mb-3">
+				<label class="form-label" for="back-password">Your own current password</label>
+				<input class="form-control" id="back-password" name="current_password" type="password" autocomplete="current-password" required data-password-toggle {{ $refused !== null && $refused['password'] && $refused['back'] ? 'aria-invalid=true' : '' }}>
+			</div>
+			<p class="form-actions">
+				<button type="submit" class="btn btn-danger">Go back to {{ $back['from'] }}</button>
+			</p>
+		</form>
+	</section>
+	@endif
 	</div>
 	</div>
 </main>

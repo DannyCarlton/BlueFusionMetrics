@@ -375,12 +375,14 @@ use Bfm\Core\Update\WebReader;
 		$b = glob($dir . '/storage/updates/*/files/README.md')[0];
 		rename($b, $b . '.away');
 
-		for ($n = 0; $n < 12; $n++)
+		// A go may move on a few files and clear the message, so any of the twelve may hold it.
+		for ($n = 0, $said = ''; $n < 12; $n++)
 			{
-			$j = $run($dir)->step(15);
+			$j    = $run($dir)->step(15);
+			$said = (string) ($j['trouble'] ?? '') ?: $said;
 			}
 
-		$check('a file of the backup away for a while: it stays closed, says so, and does not give up', $j['phase'] === 'backfiles' && (string) $j['trouble'] !== '' && is_file($dir . '/updating/run.php'));
+		$check('a file of the backup away for a while: it stays closed, says so, and does not give up', $j['phase'] === 'backfiles' && $said !== '' && is_file($dir . '/updating/run.php'), json_encode($j));
 		rename($b . '.away', $b);
 		[$j] = $go($dir);
 		$check('and once it is there again, goes back to the end', $j['phase'] === 'done' && $tree($dir) === $before);
@@ -418,6 +420,77 @@ use Bfm\Core\Update\WebReader;
 		(new UpdateStarter($dir))->start($new, '1.2.0');
 		$out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg('require ' . var_export($dir . '/core/bootstrap.php', true) . '; echo "ran";') . ' 2>&1');
 		$check('a command (the server\'s cron) does not start meanwhile', str_contains($out, 'being updated') && !str_contains($out, 'ran'), $out);
+
+		// --- bin/update.php, going on with an update begun elsewhere: its own two steps are real there, and this made-up site has no migrator
+		$dir = $site();
+		$lay($dir, ['config/config.php' => '<?php return ' . var_export(['db' => ['database' => $name] + $cfg], true) . ';', 'bin/update.php' => (string) file_get_contents($basePath . '/bin/update.php')]);
+		copy($basePath . '/core/bootstrap.php', $dir . '/core/bootstrap.php');
+		$cli = static function (string $args) use ($dir): array
+			{
+			exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($dir . '/bin/update.php') . " {$args} 2>&1", $out, $code);
+
+			return [$code, implode("\n", $out)];
+			};
+		[$code, $out] = $cli('--continue');
+		$check('bin/update.php --continue with nothing under way: says so', $code === 0 && str_contains($out, 'No update is under way'), $out);
+		[$code] = $cli('--what');
+		$check('an unknown option: usage', $code === 2);
+		$before = $tree($dir);
+		(new UpdateStarter($dir))->start($new, '1.2.0');
+		file_put_contents($dir . '/updating/update.zip', $bytes);
+		[$code, $out] = $cli('');
+		$check('an update under way: it says how to go on', $code === 1 && str_contains($out, '--continue') && is_file($dir . '/updating/run.php'), $out);
+		[$code, $out] = $cli('--continue');
+		$check('--continue goes to the end: here the new version cannot be set up, so everything is put back, and it says so', $code === 1 && str_contains($out, '1.2.1 was not installed') && $tree($dir) === $before && $data()[1] === [[1, 'old'], [2, 'old']], $out);
+
+		// --- putting a kept backup back (Part 5)
+		$dir    = $site();
+		$lay($dir, ['config/config.php' => '<?php return ' . var_export(['db' => ['database' => $name] + $cfg], true) . ';']);
+		$s      = new UpdateStarter($dir);
+		$before = $tree($dir);
+		$was    = $data();
+		$check('nothing to go back to at first', $s->wayBack('1.2.0') === null);
+		$s->start($new, '1.2.0');
+		$go($dir);
+		$b = $s->wayBack('1.2.1');
+		$check('after an update: the backup it made', $b !== null && $b['from'] === '1.2.0' && abs($b['when'] - time()) < 100 && $s->wayBack('1.2.0') === null, json_encode($b));
+		$db->exec("INSERT INTO settings VALUES (3, 'since')");
+		$db->exec('DROP TABLE not_ours');
+		file_put_contents($dir . '/storage/files/1/b.bin', 'uploaded since');
+
+		foreach (['a damaged file' => ['files/README.md', 'missing a file, or holds a damaged one: README.md'], 'a damaged part of the database' => ['db/0001-rows.sql.gz', 'missing or damaged']] as $what => [$f, $part])
+			{
+			$p    = $dir . '/storage/updates/' . $b['name'] . '/' . $f;
+			$keep = (string) file_get_contents($p);
+			file_put_contents($p, $keep . 'x');
+			$mid  = $tree($dir);
+			$s->back('1.2.1');
+			[$j]  = $go($dir);
+			$check("{$what} in it: refused, the site opens as it was", $j['phase'] === 'done' && $tree($dir) === $mid && count($data()[1]) === 3 && str_contains((string) $last($dir)['problem'], $part) && $last($dir)['undo'] === true && !$last($dir)['ok'], (string) $last($dir)['problem']);
+			file_put_contents($p, $keep);
+			}
+
+		$token = $s->back('1.2.1');
+		$words = implode(' ', array_column(UpdateScreen::steps(UpdateRun::journal($dir)), 1));
+		$check('its steps: five, the first now', $words === 'now later later later later', $words);
+		// By the copy the site itself would run, in a program of its own: the running version's list of tables counts.
+		file_put_contents($dir . '.php', "<?php\n\$r = require \$argv[1];\n\$j = \$r->step(0);\necho \$j['phase'] ?? 'none';\n");
+
+		for ($n = 0, $out = []; $n < 60 && end($out) !== 'done'; $n++)
+			{
+			$out = [];
+			exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($dir . '.php') . ' ' . escapeshellarg($dir . '/updating/run.php') . ' 2>&1', $out);
+			}
+
+		@unlink($dir . '.php');
+		$j     = ['phase' => end($out)];
+		$after = $tree($dir);
+		unset($after['storage/files/1/b.bin']);
+		$odd   = array_keys(array_filter($before + $after, static fn ($v, $k): bool => ($before[$k] ?? null) !== ($after[$k] ?? null), ARRAY_FILTER_USE_BOTH));
+		$check('gone back, one thing a request: every file and the database as before the update', $j['phase'] === 'done' && $n > 4 && $odd === [] && $data() === [array_values(array_diff($was[0], ['not_ours'])), $was[1]] && $last($dir)['ok'] && $last($dir)['undo'] && $last($dir)['to'] === '1.2.0', implode(', ', $odd) . json_encode($data()));
+		$made = glob($dir . '/storage/updates/*-1.2.1-to-1.2.0-*/db/backup.json');
+		$check('what the database held just before is kept too', count($made) === 1 && str_contains((string) gzdecode((string) file_get_contents(dirname($made[0]) . '/0001-rows.sql.gz')), "'since'"));
+		$check('and there is nothing to go back to again', $s->wayBack('1.2.0') === null);
 
 		// --- two at once
 		$dir = $site();

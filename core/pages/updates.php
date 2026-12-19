@@ -13,6 +13,8 @@ declare(strict_types=1);
  *   POST /admin/updates/install the Owner's password: begins the update      updates_install
  *                               (UPD Part 4); from then on every request
  *                               goes to UpdateScreen until it is done
+ *   POST /admin/updates/back    the Owner's password: puts back the backup  updates_back
+ *                               the last update made (UPD Part 5)
  *   POST /admin/updates/switch  look once a day, or not                      updates_switch
  *
  * After a change each POST redirects (303) with ?done=<code>, one of a fixed
@@ -50,7 +52,7 @@ if (!function_exists('updates_time'))
 
 if (!function_exists('updates_index'))
 	{
-	/** @param ?array{message:string, password:bool} $refused why Install was refused */
+	/** @param ?array{message:string, password:bool, back:bool} $refused why Install, or going back, was refused */
 	function updates_index(Request $request, Deps $deps, ?array $refused = null): Response
 		{
 		$u   = $deps->updates()->page();
@@ -81,6 +83,7 @@ if (!function_exists('updates_index'))
 			'problem' => $u['problem'],
 			'last'    => updates_last($u['last'], $u['zone']),
 			'refused' => $refused,
+			'back'    => $u['back'] === null ? null : $u['back'] + ['day' => updates_time($u['back']['when'], $u['zone'])],
 			]), $refused === null ? 200 : 422);
 		}
 	}
@@ -109,9 +112,34 @@ if (!function_exists('updates_install'))
 			}
 		catch (UpdateRefused $e)
 			{
-			return updates_index($request, $deps, ['message' => $e->getMessage(), 'password' => $e->getCode() === 1]);
+			return updates_index($request, $deps, ['message' => $e->getMessage(), 'password' => $e->getCode() === 1, 'back' => false]);
 			}
 
+		return updates_closed($request, $token);
+		}
+	}
+
+if (!function_exists('updates_back'))
+	{
+	function updates_back(Request $request, Deps $deps): Response
+		{
+		try
+			{
+			$token = $deps->updates()->goBack((string) $request->post('version'), (string) $request->post('current_password'), $request->clientIp());
+			}
+		catch (UpdateRefused $e)
+			{
+			return updates_index($request, $deps, ['message' => $e->getMessage(), 'password' => $e->getCode() === 1, 'back' => true]);
+			}
+
+		return updates_closed($request, $token);
+		}
+	}
+
+if (!function_exists('updates_closed'))
+	{
+	function updates_closed(Request $request, string $token): Response
+		{
 		// Every request is UpdateScreen's now; the cookie tells it who may see the steps.
 		return Response::redirect('/admin/updates')->withCookie(UpdateScreen::COOKIE, $token, [
 			'path'     => $request->basePath() . '/',

@@ -40,6 +40,12 @@ use Bfm\Core\Files\Read\ZipReader;
  *
  * Before swap nothing of the site has changed: a failure only opens it again.
  *
+ * PUTTING A KEPT BACKUP BACK (Part 5), when an Owner asks for it: wait,
+ * database (the site as it is now, in a backup folder of its own), then
+ * backfiles and backdata from the backup named in the journal's `undo`,
+ * then finish. Once backfiles has begun there is only one way, and it is
+ * tried for as long as it takes.
+ *
  * CUT OFF ANYWHERE. Each step is kept in the journal before and after, can be
  * done twice with the same result, and is tried again at the next request,
  * for a quarter of the time (a host may allow less than was asked); five
@@ -51,9 +57,15 @@ final class UpdateRun
 	{
 	public const FORMAT = 1;
 
+	/** A backup's name under storage/updates/: when, from, to. */
+	public const BACKUP = '/\A(\d{8}-\d{6})-(\d{1,4}\.\d{1,4}\.\d{1,4})-to-(\d{1,4}\.\d{1,4}\.\d{1,4})-[0-9a-f]{12}\z/';
+
 	/** The order a page shows them in. */
 	public const STEPS = ['wait', 'download', 'unpack', 'database', 'keep', 'swap', 'migrate', 'trial', 'finish'];
 	public const BACK  = ['backfiles', 'backdata'];
+
+	/** The same, when a kept backup is put back. */
+	public const UNDO  = ['wait', 'database', 'backfiles', 'backdata', 'finish'];
 
 	/** The new version's own code runs in these: each has a request to itself, and one try. */
 	private const ALONE = ['migrate', 'trial'];
@@ -249,7 +261,7 @@ final class UpdateRun
 		$pdo->query("SELECT GET_LOCK(CONCAT('bfm_cron_', LEFT(SHA1(DATABASE()), 24)), 20)")->fetchColumn();
 		$pdo->query("SELECT RELEASE_LOCK(CONCAT('bfm_cron_', LEFT(SHA1(DATABASE()), 24)))")->fetchColumn();
 
-		return ['download', 0];
+		return [$this->j['undo'] === null ? 'download' : 'database', 0];
 		}
 
 	/** @return array{0:string,1:int} */
@@ -414,7 +426,30 @@ final class UpdateRun
 			$b->begin($this->j['from']);
 			}
 
-		return $b->step(max(1, (int) ($until - microtime(true)))) ? ['keep', 0] : ['database', $this->j['n'] + 1];
+		if (!$b->step(max(1, (int) ($until - microtime(true)))))
+			{
+			return ['database', $this->j['n'] + 1];
+			}
+
+		if ($this->j['undo'] === null)
+			{
+			return ['keep', 0];
+			}
+
+		// The whole of the backup it goes back to, before anything is changed: from the next step on there is no other way.
+		foreach ($this->plan()['replaced'] + $this->plan()['removed'] as $rel => $sha)
+			{
+			if (!is_file($this->source('files/' . $rel)) || hash_file('sha256', $this->source('files/' . $rel)) !== $sha)
+				{
+				throw new UpdateRefused('The backup is missing a file, or holds a damaged one: ' . basename($rel) . '. Nothing was changed.');
+				}
+			}
+
+		(new DatabaseRestore(($this->db)(), $this->source('db')))->check();
+		$this->j['swapped']  = true;
+		$this->j['migrated'] = true;
+
+		return ['backfiles', 0];
 		}
 
 	/** @return array{0:string,1:int} */
@@ -449,7 +484,7 @@ final class UpdateRun
 	 */
 	private function plan(): array
 		{
-		$path = $this->backup('plan.json');
+		$path = $this->source('plan.json');
 
 		if (is_file($path))
 			{
@@ -590,7 +625,7 @@ final class UpdateRun
 
 			if (!is_file($here) || hash_file('sha256', $here) !== $put[$rel])
 				{
-				UpdateFiles::copy($this->backup('files/' . $rel), $here, $put[$rel]);
+				UpdateFiles::copy($this->source('files/' . $rel), $here, $put[$rel]);
 				}
 
 			if (microtime(true) >= $until)
@@ -622,7 +657,7 @@ final class UpdateRun
 	/** @return array{0:string,1:int} */
 	private function backData(float $until): array
 		{
-		$r = new DatabaseRestore(($this->db)(), $this->backup('db'), $this->newTables());
+		$r = new DatabaseRestore(($this->db)(), $this->source('db'), $this->j['undo'] === null ? $this->newTables() : OurTables::CORE);
 
 		return $r->step(max(1, (int) ($until - microtime(true)))) ? ['finish', 0] : ['backdata', $this->j['n'] + 1];
 		}
@@ -647,6 +682,7 @@ final class UpdateRun
 			'from'    => $this->j['from'],
 			'to'      => $this->j['to'],
 			'ok'      => $ok,
+			'undo'    => $this->j['undo'] !== null,
 			'problem' => $this->j['problem'],
 			'begun'   => $this->j['begun'],
 			'ended'   => time(),
@@ -668,13 +704,19 @@ final class UpdateRun
 	private function prune(): void
 		{
 		$all = array_values(array_filter(glob($this->base . '/storage/updates/*', GLOB_ONLYDIR) ?: [],
-			static fn (string $d): bool => preg_match('/\A\d{8}-\d{6}-[0-9.]+-to-[0-9.]+-[0-9a-f]{12}\z/', basename($d)) === 1));
+			static fn (string $d): bool => preg_match(self::BACKUP, basename($d)) === 1));
 		sort($all, SORT_STRING);
 
 		foreach (array_slice($all, 0, -2) as $d)
 			{
 			UpdateFiles::clear($d);
 			}
+		}
+
+	/** Where going back reads from: the backup an Owner asked for, or this update's own. */
+	private function source(string $part): string
+		{
+		return $this->j['undo'] === null ? $this->backup($part) : $this->base . '/storage/updates/' . $this->j['undo'] . '/' . $part;
 		}
 
 	private function backup(string $part): string

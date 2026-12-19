@@ -108,7 +108,7 @@ final class UpdateScreen
 	public static function steps(array $j): array
 		{
 		$phase = $j['phase'];
-		$order = UpdateRun::STEPS;
+		$order = ($j['undo'] ?? null) === null ? UpdateRun::STEPS : UpdateRun::UNDO;
 
 		if ($j['problem'] !== null)
 			{
@@ -159,7 +159,7 @@ final class UpdateScreen
 			$list .= '<li data-how="' . $h($how) . '">' . $h($label) . '</li>';
 			}
 
-		return $head . '<h1 id="title">Updating to BlueFusionMetrics ' . $h((string) $j['to']) . '</h1>'
+		return $head . '<h1 id="title">' . (($j['undo'] ?? null) === null ? 'Updating to BlueFusionMetrics ' . $h((string) $j['to']) : 'Going back to BlueFusionMetrics ' . $h((string) $j['to'])) . '</h1>'
 			. '<p>Please leave this page open. It takes a few minutes; the site is closed to everyone else until it is done.</p>'
 			. '<ol id="steps" aria-live="polite">' . $list . '</ol>'
 			. '<p class="note" id="problem"' . ($j['problem'] === null ? ' hidden' : '') . '>' . $h((string) $j['problem']) . '</p>'
@@ -201,7 +201,7 @@ final class UpdateScreen
 						list.appendChild(li);
 					});
 				}
-				if (s.problem) { say(problem, s.problem + ' Everything is being put back as it was.'); }
+				if (s.problem) { say(problem, s.problem + ' The site opens again as it was before.'); }
 				say(trouble, s.trouble ? s.trouble + ' Trying again.' : '');
 				if (s.open) { location.reload(); return; }
 				later(s.trouble ? 5 : (s.busy ? 2 : 0.2));

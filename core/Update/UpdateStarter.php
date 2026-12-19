@@ -93,12 +93,68 @@ final class UpdateStarter
 		}
 
 	/**
+	 * The backup that can be put back: the newest one made by the update that
+	 * brought the version now running, whole, files and database.
+	 *
+	 * @return array{name:string, from:string, when:int}|null
+	 */
+	public function wayBack(string $here): ?array
+		{
+		$all = glob($this->base . '/storage/updates/*', GLOB_ONLYDIR) ?: [];
+		rsort($all, SORT_STRING);
+
+		foreach ($all as $dir)
+			{
+			if (preg_match(UpdateRun::BACKUP, basename($dir), $m) !== 1 || $m[3] !== $here || !is_file($dir . '/plan.json'))
+				{
+				continue;
+				}
+
+			try
+				{
+				$whole = DatabaseBackup::readState($dir . '/db')['finished'] !== null;
+				}
+			catch (BackupFailed)
+				{
+				$whole = false;
+				}
+
+			if ($whole)
+				{
+				$when = \DateTimeImmutable::createFromFormat('!Ymd-His', $m[1], new \DateTimeZone('UTC'));
+
+				return ['name' => basename($dir), 'from' => $m[2], 'when' => $when === false ? 0 : $when->getTimestamp()];
+				}
+			}
+
+		return null;
+		}
+
+	/**
 	 * Closes the site and leaves the update to the next request. Returns the
 	 * token for UpdateScreen::COOKIE.
 	 *
 	 * @throws UpdateRefused
 	 */
 	public function start(UpdateFile $new, string $from): string
+		{
+		return $this->close($from, $new->version, ['address' => $new->zipAddress, 'bytes' => $new->zipBytes, 'sha256' => $new->zipSha256], null);
+		}
+
+	/**
+	 * Closes the site, for wayBack()'s backup to be put back.
+	 *
+	 * @throws UpdateRefused
+	 */
+	public function back(string $here): string
+		{
+		$b = $this->wayBack($here) ?? throw new UpdateRefused('There is no backup to go back to.');
+
+		return $this->close($here, $b['from'], null, $b['name']);
+		}
+
+	/** @param ?array{address:string, bytes:int, sha256:string} $zip */
+	private function close(string $from, string $to, ?array $zip, ?string $undo): string
 		{
 		$dir = UpdateRun::folder($this->base);
 
@@ -126,11 +182,12 @@ final class UpdateStarter
 			UpdateFiles::write($dir . '/journal.json', json_encode([
 				'format'   => UpdateRun::FORMAT,
 				'from'     => $from,
-				'to'       => $new->version,
-				'zip'      => ['address' => $new->zipAddress, 'bytes' => $new->zipBytes, 'sha256' => $new->zipSha256],
+				'to'       => $to,
+				'zip'      => $zip,
+				'undo'     => $undo,
 				'token'    => hash('sha256', $token),
 				'begun'    => time(),
-				'backup'   => gmdate('Ymd-His') . "-{$from}-to-{$new->version}-" . bin2hex(random_bytes(6)),
+				'backup'   => gmdate('Ymd-His') . "-{$from}-to-{$to}-" . bin2hex(random_bytes(6)),
 				'phase'    => 'wait',
 				'n'        => 0,
 				'tries'    => 0,

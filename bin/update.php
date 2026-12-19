@@ -10,6 +10,9 @@ declare(strict_types=1);
  *   php bin/update.php              which version this is, whether there is a
  *                                   newer one, and whether it can be installed
  *   php bin/update.php --install    installs it, after you type its number
+ *   php bin/update.php --back       puts back the backup the last update made,
+ *                                   after you type that version's number:
+ *                                   everything changed since is lost
  *   php bin/update.php --continue   goes on with an update that was begun,
  *                                   here or in a browser, to its end
  *
@@ -30,9 +33,9 @@ $basePath = dirname(__DIR__);
 $engine   = $basePath . '/updating/run.php';
 $do       = $argv[1] ?? '';
 
-if (count($argv) > 2 || !in_array($do, ['', '--install', '--continue', '--step'], true))
+if (count($argv) > 2 || !in_array($do, ['', '--install', '--back', '--continue', '--step'], true))
 	{
-	fwrite(STDERR, "Usage: php bin/update.php [--install | --continue]\n");
+	fwrite(STDERR, "Usage: php bin/update.php [--install | --back | --continue]\n");
 	exit(2);
 	}
 
@@ -127,7 +130,7 @@ $finish = static function () use ($engine, $basePath): int
 			{
 			if (($j['problem'] ?? null) !== null && $said !== $j['problem'])
 				{
-				echo '  ', $said = $j['problem'], "\n  Everything is being put back as it was.\n";
+				echo '  ', $said = $j['problem'], "\n  The site opens again as it was before.\n";
 				}
 
 			echo '  ', $j['phase'] === 'done' ? 'done' : 'next: ' . $j['phase'], "\n";
@@ -161,7 +164,7 @@ $finish = static function () use ($engine, $basePath): int
 		return 0;
 		}
 
-	echo $last['ok'] ? "\nThe site is on {$last['to']}.\n" : "\n{$last['to']} was not installed: {$last['problem']}\nThe site is as it was, on {$last['from']}.\n";
+	echo $last['ok'] ? "\nThe site is on {$last['to']}.\n" : "\n" . (($last['undo'] ?? false) ? 'The site did not go back to ' . $last['to'] : $last['to'] . ' was not installed') . ": {$last['problem']}\nThe site is as it was, on {$last['from']}.\n";
 
 	if ($last['ok'])
 		{
@@ -209,6 +212,36 @@ try
 	{
 	$db  = bfm_config()['db'];
 	$pdo = (new Connection(host: $db['host'], database: $db['database'], username: $db['username'], password: $db['password'], port: (int) $db['port']))->pdo();
+
+	if ($do === '--back')
+		{
+		$starter = new UpdateStarter($basePath);
+		$b       = $starter->wayBack($here);
+
+		if ($b === null)
+			{
+			echo "There is no backup to go back to.\n";
+			exit(1);
+			}
+
+		if (($why = $starter->whyNot(0, (new DatabaseBackup($pdo, ''))->size())) !== [])
+			{
+			echo "It cannot be done from here:\n  - ", implode("\n  - ", $why), "\n";
+			exit(1);
+			}
+
+		echo "The site was backed up on ", gmdate('M j, Y H:i', $b['when']), " UTC, before {$here} was installed, when it was on {$b['from']}.\n",
+			"Everything added or changed since then is lost. Type {$b['from']} to put it back: ";
+
+		if (trim((string) fgets(STDIN)) !== $b['from'])
+			{
+			echo "Nothing was done.\n";
+			exit(1);
+			}
+
+		$starter->back($here);
+		exit($finish());
+		}
 
 	$checker = new UpdateChecker(new HttpsReader(), UpdateStore::forPackage($basePath), ReleaseKeys::shipped(), $here);
 	echo $checker->look(), "\n";

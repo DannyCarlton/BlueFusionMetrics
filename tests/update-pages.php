@@ -115,7 +115,7 @@ require_once $basePath . '/core/pages/admin.php';
 					static fn (): bool => $may, new UpdateChecker($web, new UpdateStore($folder), $keys, $version),
 					static fn (): Platform => $c->get(Platform::class), $c->get(Permissions::class), $c->get(UserAccessStore::class),
 					$c->get(Settings::class), $c->get(SettingsStore::class), $c->get(ActivityLog::class), $c->get(Transaction::class),
-					new UpdateStarter($site), new UpdateStore($folder), $c->get(SessionContext::class), $c->get(\Bfm\Core\Auth\LoginThrottle::class), $c->get(\Bfm\Core\Auth\CredentialStore::class)));
+					new UpdateStarter($site), new UpdateStore($folder), $c->get(SessionContext::class), $c->get(\Bfm\Core\Auth\LoginThrottle::class), $c->get(\Bfm\Core\Auth\CredentialStore::class), static fn (): int => 0));
 				}
 
 			return $c->get(Deps::class);
@@ -223,6 +223,25 @@ require_once $basePath . '/core/pages/admin.php';
 			$b = $page($O);
 			$check('afterwards: "' . $part . '"', str_contains($b, $part) && ($ok || str_contains($b, 'It &lt;broke&gt;.')));
 			}
+
+		// --- going back (UPD Part 5)
+		UpdateFiles::clear($site . '/updating');
+		$O2 = $as($owner, true, '1.2.1');
+		$check('no backup: nothing about going back', !str_contains($page($O2), 'Going back to'));
+		$b = $site . '/storage/updates/20261219-150000-1.2.0-to-1.2.1-0123456789ab';
+		mkdir($b . '/db', 0700, true);
+		file_put_contents($b . '/plan.json', '{"replaced":[],"removed":[],"added":[]}');
+		file_put_contents($b . '/db/backup.json', json_encode(['format' => 1, 'id' => 'x', 'tables' => [], 'files' => [], 'finished' => '2026-12-19T15:00:00Z']));
+		$check('a backup: going back, with what is lost, and a password', str_contains($p = $page($O2), 'Go back to 1.2.0') && str_contains($p, 'Dec 19, 2026 9:00 AM') && str_contains($p, 'Everything added or changed since then is lost') && str_contains($p, 'id="back-password"'));
+		$check('not on the version before', !str_contains($page($O), 'Go back to'));
+		$undo = static fn (Deps $d, array $post): \Bfm\Core\Http\Response => updates_back($req('POST', '/admin/updates/back', [], $post), $d);
+		$check('going back: 404 to a member', $not(static fn () => $undo($as($mel, null), ['version' => '1.2.0', 'current_password' => 'Owner-pass-upd-77'])));
+		$r = $undo($O2, ['version' => '1.2.0', 'current_password' => 'wrong']);
+		$check('a wrong password: 422, said once, beside this form', $r->status === 422 && substr_count($r->body(), 'Your current password is wrong.') === 1 && !is_dir($site . '/updating'));
+		$r = $undo($O2, ['version' => '1.1.0', 'current_password' => 'Owner-pass-upd-77']);
+		$check('another version than the backup\'s: refused', $r->status === 422 && str_contains($r->body(), 'not there any more') && !is_dir($site . '/updating'));
+		$r = $undo($O2, ['version' => '1.2.0', 'current_password' => 'Owner-pass-upd-77']);
+		$check('the right one: the site is closed, to go back', $r->status === 303 && (UpdateRun::journal($site)['undo'] ?? null) === basename($b) && UpdateRun::journal($site)['to'] === '1.2.0');
 
 		$check('no page above printed a template word', $raw === 0);
 		$check('the General tab does not repeat it', !in_array('updates.check', array_column(admin_general_settings($O), 'key'), true));

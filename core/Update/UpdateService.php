@@ -29,7 +29,7 @@ use Bfm\Core\Settings\SettingsStore;
  * logged as any setting is.
  *
  * install() needs the Owner's own password (a wrong one counts toward the
- * login lockout), writes one line to the Site log and closes the site; the
+ * login lockout; goBack() too), writes one line to the Site log and closes the site; the
  * rest is UpdateRun's, from the next request on.
  */
 final class UpdateService
@@ -37,6 +37,7 @@ final class UpdateService
 	/**
 	 * @param \Closure():bool     $mayUse   whether the person making the request may
 	 * @param \Closure():Platform $platform the database's version, asked only on the page
+	 * @param \Closure():int      $size     the bytes the site's tables take, asked only when there is something to install
 	 */
 	public function __construct(
 		private readonly \Closure $mayUse,
@@ -53,6 +54,7 @@ final class UpdateService
 		private readonly SessionContext $session,
 		private readonly LoginThrottle $throttle,
 		private readonly CredentialStore $users,
+		private readonly \Closure $size,
 	)
 		{
 		}
@@ -65,7 +67,8 @@ final class UpdateService
 
 	/**
 	 * @return array{version:string, newest:bool, on:bool, at:?int, good:?int, problem:?string, zone:string,
-	 *               last:?array{from:string, to:string, ok:bool, problem:?string, ended:int, backup:?string},
+	 *               last:?array{from:string, to:string, ok:bool, undo:bool, problem:?string, ended:int, backup:?string},
+	 *               back:?array{name:string, from:string, when:int},
 	 *               new:?array{version:string, released:string, notes:string, small:bool, whyNot:list<string>, byHand:list<string>, changed:list<string>}}
 	 *              whyNot: this PHP or database cannot run it; byHand: it could, but this copy cannot replace its own files;
 	 *              changed: shipped files someone changed here
@@ -82,11 +85,12 @@ final class UpdateService
 			{
 			$whyNot = $new->whyNot($here, PHP_VERSION, ($this->platform)()->version);
 			// Only asked when there is something to install: it tries every part of the site.
-			$byHand = $whyNot === [] ? $this->starter->whyNot($new->zipBytes) : [];
+			$byHand = $whyNot === [] ? $this->starter->whyNot($new->zipBytes, ($this->size)()) : [];
 			}
 
 		return $this->checker->lastCheck() + [
 			'last'    => $this->known->lastUpdate(),
+			'back'    => $this->starter->wayBack($here),
 			'version' => $here,
 			'newest'  => $this->checker->isNewest(),
 			'on'      => $this->settings->bool('updates.check'),
@@ -138,15 +142,8 @@ final class UpdateService
 			throw new UpdateRefused('That is not the newest version any more. Look at what is new below, then install it.');
 			}
 
-		$me      = $this->session->user();
-		$problem = $me === null ? 'Log in again.' : OwnPassword::problem($this->throttle, $this->users, (int) $me->id, (string) $me->loginName, $password, $clientIp);
-
-		if ($problem !== null)
-			{
-			throw new UpdateRefused($problem, 1);
-			}
-
-		$why = $new->whyNot($here, PHP_VERSION, ($this->platform)()->version) ?: $this->starter->whyNot($new->zipBytes);
+		$this->password($password, $clientIp);
+		$why = $new->whyNot($here, PHP_VERSION, ($this->platform)()->version) ?: $this->starter->whyNot($new->zipBytes, ($this->size)());
 
 		if ($why !== [])
 			{
@@ -157,6 +154,46 @@ final class UpdateService
 		$this->log->record('site.update_begun', 'setting', null, null, ['from' => $here, 'to' => $new->version], name: $new->version);
 
 		return $this->starter->start($new, $here);
+		}
+
+	/**
+	 * Begins putting back the backup the last update made. Returns the token
+	 * for UpdateScreen::COOKIE. No line in the Site log: the log goes back
+	 * with the rest; the Updates page says it (last.json).
+	 *
+	 * @throws UpdateRefused as install()
+	 */
+	public function goBack(string $to, string $password, ?string $clientIp): string
+		{
+		$this->authorize();
+
+		$here = $this->checker->version();
+
+		if (($this->starter->wayBack($here)['from'] ?? null) !== $to)
+			{
+			throw new UpdateRefused('That backup is not there any more.');
+			}
+
+		$this->password($password, $clientIp);
+
+		if (($why = $this->starter->whyNot(0, ($this->size)())) !== [])
+			{
+			throw new UpdateRefused(implode(' ', $why));
+			}
+
+		return $this->starter->back($here);
+		}
+
+	/** @throws UpdateRefused code 1 */
+	private function password(string $password, ?string $clientIp): void
+		{
+		$me      = $this->session->user();
+		$problem = $me === null ? 'Log in again.' : OwnPassword::problem($this->throttle, $this->users, (int) $me->id, (string) $me->loginName, $password, $clientIp);
+
+		if ($problem !== null)
+			{
+			throw new UpdateRefused($problem, 1);
+			}
 		}
 
 	/** The switch. False when nothing changed. */

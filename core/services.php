@@ -2157,6 +2157,7 @@ return static function (array $config): \Closure
 				$c->get(SessionContext::class),
 				$c->get(LoginThrottle::class),
 				$c->get(CredentialStore::class),
+				static fn (): int => (new \Bfm\Core\Update\DatabaseBackup($c->get(\PDO::class), ''))->size(),
 				);
 			});
 
