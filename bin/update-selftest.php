@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /**
  * The updater's self-test (UPD; UPD-QUESTIONS-PROPOSED.md, Answers;
- * UPD-BUILDPLAN.md). No database, no web: keys made here and thrown away.
+ * UPD-BUILDPLAN.md). No web: keys made here and thrown away, and a made-up
+ * web reader. Only UP needs the database.
  *
  *   UK  the keys: two of ours fit, a short or broken one is refused, a copy
  *       without keys takes nothing
@@ -11,6 +12,13 @@ declare(strict_types=1);
  *       signature, the text, the key or any field is wrong
  *   UW  whether this site can take it: version, PHP, MariaDB; small fixes
  *   UL  the list of shipped files: made, read, what changed, what dropped
+ *
+ *   UH  the https reader: which addresses it may open (nothing is opened)
+ *   UC  looking for a version: what is kept, offered, and said when it fails
+ *   UJ  the daily job: when it looks and when it does not
+ *   UP  against the database: Access > Updates and the Projects page's box,
+ *       as the Owner of the first account and as everyone else
+ *       (tests/update-pages.php)
  *
  *   php bin\update-selftest.php
  */
@@ -24,10 +32,15 @@ if (PHP_SAPI !== 'cli')
 $basePath = dirname(__DIR__);
 require $basePath . '/core/bootstrap.php';
 
+use Bfm\Core\Update\HttpsReader;
 use Bfm\Core\Update\ReleaseKeys;
 use Bfm\Core\Update\ShippedFiles;
+use Bfm\Core\Update\UpdateChecker;
 use Bfm\Core\Update\UpdateFile;
+use Bfm\Core\Update\UpdateJob;
 use Bfm\Core\Update\UpdateRefused;
+use Bfm\Core\Update\UpdateStore;
+use Bfm\Core\Update\WebReader;
 
 $started = microtime(true);
 $pass    = 0;
@@ -301,6 +314,195 @@ $check('every path in this copy would be allowed', (static function () use ($bas
 
 	return true;
 	})());
+
+// ------------------------------------------------------------------ UH
+
+$section = 'UH';
+
+foreach ([
+	'https://bluefusionmetrics.com/download/update/',
+	'https://github.com/DannyCarlton/BlueFusionMetrics/releases/latest/download/update.json',
+	'https://release-assets.githubusercontent.com/github-production-release-asset/1?sp=r&sig=a%2Bb',
+	'https://objects.githubusercontent.com/x',
+	] as $a)
+	{
+	$check('may open ' . $a, HttpsReader::allowed($a));
+	}
+
+foreach ([
+	'http://bluefusionmetrics.com/download/update/', 'https://bluefusionmetrics.com.example.net/', 'https://evilgithub.com/', 'https://githubusercontent.com/x',
+	'https://a.b.githubusercontent.com/x', 'https://evil.net/.githubusercontent.com', 'https://github.com@evil.net/', 'https://evil.net@github.com/',
+	'https://github.com:8443/', 'https://127.0.0.1/', 'https://localhost/', 'https://[::1]/', 'file:///etc/passwd', '//github.com/x', '/download', '',
+	"https://github.com/x\r\nHost: y", 'https://github.com', 'https://gist.github.com/x', 'ftp://github.com/x',
+	] as $a)
+	{
+	$check('may not open ' . json_encode($a), !HttpsReader::allowed($a));
+	}
+
+foreach ([true, false] as $curl)
+	{
+	if ($curl && !function_exists('curl_init'))
+		{
+		continue;
+		}
+
+	$said = '';
+
+	try
+		{
+		(new HttpsReader($curl))->read('https://example.net/x', 100, 1);
+		}
+	catch (UpdateRefused $e)
+		{
+		$said = $e->getMessage();
+		}
+
+	$check(($curl ? 'by curl' : 'by streams') . ': another address is refused before anything is asked', str_contains($said, 'somewhere it should not'));
+	}
+
+// ------------------------------------------------------------------ UC
+
+$section = 'UC';
+$web = new class implements WebReader
+	{
+	public string $gives = '';
+	public ?string $fails = null;
+	public int $asked = 0;
+	/** @var list<mixed> */
+	public array $with = [];
+
+	public function read(string $address, int $maxBytes, int $seconds): string
+		{
+		$this->asked++;
+		$this->with = [$address, $maxBytes, $seconds];
+
+		return $this->fails === null ? $this->gives : throw new UpdateRefused($this->fails);
+		}
+	};
+$spot  = sys_get_temp_dir() . '/bfm-updates-' . bin2hex(random_bytes(6)) . '/updates';
+$now   = 1800000000;
+$clock = static function () use (&$now): int
+	{
+	return $now;
+	};
+$store   = new UpdateStore($spot);
+$checker = new UpdateChecker($web, $store, $keys, '1.2.0', $clock);
+$look    = static function () use ($checker): string
+	{
+	try
+		{
+		return $checker->look();
+		}
+	catch (UpdateRefused $e)
+		{
+		return 'refused: ' . $e->getMessage();
+		}
+	};
+
+$check('never looked: nothing known, nothing offered, no folder made', $checker->offered() === null && !$checker->isNewest() && $checker->lastCheck() === ['at' => null, 'good' => null, 'problem' => null] && !is_dir($spot));
+$web->gives = $sign($good, $one);
+$check('a newer one: found', $look() === 'BlueFusionMetrics 1.2.1 is ready.');
+$check('asked the one fixed address, 64 KB, 10 seconds', $web->with === ['https://bluefusionmetrics.com/download/update/', 65536, 10]);
+$check('and offered, read again from the file', $checker->offered()?->version === '1.2.1' && $checker->lastCheck() === ['at' => $now, 'good' => $now, 'problem' => null]);
+$check("the folder has its .htaccess, and no half-written file", is_file($spot . '/.htaccess') && count(glob($spot . '/*')) === 2);
+$check('a site already on it is offered nothing', (new UpdateChecker($web, $store, $keys, '1.2.1'))->offered() === null);
+
+$then = $now;
+$now += 90000;
+$web->fails = 'No way out.';
+$check('a look that fails says why', $look() === 'refused: No way out.');
+$check('and keeps the notice, and when it last worked', $checker->offered()?->version === '1.2.1' && $checker->lastCheck() === ['at' => $now, 'good' => $then, 'problem' => 'No way out.']);
+$web->fails = null;
+$web->gives = $sign(['version' => '1.3.0', 'zip' => ['address' => UpdateFile::ZIP_HOMES[0] . 'v1.3.0/bluefusionmetrics-1.3.0.zip'] + $good['zip']] + $good, $other);
+$check("another's notice is not kept", str_contains($look(), 'not signed by the maker') && $checker->offered()?->version === '1.2.1' && str_contains((string) $checker->lastCheck()['problem'], 'not signed'));
+
+$was = (string) file_get_contents($spot . '/notice.json');
+file_put_contents($spot . '/notice.json', str_replace('"signed":"', '"signed":"AA', $was));
+$check('a notice changed on the disk is the same as none, and proves nothing', $checker->offered() === null && !$checker->isNewest());
+file_put_contents($spot . '/notice.json', $was);
+$check('a copy with other keys does not take it', (new UpdateChecker($web, $store, ReleaseKeys::fromPems(['a' => $otherPub]), '1.2.0'))->offered() === null);
+
+$web->gives = $sign(['version' => '1.2.0', 'zip' => ['address' => UpdateFile::ZIP_HOMES[0] . 'v1.2.0/bluefusionmetrics-1.2.0.zip'] + $good['zip']] + $good, $one);
+$check('the newest withdrawn: nothing offered any more, no problem', $look() === '1.2.0 is the newest version.' && $checker->offered() === null && $checker->isNewest() && $checker->lastCheck()['problem'] === null);
+
+file_put_contents($spot . '/check.json', 'not json');
+$check('a broken check.json reads as never looked', $checker->lastCheck() === ['at' => null, 'good' => null, 'problem' => null]);
+
+$blocked = $spot . '/a-file';
+file_put_contents($blocked, 'x');
+$said = '';
+
+try
+	{
+	(new UpdateChecker($web, new UpdateStore($blocked . '/updates'), $keys, '1.2.0'))->look();
+	}
+catch (UpdateRefused $e)
+	{
+	$said = $e->getMessage();
+	}
+
+$check('a folder that cannot be written says so', str_contains($said, 'cannot write to storage/updates/'));
+unlink($blocked);
+
+// ------------------------------------------------------------------ UJ
+
+$section = 'UJ';
+$on  = true;
+$job = new UpdateJob($checker, static function () use (&$on): bool
+	{
+	return $on;
+	}, $clock);
+$asks = static function () use ($job, $web): string
+	{
+	$n = $web->asked;
+
+	return $job->run(10) . ' [' . ($web->asked - $n) . ']';
+	};
+$check('hourly, by the name updates', $job->name() === 'updates' && $job->everySeconds() === 3600);
+$on = false;
+$check('switched off: it asks nothing', $asks() === 'Looking for updates is switched off. [0]');
+$on = true;
+$web->gives = $sign($good, $one);
+$check('never looked: it looks', $asks() === 'BlueFusionMetrics 1.2.1 is ready. [1]');
+$now += 3600;
+$check('an hour later: it does not', $asks() === 'Looked less than a day ago. [0]');
+$now += 82790;
+$check('a day later, ten seconds short: it looks', $asks() === 'BlueFusionMetrics 1.2.1 is ready. [1]');
+$web->fails = 'No way out.';
+$now += 86400;
+$check('a look that fails is a result, not a fault', $asks() === 'Could not look: No way out. [1]');
+$now += 18000;
+$check('five hours after a failure: not yet', $asks() === 'Looked less than a day ago. [0]');
+$now += 3600;
+$check('six hours after: again', $asks() === 'Could not look: No way out. [1]');
+$now -= 900000;
+$web->fails = null;
+$check('a clock set back does not stop it', $asks() === 'BlueFusionMetrics 1.2.1 is ready. [1]');
+$job->run(2);
+$now += 90000;
+$job->run(2);
+$check('told it has 2 seconds, it asks for no more', $web->with[2] === 2);
+
+foreach (['notice.json', 'check.json', '.htaccess'] as $f)
+	{
+	unlink($spot . '/' . $f);
+	}
+
+rmdir($spot);
+rmdir(dirname($spot));
+
+// ------------------------------------------------------------------ UP
+
+$section = 'UP';
+
+if (($argv[1] ?? '') === '--no-db')
+	{
+	echo "  (UP skipped: --no-db)\n";
+	}
+else
+	{
+	require $basePath . '/tests/update-pages.php';
+	}
 
 printf("\nupdate-selftest: %d passed, %d failed (%.1f s)\n", $pass, $fail, microtime(true) - $started);
 exit($fail === 0 ? 0 : 1);

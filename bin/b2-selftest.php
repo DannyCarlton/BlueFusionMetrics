@@ -1587,10 +1587,10 @@ try
 	// sweep; their clean-ups after the hourly cleanup.
 	// M2 Part 6 step 6c: question files read for an import and never confirmed, after those.
 	$check('services: JobRegistry has notify, notify.due, notify.mail, notify.summary, mail, modules.reactions, search, cleanup,'
-		. ' modules.cleanups, modules.incoming, then modules.imports',
+		. ' modules.cleanups, modules.incoming, modules.imports, then updates (UPD Part 2)',
 		array_map(static fn (Job $j) => $j->name(), $container->get(JobRegistry::class)->all())
 		=== ['notify', 'notify.due', 'notify.mail', 'notify.summary', 'mail', 'modules.reactions', 'search', 'cleanup', 'modules.cleanups',
-		'modules.incoming', 'modules.imports']);
+		'modules.incoming', 'modules.imports', 'updates']);
 	$check('services: MailConfig from config.php', $container->get(MailConfig::class) instanceof MailConfig);
 	$check('services: MailQueue built', $container->get(MailQueue::class) instanceof MailQueue);
 	$check('services: Mailer built', $container->get(Mailer::class) instanceof Mailer);

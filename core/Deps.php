@@ -105,6 +105,8 @@ final class Deps
 		private readonly ?\Bfm\Core\Settings\LookService $look = null,
 		// U1 Part 1c. Optional for the same reason.
 		private readonly ?\Bfm\Core\Help\HelpService $help = null,
+		// UPD Part 2. Optional for the same reason.
+		private readonly ?\Bfm\Core\Update\UpdateService $updates = null,
 	)
 		{
 		}
@@ -613,6 +615,20 @@ final class Deps
 	public function modules(): \Bfm\Core\Modules\ModuleAdminService
 		{
 		return $this->modules;
+		}
+
+	/**
+	 * Access > Updates and the Projects page's box (UPD Part 2).
+	 *
+	 * A deliberate addition. Safe because it answers only an Owner of the
+	 * site's first account, not acting for anyone (404, or no box, to anyone
+	 * else); it asks one fixed address, which no caller can choose, and takes
+	 * only a notice signed with a release key; the switch is logged. No
+	 * database handle, path or key comes back.
+	 */
+	public function updates(): \Bfm\Core\Update\UpdateService
+		{
+		return $this->updates ?? throw new \LogicException('This Deps was built without Updates.');
 		}
 
 	/**

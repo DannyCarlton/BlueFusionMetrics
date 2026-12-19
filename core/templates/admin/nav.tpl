@@ -18,6 +18,7 @@
      (roles.manage), $canSettings (settings.manage), $canModuleSettings
      (settings.manage and a module on here has a setting, M1 Part 6 step 13),
      $canModules (an Owner of the first account, M1 Part 5 step 12),
+     $canUpdates (the same people: Updates, UPD Part 2; 'updates'),
      $canLook (an Owner of this account, not acting for anyone: the Look
      tab, M3 Part 6a; 'look') and
      $canLog (log.view, C5), shared by the engine and decided by
@@ -26,7 +27,7 @@
      it holds a link. --}}
 <nav class="access-menu" aria-label="Access">
 <details class="access-menu-fold">
-	<summary class="btn btn-secondary">Menu: <span class="access-menu-here">{{ ['people' => 'People', 'roles' => 'Roles and Limits', 'access' => ($canRoles ? 'Who can do what' : 'What I can do'), 'projects' => 'All ' . bfm_label('project', true, true), 'settings' => 'General', 'look' => 'Look', 'logins' => 'Logins', 'files' => bfm_label('file', true), 'file-kinds' => 'File kinds', 'mail' => 'Mail', 'search' => 'Search', 'words' => 'Words', 'module-settings' => 'Module settings', 'modules' => 'Modules', 'log' => 'Site log'][$tab] ?? 'Access' }}</span></summary> {{-- word: kinds of computer file --}}
+	<summary class="btn btn-secondary">Menu: <span class="access-menu-here">{{ ['people' => 'People', 'roles' => 'Roles and Limits', 'access' => ($canRoles ? 'Who can do what' : 'What I can do'), 'projects' => 'All ' . bfm_label('project', true, true), 'settings' => 'General', 'look' => 'Look', 'logins' => 'Logins', 'files' => bfm_label('file', true), 'file-kinds' => 'File kinds', 'mail' => 'Mail', 'search' => 'Search', 'words' => 'Words', 'module-settings' => 'Module settings', 'modules' => 'Modules', 'updates' => 'Updates', 'log' => 'Site log'][$tab] ?? 'Access' }}</span></summary> {{-- word: kinds of computer file --}}
 	<div class="access-menu-body">
 	<p class="access-group-name" id="access-group-people">People and access</p>
 	<ul class="nav flex-column access-group" aria-labelledby="access-group-people">
@@ -58,7 +59,7 @@
 		@endif
 	</ul>
 	@endif
-	@if ($canModules || $canModuleSettings || $canLog)
+	@if ($canModules || $canModuleSettings || $canUpdates || $canLog)
 	<p class="access-group-name" id="access-group-records">Records and modules</p>
 	<ul class="nav flex-column access-group" aria-labelledby="access-group-records">
 		@if ($canModules)
@@ -66,6 +67,9 @@
 		@endif
 		@if ($canModuleSettings)
 		<li><a class="nav-link{{ $tab === 'module-settings' ? ' active' : '' }}" href="{{ $base }}/admin/settings/modules" {{ $tab === 'module-settings' ? 'aria-current=page' : '' }}>@icon('sliders')Module settings</a></li>
+		@endif
+		@if ($canUpdates)
+		<li><a class="nav-link{{ $tab === 'updates' ? ' active' : '' }}" href="{{ $base }}/admin/updates" {{ $tab === 'updates' ? 'aria-current=page' : '' }}>@icon('arrow-repeat')Updates</a></li>
 		@endif
 		@if ($canLog)
 		<li><a class="nav-link{{ $tab === 'log' ? ' active' : '' }}" href="{{ $base }}/admin/log" {{ $tab === 'log' ? 'aria-current=page' : '' }}>@icon('journal-text')Site log</a></li>

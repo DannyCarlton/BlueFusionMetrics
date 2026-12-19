@@ -164,6 +164,7 @@
 		"admin.settings.words": "settings-words",
 		"admin.settings.look": "look",
 		"admin.settings.modules": "modules",
+		"admin.updates": "upgrading",
 		"admin.modules": "modules",
 		"admin.modules.review": "modules",
 		"admin.modules.accept_form": "modules",

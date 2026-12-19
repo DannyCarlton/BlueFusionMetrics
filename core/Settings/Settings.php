@@ -76,6 +76,12 @@ final class Settings
 			'How long the old address can undo a change of contact address.'],
 		'auth.invite_days' => ['int', 1, 30, 7, 'Invitation link works for (days)',
 			'How long the link in an invitation mail keeps working. "Send again" makes a new one and stops the old.'],
+
+		// UPD Part 2 (UPD-Q2 A): Access > Updates, for an Owner of the first
+		// account; only that account's value is read (one copy of the code
+		// serves every account).
+		'updates.check' => ['bool', 0, 1, 1, 'Look for a new version once a day',
+			'The site asks bluefusionmetrics.com once a day whether there is a newer version, and sends nothing about itself.'],
 		];
 
 	/** @var array<string, int> */

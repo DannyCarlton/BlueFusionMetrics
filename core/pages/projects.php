@@ -105,8 +105,28 @@ if (!function_exists('projects_index'))
 			// the tour's end; never while acting for someone; and only once the
 			// tour can run (its script is there: T1 Part 3), so nobody lands on
 			// the written steps expecting a tour.
+			// UPD Part 2 (UPD-Q1 A): a newer version, for whoever may install it.
+			'updateOffer'   => projects_update_offer($deps),
 			'tourOffer'     => $deps->help()->tourReady() && $deps->account()->tourOffered(),
 			]);
+		}
+	}
+
+if (!function_exists('projects_update_offer'))
+	{
+	/** The newer version's number, or null. The Projects page never fails over this: Access > Updates shows what is wrong. */
+	function projects_update_offer(Deps $deps): ?string
+		{
+		try
+			{
+			return $deps->updates()->offer();
+			}
+		catch (\Throwable $e)
+			{
+			$deps->log()->log('warning', 'The box about a new version could not be drawn.', ['error' => $e->getMessage()]);
+
+			return null;
+			}
 		}
 	}
 

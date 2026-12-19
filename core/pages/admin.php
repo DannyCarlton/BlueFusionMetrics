@@ -909,7 +909,8 @@ if (!function_exists('admin_general_settings'))
 		{
 		return array_values(array_filter(
 			$deps->settings()->all(),
-			static fn (array $s): bool => !str_starts_with($s['key'], 'files.') && !str_starts_with($s['key'], 'auth.'),
+			static fn (array $s): bool => !str_starts_with($s['key'], 'files.') && !str_starts_with($s['key'], 'auth.')
+				&& !str_starts_with($s['key'], 'updates.'),
 			));
 		}
 	}

@@ -36,6 +36,7 @@ final class Icons
 		'activity'               => 'a project\'s Activity tab; a feed line of any other kind',
 		'archive'                => 'Archive',
 		'arrow-counterclockwise' => 'Restore, Undo, Reopen',
+		'arrow-repeat'           => 'Updates (Access); Check now',
 		'bell'                   => 'Notifications; Email me about; Follow',
 		'bell-slash'             => 'Stop following',
 		'box-arrow-right'        => 'Log out',

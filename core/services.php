@@ -597,6 +597,19 @@ return static function (array $config): \Closure
 					}
 				});
 
+			// UPD Part 2: whether the admin tabs show "Updates": the same rule.
+			$engine->share('canUpdates', static function () use ($c): bool
+				{
+				try
+					{
+					return $c->get(\Bfm\Core\Modules\ModuleAdminService::class)->mayUse();
+					}
+				catch (\Throwable)
+					{
+					return false;
+					}
+				});
+
 			// M1 Part 6 step 13 (P6-Q2 A): whether the admin tabs show "Module
 			// settings": settings.manage, and a module on for this account has
 			// a setting. False on any fault: a tab must never break a page.
@@ -1829,6 +1842,27 @@ return static function (array $config): \Closure
 			// confirmed within the hour (storage/imports/). The site's own folder.
 			$jobs->add(new \Bfm\Core\Modules\Import\ImportSweepJob(\Bfm\Core\Modules\Import\ImportStore::forPackage(dirname(__DIR__))));
 
+			// UPD Part 2: a newer version, once a day. Last: it may wait on
+			// another server for some seconds, and nothing waits on it. Whether
+			// to look is the first account's setting.
+			$jobs->add(new \Bfm\Core\Update\UpdateJob(
+				$c->get(\Bfm\Core\Update\UpdateChecker::class),
+				static function () use ($pdo, $logger): bool
+					{
+					$first = (int) $pdo->query('SELECT MIN(`id`) FROM `accounts`')->fetchColumn();
+
+					if ($first === 0)
+						{
+						return false;
+						}
+
+					$tenant = new TenantContext();
+					$tenant->bind($first);
+
+					return (new Settings(new SettingsStore($pdo, $tenant), $logger))->bool('updates.check');
+					},
+				));
+
 			return $jobs;
 			});
 
@@ -2092,6 +2126,33 @@ return static function (array $config): \Closure
 		$c->shared(Settings::class, static function (Container $c): Settings
 			{
 			return new Settings($c->get(SettingsStore::class), $c->get(Logger::class));
+			});
+
+		// UPD Part 2: updates. The checker is machinery (the whole site's; no
+		// account); UpdateService asks who before it answers. Deps::updates().
+		$c->shared(\Bfm\Core\Update\UpdateChecker::class, static function (Container $c) use ($basePath): \Bfm\Core\Update\UpdateChecker
+			{
+			return new \Bfm\Core\Update\UpdateChecker(
+				new \Bfm\Core\Update\HttpsReader(),
+				\Bfm\Core\Update\UpdateStore::forPackage($basePath),
+				\Bfm\Core\Update\ReleaseKeys::shipped(),
+				bfm_core_version(),
+				);
+			});
+
+		$c->shared(\Bfm\Core\Update\UpdateService::class, static function (Container $c): \Bfm\Core\Update\UpdateService
+			{
+			return new \Bfm\Core\Update\UpdateService(
+				static fn (): bool => $c->get(\Bfm\Core\Modules\ModuleAdminService::class)->mayUse(),
+				$c->get(\Bfm\Core\Update\UpdateChecker::class),
+				static fn (): Platform => $c->get(Platform::class),
+				$c->get(Permissions::class),
+				$c->get(UserAccessStore::class),
+				$c->get(Settings::class),
+				$c->get(SettingsStore::class),
+				$c->get(ActivityLog::class),
+				$c->get(Transaction::class),
+				);
 			});
 
 		// M3 Part 6a (Q7 A): the Look tab. Deps::look().
@@ -3051,6 +3112,7 @@ return static function (array $config): \Closure
 				$c->get(\Bfm\Core\Words\WordsService::class),
 				$c->get(\Bfm\Core\Settings\LookService::class),
 				$c->get(\Bfm\Core\Help\HelpService::class),
+				$c->get(\Bfm\Core\Update\UpdateService::class),
 				);
 			});
 		};

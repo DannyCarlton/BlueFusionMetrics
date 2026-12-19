@@ -292,6 +292,12 @@ return static function (): \Closure
 			$r->get('/admin/settings/modules', ['settings-modules.php', 'settings_modules'], 'admin.settings.modules');
 			$r->post('/admin/settings/modules', ['settings-modules.php', 'settings_modules_save'], 'admin.settings.modules.save');
 
+			// Updates (UPD Part 2). Owners of the first account only:
+			// UpdateService answers 404 to anyone else.
+			$r->get('/admin/updates', ['updates.php', 'updates_index'], 'admin.updates');
+			$r->post('/admin/updates/check', ['updates.php', 'updates_check'], 'admin.updates.check');
+			$r->post('/admin/updates/switch', ['updates.php', 'updates_switch'], 'admin.updates.switch');
+
 			// The Modules tab (M1 Part 5 step 12; P5-Q2 A, P5-Q5 A, P5-Q6 A).
 			// Owners of the first account only: ModuleAdminService answers 404
 			// to anyone else. {token} is 32 hex characters; {id} a module id.

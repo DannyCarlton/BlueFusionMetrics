@@ -26,6 +26,8 @@
                        on /activity (null when there is no more)
      $tourOffer  true while the person has neither said No thanks to the
                  tour nor finished it (T1), and is not acting for someone
+     $updateOffer  a newer version's number, for an Owner of the first account
+                 (UPD Part 2), or null
        $emptyStart the page with no {projects} for someone who may start one
                    (T1 Part 3b, T1-Q17 A): 'first', or 'new' when some are
                    archived; the large button takes the tour's circle, and
@@ -44,6 +46,12 @@
 
 	@if ($notice !== null)
 	<p class="alert alert-success" role="status">{{ $notice }}</p>
+	@endif
+
+	@if (($updateOffer ?? null) !== null)
+	<div class="alert alert-info update-offer" role="status">
+		<p class="mb-0"><strong>BlueFusionMetrics {{ $updateOffer }} is ready.</strong> <a class="alert-link" href="{{ $base }}/admin/updates">See what is new</a></p>
+	</div>
 	@endif
 
 	@if ($tourOffer ?? false)
