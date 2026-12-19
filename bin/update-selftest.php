@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * The updater's self-test (UPD; UPD-QUESTIONS-PROPOSED.md, Answers;
  * UPD-BUILDPLAN.md). No web: keys made here and thrown away, and a made-up
- * web reader. Only UP needs the database.
+ * web reader. UP and UB need the database.
  *
  *   UK  the keys: two of ours fit, a short or broken one is refused, a copy
  *       without keys takes nothing
@@ -19,6 +19,8 @@ declare(strict_types=1);
  *   UP  against the database: Access > Updates and the Projects page's box,
  *       as the Owner of the first account and as everyone else
  *       (tests/update-pages.php)
+ *   UB  the database backup and its way back, in e1-selftest's test
+ *       database, claude_bfm_pptest (tests/update-backup.php)
  *
  *   php bin\update-selftest.php
  */
@@ -497,11 +499,13 @@ $section = 'UP';
 
 if (($argv[1] ?? '') === '--no-db')
 	{
-	echo "  (UP skipped: --no-db)\n";
+	echo "  (UP and UB skipped: --no-db)\n";
 	}
 else
 	{
 	require $basePath . '/tests/update-pages.php';
+	$section = 'UB';
+	require $basePath . '/tests/update-backup.php';
 	}
 
 printf("\nupdate-selftest: %d passed, %d failed (%.1f s)\n", $pass, $fail, microtime(true) - $started);

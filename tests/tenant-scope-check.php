@@ -50,6 +50,10 @@ const UNREAD = [
 	'core/Db/Schema/Schema.php::create'                => [1, 'a migration\'s CREATE TABLE, written by Blueprint::toSql(): not a row query'],
 	'core/Modules/ModuleData.php::plan'                => [1, 'fileQueries(): each holds "l.`account_id` = :a" and joins files on the same account_id'],
 	'core/Modules/ModuleData.php::write'               => [1, 'fileQueries(): as plan()'],
+	'core/Update/DatabaseBackup.php::settled'          => [1, 'SET SESSION: the connection\'s own settings put back, no row'],
+	'core/Update/DatabaseRestore.php::make'            => [1, 'a CREATE TABLE from the backup\'s own file, checked against its SHA-256'],
+	'core/Update/DatabaseRestore.php::rows'            => [1, 'the INSERTs of the whole site\'s backup: every account\'s rows on purpose (UPD Part 3)'],
+	'core/Update/DatabaseRestore.php::settled'         => [1, 'as DatabaseBackup::settled'],
 	'core/services.php::(file)'                        => [1, 'the CodeBase Engine\'s query runner for module sheets: SheetHostBfm writes "`account_id` = ?" into every query on a module table (its "What every query on a module table must meet")'],
 	];
 
