@@ -200,6 +200,8 @@ return [
 	'file_kinds.switched'   => ['site', false, true, '{actor} switched the list of allowed file kinds'], // word: a kind of computer file (24f reading 4)
 	'file_kind.added'       => ['site', false, true, '{actor} allowed a file kind'], // word: a kind of computer file (24f reading 4)
 	'file_kind.removed'     => ['site', false, true, '{actor} stopped allowing a file kind'], // word: a kind of computer file (24f reading 4)
+	// UPD Part 4: written before the backup, so it stays when the update is undone.
+	'site.update_begun'     => ['site', false, true, '{actor} began updating the site to version {thing}'],
 	'log.pruned'            => ['site', false, true, 'Old log entries were removed'],
 	// C8 Part 3: the Mail and Search tabs (section 9).
 	'mail.resent'           => ['site', false, true, '{actor} sent a failed mail again'],

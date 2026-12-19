@@ -61,6 +61,51 @@ final class HttpsReader implements WebReader
 
 	public function read(string $address, int $maxBytes, int $seconds): string
 		{
+		$body = '';
+		$this->fetch($address, $maxBytes, $seconds, static function (string $part) use (&$body): void
+			{
+			$body .= $part;
+			});
+
+		return $body;
+		}
+
+	public function save(string $address, string $path, int $maxBytes, int $seconds): void
+		{
+		$out = @fopen($path, 'wb');
+
+		if ($out === false)
+			{
+			throw new UpdateRefused('The new version could not be downloaded: the site cannot write it down.');
+			}
+
+		$ok = false;
+
+		try
+			{
+			$this->fetch($address, $maxBytes, $seconds, static function (string $part) use ($out): void
+				{
+				if (@fwrite($out, $part) !== strlen($part))
+					{
+					throw new UpdateRefused('The new version could not be downloaded: the disk is full, or the space this site may use is.');
+					}
+				});
+			$ok = true;
+			}
+		finally
+			{
+			fclose($out);
+
+			if (!$ok)
+				{
+				@unlink($path);
+				}
+			}
+		}
+
+	/** @param \Closure(string):void $take each part of what is there, once it is known to be it */
+	private function fetch(string $address, int $maxBytes, int $seconds, \Closure $take): void
+		{
 		$until = microtime(true) + max(1, $seconds);
 		$curl  = $this->curl ?? function_exists('curl_init');
 
@@ -83,7 +128,7 @@ final class HttpsReader implements WebReader
 				throw self::slow();
 				}
 
-			[$status, $next, $body] = $curl ? $this->byCurl($address, $maxBytes, $left) : $this->byStream($address, $maxBytes, $left);
+			[$status, $next, $got] = $curl ? $this->byCurl($address, $maxBytes, $left, $take) : $this->byStream($address, $maxBytes, $left, $take);
 
 			if ($status >= 300 && $status < 400 && $next !== null)
 				{
@@ -93,31 +138,32 @@ final class HttpsReader implements WebReader
 
 			if ($status === 404)
 				{
-				throw new UpdateRefused('There is no update notice at bluefusionmetrics.com at the moment.');
+				throw new UpdateRefused('There is nothing about updates at bluefusionmetrics.com at the moment.');
 				}
 
 			if ($status !== 200)
 				{
-				throw new UpdateRefused("The server that holds the update notice answered with an error ({$status}).");
+				throw new UpdateRefused("The server that holds the updates answered with an error ({$status}).");
 				}
 
-			if (strlen($body) > $maxBytes)
+			if ($got > $maxBytes)
 				{
-				throw new UpdateRefused('What came back about updates is too large to be an update notice.');
+				throw new UpdateRefused('What came back is larger than it should be.');
 				}
 
-			return $body;
+			return;
 			}
 
 		throw new UpdateRefused('The address for updates passed the site on too many times.');
 		}
 
-	/** @return array{0:int,1:?string,2:string} status, where it passes us on to, what came back (at most one byte over $max) */
-	private function byCurl(string $address, int $max, float $left): array
+	/** @return array{0:int,1:?string,2:int} status, where it passes us on to, how many bytes came (over $max: it was stopped there) */
+	private function byCurl(string $address, int $max, float $left, \Closure $take): array
 		{
-		$body = '';
+		$got  = 0;
 		$next = null;
 		$over = false;
+		$why  = null;
 		$ch   = curl_init($address);
 
 		curl_setopt_array($ch, [
@@ -139,15 +185,31 @@ final class HttpsReader implements WebReader
 
 				return strlen($line);
 				},
-			CURLOPT_WRITEFUNCTION     => static function ($ch, string $part) use (&$body, &$over, $max): int
+			CURLOPT_WRITEFUNCTION     => static function ($ch, string $part) use (&$got, &$over, &$why, $max, $take): int
 				{
-				$body .= substr($part, 0, $max + 1 - strlen($body));
+				if ((int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE) !== 200)
+					{
+					return strlen($part);        // the words of an error or of a passing-on: not wanted
+					}
 
-				if (strlen($body) > $max)
+				$got += strlen($part);
+
+				if ($got > $max)
 					{
 					$over = true;
 
 					return 0;        // enough: curl stops
+					}
+
+				try
+					{
+					$take($part);
+					}
+				catch (UpdateRefused $e)
+					{
+					$why = $e;
+
+					return 0;
 					}
 
 				return strlen($part);
@@ -159,6 +221,11 @@ final class HttpsReader implements WebReader
 		$status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 		unset($ch);
 
+		if ($why !== null)
+			{
+			throw $why;
+			}
+
 		if ($ok === false && !$over)
 			{
 			throw match (true)
@@ -169,11 +236,11 @@ final class HttpsReader implements WebReader
 				};
 			}
 
-		return [$status, $next, $body];
+		return [$status, $next, $got];
 		}
 
-	/** @return array{0:int,1:?string,2:string} */
-	private function byStream(string $address, int $max, float $left): array
+	/** @return array{0:int,1:?string,2:int} */
+	private function byStream(string $address, int $max, float $left, \Closure $take): array
 		{
 		$end = microtime(true) + $left;
 		$ctx = stream_context_create([
@@ -219,9 +286,9 @@ final class HttpsReader implements WebReader
 					}
 				}
 
-			$body = '';
+			$got = 0;
 
-			while (strlen($body) <= $max && !feof($in))
+			while ($status === 200 && $got <= $max && !feof($in))
 				{
 				$now = $end - microtime(true);
 
@@ -231,14 +298,19 @@ final class HttpsReader implements WebReader
 					}
 
 				stream_set_timeout($in, (int) $now, (int) (($now - (int) $now) * 1000000));
-				$part = fread($in, min(65536, $max + 1 - strlen($body)));
+				$part = fread($in, min(65536, $max + 1 - $got));
 
 				if ($part === false || (stream_get_meta_data($in)['timed_out'] ?? false))
 					{
 					throw self::slow();
 					}
 
-				$body .= $part;
+				$got += strlen($part);
+
+				if ($got <= $max && $part !== '')
+					{
+					$take($part);
+					}
 				}
 
 			fclose($in);
@@ -248,12 +320,12 @@ final class HttpsReader implements WebReader
 			restore_error_handler();
 			}
 
-		return [$status, $next, $body];
+		return [$status, $next, $got];
 		}
 
 	private static function slow(): UpdateRefused
 		{
-		return new UpdateRefused('The server that holds the update notice took too long to answer.');
+		return new UpdateRefused('The server that holds the updates took too long to answer.');
 		}
 
 	private static function unreachable(): UpdateRefused

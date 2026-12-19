@@ -2140,7 +2140,7 @@ return static function (array $config): \Closure
 				);
 			});
 
-		$c->shared(\Bfm\Core\Update\UpdateService::class, static function (Container $c): \Bfm\Core\Update\UpdateService
+		$c->shared(\Bfm\Core\Update\UpdateService::class, static function (Container $c) use ($basePath): \Bfm\Core\Update\UpdateService
 			{
 			return new \Bfm\Core\Update\UpdateService(
 				static fn (): bool => $c->get(\Bfm\Core\Modules\ModuleAdminService::class)->mayUse(),
@@ -2152,6 +2152,11 @@ return static function (array $config): \Closure
 				$c->get(SettingsStore::class),
 				$c->get(ActivityLog::class),
 				$c->get(Transaction::class),
+				new \Bfm\Core\Update\UpdateStarter($basePath),
+				\Bfm\Core\Update\UpdateStore::forPackage($basePath),
+				$c->get(SessionContext::class),
+				$c->get(LoginThrottle::class),
+				$c->get(CredentialStore::class),
 				);
 			});
 

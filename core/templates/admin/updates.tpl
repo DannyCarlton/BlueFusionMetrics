@@ -6,12 +6,15 @@
                  it is the newest
        $new      the newer version, or null: version, day, notesHtml, small
                  (only the last number went up), whyNot (a sentence for each
-                 reason this site cannot take it; none when it can)
+                 reason this site cannot take it; none when it can), byHand
+                 (why it cannot replace its own files), changed (shipped
+                 files someone changed here)
+       $last     how the last update ended: from, to, ok, problem, when; or null
+       $refused  why Install was refused: message, password (it was that); or null
        $isOn     whether the site looks once a day
        $looked   when it last looked, or null for never; $good when it last
                  got an answer; $problem why the last look failed, or null
-     Installing from here comes with UPD Part 4; until then the page leads to
-     the Upgrading help. --}}
+     Install posts the Owner's own password (UPD Part 4). --}}
 @extends('layout')
 
 @section('title', 'Updates')
@@ -27,6 +30,19 @@
 
 	@if ($notice !== null)
 	<p class="alert alert-success" role="status">{{ $notice }}</p>
+	@endif
+
+	@if ($last !== null && $last['ok'])
+	<p class="alert alert-success" role="status">Updated from {{ $last['from'] }} to {{ $last['to'] }} on {{ $last['when'] }}.</p>
+	@elseif ($last !== null)
+	<div class="alert alert-danger" role="status">
+		<p><strong>{{ $last['to'] }} could not be installed.</strong> {{ $last['problem'] }}</p>
+		<p>The site is as it was, on {{ $last['from'] }}. Tried {{ $last['when'] }}.</p>
+	</div>
+	@endif
+
+	@if ($refused !== null && $new === null)
+	<p class="alert alert-danger" role="alert">{{ $refused['message'] }}</p>
 	@endif
 
 	@if ($problem !== null)
@@ -67,12 +83,50 @@
 			</ul>
 		</div>
 		@else
-		<p>This site's PHP and database can run it. <a href="{{ $base }}/help/upgrading">Upgrading</a> in Help shows how to move to it.</p>
+		@if ($new['byHand'] !== [])
+		<div class="alert alert-warning mt-2">
+			<p><strong>This site cannot install it by itself.</strong> <a class="alert-link" href="{{ $base }}/help/upgrading">Upgrading</a> in Help shows how to do it by hand.</p>
+			<ul>
+				@foreach ($new['byHand'] as $why)
+				<li>{{ $why }}</li>
+				@endforeach
+			</ul>
+		</div>
 		@endif
-		<h4>What changed</h4>
+		@endif
+		<h4 class="mt-3">What changed</h4>
 		<div class="description">
 			{!! $new['notesHtml'] !!} {{-- raw: built by Markdown::toHtml, every tag ours --}}
 		</div>
+		@if ($new['whyNot'] === [] && $new['byHand'] === [])
+		<h4 class="mt-3">Install it</h4>
+		<p>It takes a few minutes. The site is closed to everyone while it runs: first the database and every file that will change are backed up, then the new version is put in and tried. If it does not work, everything is put back as it is now.</p> {{-- word: the site's own files on the server --}}
+		@if ($new['changed'] !== [])
+		<div class="alert alert-warning">
+			<p><strong>Someone changed these files on this server.</strong> The new version replaces them. The changed ones are kept in the backup.</p> {{-- word: files on the server --}}
+			<ul>
+				@foreach ($new['changed'] as $f)
+				<li>{{ $f }}</li>
+				@endforeach
+			</ul>
+		</div>
+		@endif
+		@if ($refused !== null)
+		<p class="alert alert-danger" role="alert">{{ $refused['message'] }}</p>
+		@endif
+		<form method="post" action="{{ $base }}/admin/updates/install" class="form-narrow">
+			@csrf
+			<input type="hidden" name="version" value="{{ $new['version'] }}">
+			<input type="text" name="username" autocomplete="username" value="{{ $currentUser->loginName }}" readonly hidden>
+			<div class="mb-3">
+				<label class="form-label" for="upd-password">Your own current password</label>
+				<input class="form-control" id="upd-password" name="current_password" type="password" autocomplete="current-password" required data-password-toggle {{ $refused !== null && $refused['password'] ? 'aria-invalid=true' : '' }}>
+			</div>
+			<p class="form-actions">
+				<button type="submit" class="btn btn-primary">Install {{ $new['version'] }}</button>
+			</p>
+		</form>
+		@endif
 	</section>
 	@endif
 

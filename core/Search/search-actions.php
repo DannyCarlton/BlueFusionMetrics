@@ -216,6 +216,7 @@ return [
 	// (ModuleCleanupJob), since its one line names no row.
 	'module.reaction_refused' => 'none',
 	'module.cleaned_up'     => 'none',
+	'site.update_begun'     => 'none',
 	// M1 Part 17 step 27b: a download changes nothing.
 	'module.data_downloaded' => 'none',
 	// Step 27c: "Delete its data" removes its rows' search entries itself, in

@@ -304,7 +304,8 @@ final class DatabaseRestore
 		{
 		$lock = "CONCAT('bfm_update_', LEFT(SHA1(DATABASE()), 24))";
 
-		if ((int) $this->pdo->query("SELECT GET_LOCK({$lock}, 0)")->fetchColumn() !== 1)
+		// Ten seconds: a step that was cut off leaves its lock until the server notices.
+		if ((int) $this->pdo->query("SELECT GET_LOCK({$lock}, 10)")->fetchColumn() !== 1)
 			{
 			throw new BackupFailed('A step of this is running already. Wait a moment and try again.');
 			}

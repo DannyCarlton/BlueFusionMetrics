@@ -623,8 +623,9 @@ final class Deps
 	 * A deliberate addition. Safe because it answers only an Owner of the
 	 * site's first account, not acting for anyone (404, or no box, to anyone
 	 * else); it asks one fixed address, which no caller can choose, and takes
-	 * only a notice signed with a release key; the switch is logged. No
-	 * database handle, path or key comes back.
+	 * only a notice signed with a release key; the switch is logged;
+	 * installing needs that Owner's own password. No database handle, path
+	 * or key comes back.
 	 */
 	public function updates(): \Bfm\Core\Update\UpdateService
 		{

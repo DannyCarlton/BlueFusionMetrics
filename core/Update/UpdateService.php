@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace Bfm\Core\Update;
 
+use Bfm\Core\Auth\CredentialStore;
+use Bfm\Core\Auth\LoginThrottle;
+use Bfm\Core\Auth\OwnPassword;
+use Bfm\Core\Auth\SessionContext;
 use Bfm\Core\Db\Platform;
 use Bfm\Core\Db\Transaction;
 use Bfm\Core\Http\NotFound;
@@ -23,6 +27,10 @@ use Bfm\Core\Settings\SettingsStore;
  *
  * The switch is the first account's setting updates.check; changing it is
  * logged as any setting is.
+ *
+ * install() needs the Owner's own password (a wrong one counts toward the
+ * login lockout), writes one line to the Site log and closes the site; the
+ * rest is UpdateRun's, from the next request on.
  */
 final class UpdateService
 	{
@@ -40,6 +48,11 @@ final class UpdateService
 		private readonly SettingsStore $store,
 		private readonly ActivityLog $log,
 		private readonly Transaction $transaction,
+		private readonly UpdateStarter $starter,
+		private readonly UpdateStore $known,
+		private readonly SessionContext $session,
+		private readonly LoginThrottle $throttle,
+		private readonly CredentialStore $users,
 	)
 		{
 		}
@@ -52,7 +65,10 @@ final class UpdateService
 
 	/**
 	 * @return array{version:string, newest:bool, on:bool, at:?int, good:?int, problem:?string, zone:string,
-	 *               new:?array{version:string, released:string, notes:string, small:bool, whyNot:list<string>}}
+	 *               last:?array{from:string, to:string, ok:bool, problem:?string, ended:int, backup:?string},
+	 *               new:?array{version:string, released:string, notes:string, small:bool, whyNot:list<string>, byHand:list<string>, changed:list<string>}}
+	 *              whyNot: this PHP or database cannot run it; byHand: it could, but this copy cannot replace its own files;
+	 *              changed: shipped files someone changed here
 	 */
 	public function page(): array
 		{
@@ -62,7 +78,15 @@ final class UpdateService
 		$new  = $this->checker->offered();
 		$here = $this->checker->version();
 
+		if ($new !== null)
+			{
+			$whyNot = $new->whyNot($here, PHP_VERSION, ($this->platform)()->version);
+			// Only asked when there is something to install: it tries every part of the site.
+			$byHand = $whyNot === [] ? $this->starter->whyNot($new->zipBytes) : [];
+			}
+
 		return $this->checker->lastCheck() + [
+			'last'    => $this->known->lastUpdate(),
 			'version' => $here,
 			'newest'  => $this->checker->isNewest(),
 			'on'      => $this->settings->bool('updates.check'),
@@ -72,7 +96,9 @@ final class UpdateService
 				'released' => $new->released,
 				'notes'    => $new->notes,
 				'small'    => $new->isSmallFixFor($here),
-				'whyNot'   => $new->whyNot($here, PHP_VERSION, ($this->platform)()->version),
+				'whyNot'   => $whyNot,
+				'byHand'   => $byHand,
+				'changed'  => $whyNot === [] && $byHand === [] ? $this->starter->changedByHand() : [],
 				],
 			];
 		}
@@ -92,6 +118,45 @@ final class UpdateService
 			{
 			return false;
 			}
+		}
+
+	/**
+	 * Begins the update to $version, the one the page showed. Returns the
+	 * token for UpdateScreen::COOKIE.
+	 *
+	 * @throws UpdateRefused with why in plain words; its code is 1 when it was the password
+	 */
+	public function install(string $version, string $password, ?string $clientIp): string
+		{
+		$this->authorize();
+
+		$new  = $this->checker->offered();
+		$here = $this->checker->version();
+
+		if ($new === null || $new->version !== $version)
+			{
+			throw new UpdateRefused('That is not the newest version any more. Look at what is new below, then install it.');
+			}
+
+		$me      = $this->session->user();
+		$problem = $me === null ? 'Log in again.' : OwnPassword::problem($this->throttle, $this->users, (int) $me->id, (string) $me->loginName, $password, $clientIp);
+
+		if ($problem !== null)
+			{
+			throw new UpdateRefused($problem, 1);
+			}
+
+		$why = $new->whyNot($here, PHP_VERSION, ($this->platform)()->version) ?: $this->starter->whyNot($new->zipBytes);
+
+		if ($why !== [])
+			{
+			throw new UpdateRefused(implode(' ', $why));
+			}
+
+		// Before the site closes: the backup then holds this line, and an update that is undone keeps it.
+		$this->log->record('site.update_begun', 'setting', null, null, ['from' => $here, 'to' => $new->version], name: $new->version);
+
+		return $this->starter->start($new, $here);
 		}
 
 	/** The switch. False when nothing changed. */

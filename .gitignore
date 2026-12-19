@@ -34,6 +34,7 @@ phpinfo_export.xml
 
 # The list of shipped files: written into each release zip, never kept here. A release key: never anywhere near here.
 /core/files.json
+/updating/
 *.key
 
 # Copies and editor leftovers.

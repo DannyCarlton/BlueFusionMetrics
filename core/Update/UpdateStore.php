@@ -11,6 +11,7 @@ namespace Bfm\Core\Update;
  *                same as none.
  *   check.json   when the site last looked, when it last succeeded, and why
  *                the last look failed
+ *   last.json    how the last update ended (written by UpdateRun)
  *
  * Files and not the database: going back to a database backup (Part 5) must
  * not change what is known here, and the folder holds the backups too. It is
@@ -71,6 +72,20 @@ final class UpdateStore
 			'good'    => $problem === null ? $now : $this->lastCheck()['good'],
 			'problem' => $problem,
 			], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+		}
+
+	/** How the last update ended (UpdateRun::finish), or null. @return array{from:string, to:string, ok:bool, problem:?string, ended:int, backup:?string}|null */
+	public function lastUpdate(): ?array
+		{
+		$in = json_decode((string) $this->get('last.json', 16384), true);
+
+		if (!is_array($in) || !is_string($in['from'] ?? null) || !is_string($in['to'] ?? null) || !is_bool($in['ok'] ?? null) || !is_int($in['ended'] ?? null))
+			{
+			return null;
+			}
+
+		return ['from' => $in['from'], 'to' => $in['to'], 'ok' => $in['ok'], 'problem' => is_string($in['problem'] ?? null) ? $in['problem'] : null,
+			'ended' => $in['ended'], 'backup' => is_string($in['backup'] ?? null) ? $in['backup'] : null];
 		}
 
 	private function get(string $name, int $max): ?string

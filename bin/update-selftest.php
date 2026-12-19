@@ -21,8 +21,14 @@ declare(strict_types=1);
  *       (tests/update-pages.php)
  *   UB  the database backup and its way back, in e1-selftest's test
  *       database, claude_bfm_pptest (tests/update-backup.php)
+ *   UR  an update from start to end, on a made-up site of a few files and the
+ *       same test database: done, failed at each step, cut off
+ *       (tests/update-run.php)
  *
- *   php bin\update-selftest.php
+ * Two parts, so a queue run stays well inside its 300 s: --part=1 runs all
+ * but UB, --part=2 UB; with none, both.
+ *
+ *   php bin\update-selftest.php [--part=1|2] [--no-db]
  */
 
 if (PHP_SAPI !== 'cli')
@@ -380,6 +386,10 @@ $web = new class implements WebReader
 
 		return $this->fails === null ? $this->gives : throw new UpdateRefused($this->fails);
 		}
+
+	public function save(string $address, string $path, int $maxBytes, int $seconds): void
+		{
+		}
 	};
 $spot  = sys_get_temp_dir() . '/bfm-updates-' . bin2hex(random_bytes(6)) . '/updates';
 $now   = 1800000000;
@@ -497,15 +507,34 @@ rmdir(dirname($spot));
 
 $section = 'UP';
 
-if (($argv[1] ?? '') === '--no-db')
+$part = 0;
+
+foreach (array_slice($argv, 1) as $a)
+	{
+	if (preg_match('/\A--part=([12])\z/', $a, $m) === 1)
+		{
+		$part = (int) $m[1];
+		}
+	}
+
+if (in_array('--no-db', $argv, true))
 	{
 	echo "  (UP and UB skipped: --no-db)\n";
 	}
 else
 	{
-	require $basePath . '/tests/update-pages.php';
-	$section = 'UB';
-	require $basePath . '/tests/update-backup.php';
+	if ($part !== 2)
+		{
+		require $basePath . '/tests/update-pages.php';
+		$section = 'UR';
+		require $basePath . '/tests/update-run.php';
+		}
+
+	if ($part !== 1)
+		{
+		$section = 'UB';
+		require $basePath . '/tests/update-backup.php';
+		}
 	}
 
 printf("\nupdate-selftest: %d passed, %d failed (%.1f s)\n", $pass, $fail, microtime(true) - $started);

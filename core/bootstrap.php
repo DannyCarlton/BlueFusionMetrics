@@ -2,6 +2,24 @@
 declare(strict_types=1);
 
 /**
+ * Not while the site is being updated (UPD Part 4): its files and its
+ * database are changing under whatever would start here. The front door
+ * (public/index.php) has its own check before this one; this one is for the
+ * commands in bin/, the server's cron above all. 75: try again later.
+ */
+if (!defined('BFM_UPDATING') && is_file(dirname(__DIR__) . '/updating/run.php'))
+	{
+	if (PHP_SAPI !== 'cli')
+		{
+		http_response_code(503);
+		header('Retry-After: 60');
+		}
+
+	echo "This site is being updated. Try again in a few minutes.\n";
+	exit(75);
+	}
+
+/**
  * The phar reader off before anything else (M1 Part 6b step 15c; see the
  * file).
  */

@@ -10,6 +10,9 @@ declare(strict_types=1);
  *                               is one, what changed, whether this site
  *                               can take it, and the switch
  *   POST /admin/updates/check   Check now                                    updates_check
+ *   POST /admin/updates/install the Owner's password: begins the update      updates_install
+ *                               (UPD Part 4); from then on every request
+ *                               goes to UpdateScreen until it is done
  *   POST /admin/updates/switch  look once a day, or not                      updates_switch
  *
  * After a change each POST redirects (303) with ?done=<code>, one of a fixed
@@ -20,6 +23,8 @@ use Bfm\Core\Deps;
 use Bfm\Core\Http\Request;
 use Bfm\Core\Http\Response;
 use Bfm\Core\Text\Markdown;
+use Bfm\Core\Update\UpdateRefused;
+use Bfm\Core\Update\UpdateScreen;
 
 if (!function_exists('updates_time'))
 	{
@@ -45,7 +50,8 @@ if (!function_exists('updates_time'))
 
 if (!function_exists('updates_index'))
 	{
-	function updates_index(Request $request, Deps $deps): Response
+	/** @param ?array{message:string, password:bool} $refused why Install was refused */
+	function updates_index(Request $request, Deps $deps, ?array $refused = null): Response
 		{
 		$u   = $deps->updates()->page();
 		$new = $u['new'];
@@ -73,7 +79,46 @@ if (!function_exists('updates_index'))
 			'looked'  => updates_time($u['at'], $u['zone']),
 			'good'    => updates_time($u['good'], $u['zone']),
 			'problem' => $u['problem'],
-			]));
+			'last'    => updates_last($u['last'], $u['zone']),
+			'refused' => $refused,
+			]), $refused === null ? 200 : 422);
+		}
+	}
+
+if (!function_exists('updates_last'))
+	{
+	/** How the last update ended: a failure until the next one, a success for a week. */
+	function updates_last(?array $last, string $zone): ?array
+		{
+		if ($last === null || ($last['ok'] && $last['ended'] < time() - 604800))
+			{
+			return null;
+			}
+
+		return $last + ['when' => updates_time($last['ended'], $zone)];
+		}
+	}
+
+if (!function_exists('updates_install'))
+	{
+	function updates_install(Request $request, Deps $deps): Response
+		{
+		try
+			{
+			$token = $deps->updates()->install((string) $request->post('version'), (string) $request->post('current_password'), $request->clientIp());
+			}
+		catch (UpdateRefused $e)
+			{
+			return updates_index($request, $deps, ['message' => $e->getMessage(), 'password' => $e->getCode() === 1]);
+			}
+
+		// Every request is UpdateScreen's now; the cookie tells it who may see the steps.
+		return Response::redirect('/admin/updates')->withCookie(UpdateScreen::COOKIE, $token, [
+			'path'     => $request->basePath() . '/',
+			'secure'   => $request->isSecure(),
+			'httponly' => true,
+			'samesite' => 'Strict',
+			]);
 		}
 	}
 

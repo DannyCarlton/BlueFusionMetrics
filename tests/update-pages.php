@@ -29,7 +29,12 @@ use Bfm\Core\Settings\Settings;
 use Bfm\Core\Settings\SettingsStore;
 use Bfm\Core\Update\UpdateChecker;
 use Bfm\Core\Update\UpdateRefused;
+use Bfm\Core\Update\ShippedFiles;
+use Bfm\Core\Update\UpdateFiles;
+use Bfm\Core\Update\UpdateRun;
+use Bfm\Core\Update\UpdateScreen;
 use Bfm\Core\Update\UpdateService;
+use Bfm\Core\Update\UpdateStarter;
 use Bfm\Core\Update\UpdateStore;
 use Bfm\Core\Update\WebReader;
 
@@ -49,6 +54,17 @@ require_once $basePath . '/core/pages/admin.php';
 	$folder    = sys_get_temp_dir() . '/bfm-updates-' . bin2hex(random_bytes(6));
 	$accountId = null;
 
+	// A site of three files for the updater to judge: never this copy.
+	$site = sys_get_temp_dir() . '/bfm-updsite-' . bin2hex(random_bytes(6));
+
+	foreach (array_merge(array_map(static fn (string $c): string => "core/{$c}.php", array_merge(UpdateStarter::ENGINE, ['Update/engine'])), ['core/bootstrap.php', 'public/index.php']) as $f)
+		{
+		UpdateFiles::folder(dirname($site . '/' . $f));
+		copy($basePath . '/' . $f, $site . '/' . $f);
+		}
+
+	file_put_contents($site . '/' . ShippedFiles::PATH, ShippedFiles::make($site, '1.2.0'));
+
 	$web = new class implements WebReader
 		{
 		public string $gives = '';
@@ -57,6 +73,10 @@ require_once $basePath . '/core/pages/admin.php';
 		public function read(string $address, int $maxBytes, int $seconds): string
 			{
 			return $this->fails === null ? $this->gives : throw new UpdateRefused($this->fails);
+			}
+
+		public function save(string $address, string $path, int $maxBytes, int $seconds): void
+			{
 			}
 		};
 
@@ -80,7 +100,7 @@ require_once $basePath . '/core/pages/admin.php';
 			};
 
 		// $may: null for the site's own service; true or false for one told so.
-		$as = static function (int $uid, ?bool $may, string $version = '1.2.0') use ($basePath, $cfg, $accountId, $sessions, $web, $folder, $keys): Deps
+		$as = static function (int $uid, ?bool $may, string $version = '1.2.0') use ($basePath, $cfg, $accountId, $sessions, $web, $folder, $site, $keys): Deps
 			{
 			$c = new Container();
 			((require $basePath . '/core/services.php')($cfg))($c);
@@ -94,7 +114,8 @@ require_once $basePath . '/core/pages/admin.php';
 				$c->shared(UpdateService::class, static fn (Container $c): UpdateService => new UpdateService(
 					static fn (): bool => $may, new UpdateChecker($web, new UpdateStore($folder), $keys, $version),
 					static fn (): Platform => $c->get(Platform::class), $c->get(Permissions::class), $c->get(UserAccessStore::class),
-					$c->get(Settings::class), $c->get(SettingsStore::class), $c->get(ActivityLog::class), $c->get(Transaction::class)));
+					$c->get(Settings::class), $c->get(SettingsStore::class), $c->get(ActivityLog::class), $c->get(Transaction::class),
+					new UpdateStarter($site), new UpdateStore($folder), $c->get(SessionContext::class), $c->get(\Bfm\Core\Auth\LoginThrottle::class), $c->get(\Bfm\Core\Auth\CredentialStore::class)));
 				}
 
 			return $c->get(Deps::class);
@@ -145,7 +166,7 @@ require_once $basePath . '/core/pages/admin.php';
 		$b = $page($O, 'looked');
 		$check('the newer one: its number, day, what changed as HTML, a small update', str_contains($b, 'BlueFusionMetrics 1.2.1 is ready') && str_contains($b, 'Released Jan 4, 2027')
 			&& str_contains($b, '<strong>Fixed</strong>') && str_contains($b, 'A small update') && str_contains($b, 'there is a newer version'));
-		$check('this site can run it: the way to the Upgrading help', str_contains($b, '/help/upgrading') && !str_contains($b, 'cannot use it yet'));
+		$check('this site can install it: the form, with a password', str_contains($b, 'Install 1.2.1') && str_contains($b, 'name="current_password"') && !str_contains($b, 'cannot use it yet') && !str_contains($b, 'cannot install it by itself'));
 
 		$home = static fn (Deps $d): string => projects_index($req('GET', '/projects'), $d)->body();
 		$check('the Projects page shows the box, with its link', str_contains($home($O), 'BlueFusionMetrics 1.2.1 is ready.') && str_contains($home($O), '/admin/updates'));
@@ -173,6 +194,36 @@ require_once $basePath . '/core/pages/admin.php';
 		$log->execute(['a' => $accountId]);
 		$check('each change is in the log', array_map(static fn (string $d): array => json_decode($d, true), $log->fetchAll(\PDO::FETCH_COLUMN))
 			== [['setting' => 'updates.check', 'from' => 1, 'to' => 0], ['setting' => 'updates.check', 'from' => 0, 'to' => 1]]);
+		// --- Install (UPD Part 4)
+		$web->fails = null;
+		$web->gives = $sign($good, $one);
+		updates_check($req('POST', '/admin/updates/check'), $O);
+		rename($site . '/core/files.json', $site . '/away');
+		$check('a copy that cannot replace its own files: says why, the help, and no form', str_contains($b = $page($O), 'cannot install it by itself') && str_contains($b, 'no list of its own files') && !str_contains($b, 'name="current_password"'));
+		rename($site . '/away', $site . '/core/files.json');
+		file_put_contents($site . '/core/bootstrap.php', "\n", FILE_APPEND);
+		$check('a file changed by hand is named', str_contains($page($O), '<li>core/bootstrap.php</li>'));
+		$ask = static fn (Deps $d, array $post): \Bfm\Core\Http\Response => updates_install($req('POST', '/admin/updates/install', [], $post), $d);
+		$check('Install: 404 to a member', $not(static fn () => $ask($as($mel, null), ['version' => '1.2.1', 'current_password' => 'Owner-pass-upd-77'])));
+		$r = $ask($O, ['version' => '1.2.1', 'current_password' => 'wrong one']);
+		$check('a wrong password: 422, said, the box marked, the site open', $r->status === 422 && str_contains($r->body(), 'Your current password is wrong.') && str_contains($r->body(), 'aria-invalid') && !is_dir($site . '/updating'));
+		$r = $ask($O, ['version' => '1.2.0', 'current_password' => 'Owner-pass-upd-77']);
+		$check('another version than the one offered: refused', $r->status === 422 && str_contains($r->body(), 'not the newest version any more') && !is_dir($site . '/updating'));
+		$r = $ask($O, ['version' => '1.2.1', 'current_password' => 'Owner-pass-upd-77']);
+		$k = $r->cookie(UpdateScreen::COOKIE);
+		$check('the right one: the site is closed, and only this browser gets the token', $r->status === 303 && is_file($site . '/updating/run.php') && $k !== null && $k['httponly'] && $k['samesite'] === 'Strict'
+			&& hash('sha256', (string) $k['value']) === (UpdateRun::journal($site)['token'] ?? ''));
+		$log = $pdo->prepare("SELECT target_name FROM activity_log WHERE account_id = :a AND action = 'site.update_begun'");
+		$log->execute(['a' => $accountId]);
+		$check('one line in the Site log', $log->fetchAll(\PDO::FETCH_COLUMN) === ['1.2.1']);
+
+		foreach ([[true, 'Updated from 1.2.0 to 1.2.1'], [false, '1.2.1 could not be installed.']] as [$ok, $part])
+			{
+			file_put_contents($folder . '/last.json', json_encode(['from' => '1.2.0', 'to' => '1.2.1', 'ok' => $ok, 'problem' => $ok ? null : 'It <broke>.', 'ended' => time() - 60, 'backup' => 'x']));
+			$b = $page($O);
+			$check('afterwards: "' . $part . '"', str_contains($b, $part) && ($ok || str_contains($b, 'It &lt;broke&gt;.')));
+			}
+
 		$check('no page above printed a template word', $raw === 0);
 		$check('the General tab does not repeat it', !in_array('updates.check', array_column(admin_general_settings($O), 'key'), true));
 		}
@@ -193,7 +244,9 @@ require_once $basePath . '/core/pages/admin.php';
 			$pdo->prepare('DELETE FROM accounts WHERE id = :a')->execute(['a' => $accountId]);
 			}
 
-		foreach (['notice.json', 'check.json', '.htaccess'] as $f)
+		UpdateFiles::clear($site);
+
+		foreach (['notice.json', 'check.json', 'last.json', '.htaccess'] as $f)
 			{
 			@unlink($folder . '/' . $f);
 			}

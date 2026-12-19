@@ -4,7 +4,11 @@ declare(strict_types=1);
 /**
  * Front controller.
  *
- * Two jobs, in order:
+ * Three jobs, in order:
+ *   0. While an update runs (updating/run.php is there), hand the request to
+ *      the updater's own copy. FIRST, and these lines stay as they are from
+ *      version to version: during an update this file may be the old one or
+ *      the new one, and either must lead there (UPD Part 4).
  *   1. Install gate -- send an unconfigured site to the installer. Runs BEFORE
  *      bootstrap, because bootstrap needs config/config.php.
  *   2. Boot the application and let the HTTP layer handle the request.
@@ -14,6 +18,13 @@ declare(strict_types=1);
  */
 
 $basePath = dirname(__DIR__);
+
+if (!defined('BFM_UPDATING') && is_file($basePath . '/updating/run.php'))
+	{
+	$run = require $basePath . '/updating/run.php';        // first: it brings the class below with it
+	\Bfm\Core\Update\UpdateScreen::answer($run, $basePath);
+	exit;
+	}
 
 // -------------------------------------------------------------- install gate
 //
