@@ -1,6 +1,8 @@
 # Upgrading
 
-This page shows how to move the site to a new version of BlueFusionMetrics. Nothing you made in the site is lost: you copy your own {=files} into the new version, and the site then updates its database (where everything the site stores is kept) without emptying it. Plan on about 45 minutes, at a quiet time.
+Since version 1.2.0 the site installs a new version itself, when its Owner clicks one button: see [Updates](help:updates). This page shows how to do it by hand, which is needed only to move a site on 1.0.0 or 1.1.0 to 1.2.0 (once), or when the Updates page says the site cannot install a version by itself.
+
+This page shows how to move the site to a new version of BlueFusionMetrics by hand. Nothing you made in the site is lost: you copy your own {=files} into the new version, and the site then updates its database (where everything the site stores is kept) without emptying it. Plan on about 45 minutes, at a quiet time.
 
 Modules, the add-ons that give the site extra pages, are updated separately, inside the site (see [Modules](help:modules)).
 
@@ -9,6 +11,7 @@ Modules, the add-ons that give the site extra pages, are updated separately, ins
 1. **Read the new version's notes.** Each version says what changed, both on https://bluefusionmetrics.com/download, where you get the new version, and in the {=file} CHANGELOG.md inside the zip. To read CHANGELOG.md, double-click the zip on your computer to open it, then open the {=folder} inside and double-click CHANGELOG.md. If it says a step is needed beyond this page, ask a technical helper.
 2. **Make a backup**, a saved copy of the database and of the bfm {=folder}, as [Backups](help:backups) shows. You need both to go back if something goes wrong.
 3. **Pick a quiet time.** For a few minutes in the middle, the site may show an error.
+4. **Make sure no update is running.** If the site says **This site is being updated**, or the bfm {=folder} holds a {=folder} named updating, wait until the site opens again (see [Updates](help:updates)). Do not start while it is there.
 
 ## Step 1: Unpack the new version beside the old one
 
@@ -16,7 +19,7 @@ These steps use cPanel, the most common control panel (the page where you manage
 
 1. In the control panel, open the **{=File} Manager** and go to your home {=folder}, where the bfm {=folder} is. If it opens inside public_html instead, click the house icon at the top left.
 2. Click **Upload**, choose the new zip {=file}, and wait until it is done. Back in the {=File} Manager, click **Reload**.
-3. Select the new zip {=file}, click **Extract**, then **Extract {=Files}**. A new {=folder} appears, such as bluefusionmetrics-1.1.0. Rename it to bfm-new (select it, click **Rename**).
+3. Select the new zip {=file}, click **Extract**, then **Extract {=Files}**. A new {=folder} appears, such as bluefusionmetrics-1.2.0. Rename it to bfm-new (select it, click **Rename**).
 
 ## Step 2: Copy your own {=files} into the new version
 
@@ -62,6 +65,8 @@ Keep bfm-old and your backup for a few weeks. When you are sure all is well, del
 
 ## Going back
 
+If the site moved to the new version by itself, on **Access** > **Updates**, go back there instead: see [Updates](help:updates). The steps below are for a version put in by hand.
+
 Database changes cannot be undone, so going back needs the backup. Rename bfm to bfm-new and bfm-old to bfm, then put back the database from the backup you made before you started: on [Backups](help:backups), do only the step that restores the database, not the home directory one. Anything done in the site since the backup is lost.
 
 ## For a technical helper
@@ -70,4 +75,5 @@ Database changes cannot be undone, so going back needs the backup. Rename bfm to
 - Unpack beside the old package; copy config/config.php, config/installed.lock, storage (unless config.php keeps uploads elsewhere), each module's {=folder} in modules and public/modules, and any theme added by hand in themes and public/themes. Delete public/install.php. Swap by renaming, so the web server's settings need no change. Where PHP's opcache never revalidates, restart PHP after the swap.
 - From the package's {=folder}, as the web server's user: php bin/migrate.php. It names the database server and PHP, lists each change (**migrated** and its name) and ends **Done.** with the count, or **Nothing to migrate.** A failing change stops it with the reason; fix it and run it again. Then php bin/migrate.php --status: no line may say **PENDING**.
 - If the version's notes ask for it, rebuild the search list: php bin/search-reindex.php (or see [Search settings](help:settings-search)).
+- From 1.2.0 on, the site can do all of this itself (see [Updates](help:updates)); where it may not replace its own {=files}, php bin/update.php --install does it from the package's {=folder}. An upgrade by hand stays possible: copy everything above, but never a {=folder} named updating (an update under way; finish it first with php bin/update.php --continue). storage/updates holds the updater's own backups and may come along with storage.
 - The web installer does not upgrade: once installed, it stays locked. Migrations go one way only; going back is the old package and the database backup.

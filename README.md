@@ -24,6 +24,10 @@ No Composer, no build step: the package runs as it is.
 
 See [INSTALL.md](INSTALL.md).
 
+## New versions
+
+From 1.2.0 a site finds new versions by itself and installs one when its Owner clicks **Install** on Access > Updates: each release is signed, the site backs up its database and the files it replaces first, and puts everything back if the new version does not start. Small fixes can install themselves at night (off to start). Where the site may not replace its own files, `php bin/update.php --install` does the same from the command line. A site on 1.0.0 or 1.1.0 moves to 1.2.0 by hand once. See [help/updates.md](help/updates.md) and, by hand, [help/upgrading.md](help/upgrading.md).
+
 ## The guide
 
 The user guide is in the [help](help/) folder, one Markdown file a topic. Inside a running site it is at /help, opened by the **Help** link in the top bar of every page, with each reader's own groups first.
@@ -46,7 +50,7 @@ Each module carries its own help, in the help folder inside the module (here, mo
 |---|---|
 | public | the web root: the only folder the web server serves |
 | config | config.php (written by the installer) and config.sample.php, which explains every setting |
-| storage | uploads, logs, caches, and mail saved instead of sent while trying the site out; must be writable by the web server |
+| storage | uploads, logs, caches, the updater's backups (storage/updates), and mail saved instead of sent while trying the site out; must be writable by the web server |
 | bin | command-line tools: database changes, BFM Cron, passwords, checks |
 | core | the site itself |
 | help | the user guide |
@@ -70,4 +74,4 @@ To run the self-tests yourself: a fresh clone, an empty MariaDB database and a u
     BFM_DB_PASSWORD=<that user's password> php tests/ci-setup.php --user=<user> --database=<empty database>
     php bin/c1-selftest.php
 
-and so on for each file in bin/ ending -selftest.php (m1 with --part=1 and 2, m2 with --part=1 to 4, e1 with --part=1 to 3). ci-setup.php makes a test site in the clone: never run it in a folder holding a real site (it refuses one with a config.php).
+and so on for each file in bin/ ending -selftest.php (m1 with --part=1 and 2, m2 with --part=1 to 5, e1 with --part=1 to 3, update with --part=1 and 2). ci-setup.php makes a test site in the clone: never run it in a folder holding a real site (it refuses one with a config.php).

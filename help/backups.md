@@ -1,6 +1,6 @@
 # Backups
 
-This page shows how to keep a backup, a saved copy of everything in the site, so you can get it all back if something goes wrong: a mistake, a broken upgrade, or a problem at your host. The site does not make backups by itself, so this is worth setting up before anyone starts relying on the site.
+This page shows how to keep a backup, a saved copy of everything in the site, so you can get it all back if something goes wrong: a mistake, a broken upgrade, or a problem at your host. The site makes a backup by itself only just before it installs a new version (see [Updates](help:updates)), and keeps it on the same server, the computer at your host where the site runs, so it is lost with it. Your own backups are still worth setting up before anyone starts relying on the site.
 
 ## What a backup must hold
 
@@ -45,4 +45,5 @@ Everyone's logins work as before, and the links in email already sent keep worki
 - The package: config/config.php (the database details and the two keys the site must keep; see [config.php](help:config)); storage (uploads in storage/{=files} unless config.php keeps them elsewhere, and backups of removed modules in storage/modules-removed; storage/cache can be left out); modules and public/modules; any theme added by hand in themes and public/themes.
 - Restore: the package back (or the same version unpacked and those {=folders} copied in); an empty database loaded with mysql -u bfm -p bluefusionmetrics < bfm-backup.sql; config.php's **db** part naming it. Then, from the package's {=folder}: php bin/file-check.php (changes nothing; reports an uploaded {=file} missing, changed, or on disk with no row; ends **Everything agrees.**) and php bin/migrate.php --status (no **PENDING**; if one, the package is newer than the database: php bin/migrate.php, see [Upgrading](help:upgrading)).
 - With the same config.php, logins and the **Stop these emails** links already sent keep working.
+- storage/updates holds the backups the updater made before each of its last two updates (each a db {=folder} of numbered .sql.gz {=files}, plain SQL, and the {=files} it replaced; see [Updates](help:updates)). They can be left out of your own backups.
 - **Download its data** on **Access** > **Modules** saves one module's rows as CSV {=files} for reading elsewhere; it cannot be loaded back, so it is not a backup.

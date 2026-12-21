@@ -18,7 +18,7 @@ chown -R www-data /home/you/bfm/config /home/you/bfm/storage /home/you/bfm/modul
 
 On Windows this usually needs nothing.
 
-On Linux, run the command-line tools in bin, and the cron line if you use one, as that same user (sudo -u www-data php bin/cron.php, say), with the same PHP the site uses: run as root, they leave files in storage the site cannot write.
+On Linux, run the command-line tools in bin, and the cron line if you use one, as that same user (sudo -u www-data php bin/cron.php, say), with the same PHP the site uses: run as root, they leave files in storage the site cannot write. bin/update.php is the one exception (step 6).
 
 ## 2. Point Apache at public
 
@@ -80,6 +80,16 @@ If the installer cannot write config/config.php, it shows the text to put there 
 - Set up backups of the database and the package's folder.
 - Log in, and add people on Access > People.
 
+## 6. New versions
+
+From 1.2.0 the site finds new versions and installs them itself, from Access > Updates ([help/updates.md](help/updates.md)): signed, backed up first, put back if the new version does not start. For that the web server's user must be able to write the whole package. Set up as in step 1, it cannot, and the Updates page says so: then the new version goes in from the package's folder with
+
+```
+sudo php bin/update.php --install
+```
+
+It is the one tool meant to run as root: each new file goes to whoever owned the old one, and what it writes under storage to storage's owner. php bin/update.php alone says what there is; --back goes back to the version before; --continue carries on an update that was cut off. A site on 1.0.0 or 1.1.0 moves to 1.2.0 by hand once ([help/upgrading.md](help/upgrading.md)).
+
 ## The guide's topics for the server
 
 | Topic | File |
@@ -89,7 +99,8 @@ If the installer cannot write config/config.php, it shows the text to put there 
 | config.php (every setting) | [help/config.md](help/config.md) |
 | BFM Cron (background work; the server's own scheduler) | [help/cron.md](help/cron.md) |
 | Sending mail (SMTP, testing, certificates) | [help/mail-setup.md](help/mail-setup.md) |
-| Upgrading | [help/upgrading.md](help/upgrading.md) |
+| Updates (new versions installed by the site, going back, bin/update.php) | [help/updates.md](help/updates.md) |
+| Upgrading by hand | [help/upgrading.md](help/upgrading.md) |
 | Backups (and restoring) | [help/backups.md](help/backups.md) |
 | Adding a theme or a module by folder | [help/themes-modules.md](help/themes-modules.md) |
 | Importing from ProjectPier (the trial run, the import, its report) | [help/import-projectpier.md](help/import-projectpier.md) |

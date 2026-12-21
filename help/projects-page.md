@@ -11,6 +11,7 @@ Until you take the tour, or click **No thanks**, a box at the top of this page i
 - **Due for you**: open {items} assigned to you that have a due date, in four groups: **Overdue**, **Today**, **Next 7 days** and **Later**. Each line names its {project} and its due date. Click one to open it. {Items} with no due date, {items} whose start day is still ahead, done ones and those in archived {projects} are left out.
 - **Due for** and a name: if you are responsible for someone (a child, say), their {items} are under their name, folded. Click the line to open it.
 - **All {projects}**: every {project} you can see, the {projects} inside each one indented beneath it, higher priority first, then by name. Beside each name: its kind (when a module gives it one), its status, **High priority** or **Low priority**, its due date, how many of its {items} are done (such as "4 of 7 done") and **Done** once it is marked done.
+- **BlueFusionMetrics 1.2.1 is ready.** (with the new version's number): a box only the site's Owner sees, when a new version of the site is out. **See what is new** opens **Access** > **Updates** (see [Updates](help:updates)).
 - **Recent activity**: the latest changes in every {project} you can see. **All activity, with filters** opens the full list. See [Activity](help:activity).
 
 Click the name of any {project} to open it. See [Each {project}'s overview](help:overview).

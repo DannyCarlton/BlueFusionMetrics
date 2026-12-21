@@ -16,7 +16,7 @@ Before anyone can use BlueFusionMetrics, it has to be put on the web. You do thi
 
 That is all you need to start. Later, you may want these:
 
-- [Moving to a new version](help:upgrading), when a new version of BlueFusionMetrics comes out.
+- [Updates](help:updates): when a new version of BlueFusionMetrics comes out, the site tells its Owner and installs it with one click. [Upgrading](help:upgrading) shows how to do it by hand, when the site cannot.
 - [Running work on a schedule](help:cron), if reminder emails must go out at an exact time.
 - [Moving over from ProjectPier](help:import-projectpier), only if you used ProjectPier before.
 

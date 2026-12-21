@@ -1,5 +1,25 @@
 # Changes
 
+## 1.2.0 (December 2026)
+
+From this version on, the site installs new versions itself. Moving from 1.0.0 or 1.1.0 to 1.2.0 is done by hand this
+once: follow the Help page Upgrading. The database does not change.
+
+**New**
+- The site finds new versions by itself: once a day it asks bluefusionmetrics.com, sending nothing about the site or its
+  people, and a box on the Projects page tells the Owner. It can be switched off.
+- Access > Updates, for the Owner: what changed in the new version, and Install with the Owner's own password. The site
+  closes for a few minutes, backs up its database and every file it replaces, puts the new version in and tries it. If
+  the new version does not start, everything is put back by itself. Every release is signed, and a site takes nothing
+  that is not.
+- Going back to the version before, on the same page, while the backup the last update made is there. Everything added
+  or changed since that update is lost, and the page says so first.
+- Small fixes by themselves (off to start): a version where only the last number goes up, such as 1.2.1, installs itself
+  at night, and each Owner gets an email afterwards. A bigger version always waits for the Owner.
+- bin/update.php does the same from the command line, for a server where the site may not change its own files, and
+  finishes an update that was cut off.
+- The Help page Updates; Upgrading, Backups, INSTALL.md and the AI helper files say what changed.
+
 ## 1.1.0 (December 2026)
 
 Updating from 1.0.0 changes the database: follow the Help page Upgrading (its step 4 does it). Nothing else is needed.

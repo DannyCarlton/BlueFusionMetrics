@@ -16,7 +16,7 @@ Click **Access** in the top bar. The Access pages have a menu down the left side
 
 - **People and access**: **People**, **Roles and Limits**, **Who can do what** (**What I can do** for someone who cannot manage roles) and **All {projects}**.
 - **Settings**: **General**, **Look**, **Logins**, **{Files}**, **{=File} kinds**, **Mail**, **Search** and **Words**.
-- **Records and modules**: **Modules**, **Module settings** and **Site log**.
+- **Records and modules**: **Modules**, **Module settings**, **Updates** (the Owner only) and **Site log**.
 
 Two pages for running the site are on your own account instead: click your name in the top bar, then **Act for someone** or **Locked-out users**.
 
@@ -45,5 +45,6 @@ These pages always use those three names.
 - [Look](help:look): the theme, the logo and the accent color.
 - [Modules](help:modules): adding, switching on and off, the data each keeps, and removing.
 - [Bundles](help:bundles): setting up several modules at once.
+- [Updates](help:updates): new versions of the site, installed with one click, and going back.
 - [The Site log](help:site-log): every change on the site.
 - [Every {project}](help:every-project): the whole list of {projects}.
