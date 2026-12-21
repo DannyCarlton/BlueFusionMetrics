@@ -82,6 +82,9 @@ final class Settings
 		// serves every account).
 		'updates.check' => ['bool', 0, 1, 1, 'Look for a new version once a day',
 			'The site asks bluefusionmetrics.com once a day whether there is a newer version, and sends nothing about itself.'],
+		// UPD Part 6 (UPD-Q1 A): off to start. Read only while updates.check is on.
+		'updates.auto' => ['bool', 0, 1, 0, 'Install small fixes by themselves',
+			'At night, a version that only fixes things (1.2.1 after 1.2.0) is installed without waiting for an Owner, and the Owners get an email.'],
 		];
 
 	/** @var array<string, int> */

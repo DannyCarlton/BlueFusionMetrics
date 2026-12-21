@@ -683,6 +683,7 @@ final class UpdateRun
 			'to'      => $this->j['to'],
 			'ok'      => $ok,
 			'undo'    => $this->j['undo'] !== null,
+			'auto'    => ($this->j['auto'] ?? false) === true,        // Part 6: the nightly job tells the Owners
 			'problem' => $this->j['problem'],
 			'begun'   => $this->j['begun'],
 			'ended'   => time(),

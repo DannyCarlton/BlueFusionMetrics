@@ -132,13 +132,14 @@ final class UpdateStarter
 
 	/**
 	 * Closes the site and leaves the update to the next request. Returns the
-	 * token for UpdateScreen::COOKIE.
+	 * token for UpdateScreen::COOKIE. $auto: begun by the nightly job
+	 * (UpdateAuto, Part 6), which nobody's page moves on: any request may.
 	 *
 	 * @throws UpdateRefused
 	 */
-	public function start(UpdateFile $new, string $from): string
+	public function start(UpdateFile $new, string $from, bool $auto = false): string
 		{
-		return $this->close($from, $new->version, ['address' => $new->zipAddress, 'bytes' => $new->zipBytes, 'sha256' => $new->zipSha256], null);
+		return $this->close($from, $new->version, ['address' => $new->zipAddress, 'bytes' => $new->zipBytes, 'sha256' => $new->zipSha256], null, $auto);
 		}
 
 	/**
@@ -154,7 +155,7 @@ final class UpdateStarter
 		}
 
 	/** @param ?array{address:string, bytes:int, sha256:string} $zip */
-	private function close(string $from, string $to, ?array $zip, ?string $undo): string
+	private function close(string $from, string $to, ?array $zip, ?string $undo, bool $auto = false): string
 		{
 		$dir = UpdateRun::folder($this->base);
 
@@ -185,6 +186,7 @@ final class UpdateStarter
 				'to'       => $to,
 				'zip'      => $zip,
 				'undo'     => $undo,
+				'auto'     => $auto,
 				'token'    => hash('sha256', $token),
 				'begun'    => time(),
 				'backup'   => gmdate('Ymd-His') . "-{$from}-to-{$to}-" . bin2hex(random_bytes(6)),

@@ -420,6 +420,64 @@ use Bfm\Core\Update\WebReader;
 		(new UpdateStarter($dir))->start($new, '1.2.0');
 		$out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg('require ' . var_export($dir . '/core/bootstrap.php', true) . '; echo "ran";') . ' 2>&1');
 		$check('a command (the server\'s cron) does not start meanwhile', str_contains($out, 'being updated') && !str_contains($out, 'ran'), $out);
+		UpdateFiles::clear($dir . '/updating');
+
+		// --- one the nightly job began (Part 6): nobody's page moves it on, so any request may, and the server's cron
+		$dir = $site();
+		copy($basePath . '/public/index.php', $dir . '/public/index.php');
+		copy($basePath . '/core/bootstrap.php', $dir . '/core/bootstrap.php');
+		$lay($dir, ['config/config.php' => '<?php return ' . var_export(['db' => ['database' => $name] + $cfg], true) . ';', 'bin/cron.php' => (string) file_get_contents($basePath . '/bin/cron.php')]);
+		$door = static function (array $get, string $uri = '/x') use ($dir): string
+			{
+			$p = proc_open([PHP_BINARY, '-r', '$_GET = ' . var_export($get, true) . '; $_SERVER["REQUEST_URI"] = ' . var_export($uri, true) . '; require ' . var_export($dir . '/public/index.php', true) . ';'],
+				[0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+			fclose($pipes[0]);
+			$out = (string) stream_get_contents($pipes[1]);
+			proc_close($p);
+
+			return $out;
+			};
+		$cron = static function () use ($dir): string
+			{
+			return (string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($dir . '/bin/cron.php') . ' 2>&1');
+			};
+		$phase = static fn (): ?string => UpdateRun::journal($dir)['phase'] ?? null;
+
+		(new UpdateStarter($dir))->start($new, '1.2.0');
+		$out = $cron();
+		$check('the server\'s cron, one an Owner began a moment ago: leaves it to them', str_contains($out, 'whoever began it is moving it on') && $phase() === 'wait', $out);
+		$out = $door([], '/cron/run');
+		$check('nor does a page\'s call to BFM Cron move it: an empty answer (204), no page', $out === '' && $phase() === 'wait', $out);
+		$x = json_decode((string) file_get_contents($dir . '/updating/journal.json'), true);
+		$x['last'] -= 60;
+		$x['zip']['address'] = 'https://example.net/x.zip';        // refused at once: no web here
+		file_put_contents($dir . '/updating/journal.json', json_encode($x));
+		$out = $cron();
+		clearstatcache();
+		$check('a minute without movement (a closed browser): the server\'s cron goes on with it, here to the end', str_contains($out, 'being updated to 1.2.1: done, the site is open') && !is_dir($dir . '/updating')
+			&& str_contains((string) $last($dir)['problem'], 'somewhere it should not') && $last($dir)['auto'] === false, $out);
+
+		// This time the new version's front door is a real one too, so a request still reaches the updater after the swap.
+		$real   = $zip(['public/index.php' => (string) file_get_contents($basePath . '/public/index.php')] + $next);
+		$before = $tree($dir);
+		(new UpdateStarter($dir))->start($notice($real), '1.2.0', true);
+		file_put_contents($dir . '/updating/update.zip', $real);        // no web in these processes
+		$out = $door(['updating' => 'step']);
+		$o   = json_decode($out, true);
+		$check('begun by the nightly job: a visitor\'s waiting page moves it on at once, and is told to ask again soon', ($o['open'] ?? null) === false && ($o['more'] ?? null) === true && $phase() !== 'wait' && !isset($o['steps']), $out);
+		$at  = $phase();
+		$out = $door([], '/bfm/cron/run');
+		$check('a page left open moves it on through its call to BFM Cron, and gets the empty answer as always', $out === '' && $phase() !== $at, $out . ' ' . $at . ' ' . $phase());
+
+		for ($n = 0; $n < 40 && is_file($dir . '/updating/run.php'); $n++)
+			{
+			$said = $cron();
+			clearstatcache();
+			}
+
+		// The new version's two steps run the real migrator and front door, which this made-up site has not got: it goes back, as it must.
+		$check('the server\'s cron takes it to the end, a step a minute, each in a process of its own', !is_dir($dir . '/updating') && $n >= 1 && str_contains($said, 'done, the site is open'), "{$n}: {$said}");
+		$check('… and what is kept says the nightly job began it, for the mail to the Owners', $last($dir)['auto'] === true && $last($dir)['to'] === '1.2.1' && $tree($dir) === $before, json_encode($last($dir)));
 
 		// --- bin/update.php, going on with an update begun elsewhere: its own two steps are real there, and this made-up site has no migrator
 		$dir = $site();

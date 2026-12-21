@@ -15,7 +15,8 @@ declare(strict_types=1);
  *                               goes to UpdateScreen until it is done
  *   POST /admin/updates/back    the Owner's password: puts back the backup  updates_back
  *                               the last update made (UPD Part 5)
- *   POST /admin/updates/switch  look once a day, or not                      updates_switch
+ *   POST /admin/updates/switch  look once a day, or not; install small      updates_switch
+ *                               fixes by themselves, or not (Part 6)
  *
  * After a change each POST redirects (303) with ?done=<code>, one of a fixed
  * set of messages.
@@ -69,15 +70,19 @@ if (!function_exists('updates_index'))
 			'notice'  => match ($request->query('done'))
 				{
 				'looked' => $new !== null ? 'Looked just now: there is a newer version.' : ($u['newest'] ? 'Looked just now: this is the newest version.' : null),
-				'on'     => 'Saved. The site looks for a new version once a day.',
-				'off'    => 'Saved. The site no longer looks by itself. Check now still works.',
-				'same'   => 'Nothing had changed.',
+				'on'       => 'Saved. The site looks for a new version once a day.',
+				'off'      => 'Saved. The site no longer looks by itself. Check now still works.',
+				'auto-on'  => 'Saved. Small fixes are installed by themselves at night, and the Owners get an email each time.',
+				'auto-off' => 'Saved. Every new version waits for an Owner to install it.',
+				'saved'    => 'Saved.',
+				'same'     => 'Nothing had changed.',
 				default  => null,
 				},
 			'version' => $u['version'],
 			'newest'  => $u['newest'],
 			'new'     => $new,
 			'isOn'    => $u['on'],
+			'isAuto'  => $u['auto'],
 			'looked'  => updates_time($u['at'], $u['zone']),
 			'good'    => updates_time($u['good'], $u['zone']),
 			'problem' => $u['problem'],
@@ -163,8 +168,16 @@ if (!function_exists('updates_switch'))
 	{
 	function updates_switch(Request $request, Deps $deps): Response
 		{
-		$on = $request->post('check') === '1';
+		$on      = $request->post('check') === '1';
+		$auto    = $request->post('auto') === '1';
+		$changed = $deps->updates()->setSwitches($on, $auto);
 
-		return Response::redirect('/admin/updates?done=' . ($deps->updates()->setOn($on) ? ($on ? 'on' : 'off') : 'same'));
+		return Response::redirect('/admin/updates?done=' . match ($changed)
+			{
+			[]                 => 'same',
+			['updates.check']  => $on ? 'on' : 'off',
+			['updates.auto']   => $auto ? 'auto-on' : 'auto-off',
+			default            => 'saved',
+			});
 		}
 	}

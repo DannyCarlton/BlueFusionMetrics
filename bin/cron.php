@@ -23,6 +23,37 @@ if (PHP_SAPI !== 'cli')
 	}
 
 $basePath = dirname(__DIR__);
+
+// While an update runs (updating/run.php is there), every other command waits (core/bootstrap.php), but the server's cron moves
+// the update on: one the nightly job began (UPD Part 6), or one nobody has moved for 45 seconds (UpdateScreen::mayGoOn's rule),
+// a step a minute, each in this fresh process. FIRST, and these lines stay as they are from version to version, as
+// public/index.php's: during an update this file may be the old one or the new one.
+if (is_file($basePath . '/updating/run.php'))
+	{
+	$run = require $basePath . '/updating/run.php';
+	$j   = \Bfm\Core\Update\UpdateRun::journal($basePath);
+
+	if ($j !== null && (($j['auto'] ?? false) === true || time() - (int) $j['last'] >= 45))
+		{
+		try
+			{
+			$now = $run->step(50);
+			$say = $now === null ? 'a step is running already' : ($now['phase'] === 'done' ? 'done, the site is open' : 'next: ' . $now['phase']);
+			}
+		catch (\Throwable $e)
+			{
+			$say = 'this step stopped: ' . ($e instanceof \Bfm\Core\Update\UpdateRefused ? $e->getMessage() : get_class($e)) . '; the next minute tries again';
+			}
+		}
+	else
+		{
+		$say = 'whoever began it is moving it on';
+		}
+
+	echo gmdate('Y-m-d H:i:s'), ' UTC, the site is being updated', $j === null ? '' : ' to ' . $j['to'], ': ', $say, "\n";
+	exit(0);
+	}
+
 require $basePath . '/core/bootstrap.php';
 
 use Bfm\Core\Container;

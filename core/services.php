@@ -1861,6 +1861,9 @@ return static function (array $config): \Closure
 
 					return (new Settings(new SettingsStore($pdo, $tenant), $logger))->bool('updates.check');
 					},
+				null,
+				// Part 6: tells the Owners about an update it began, and installs small fixes at night.
+				$c->get(\Bfm\Core\Update\UpdateAuto::class),
 				));
 
 			return $jobs;
@@ -2137,6 +2140,61 @@ return static function (array $config): \Closure
 				\Bfm\Core\Update\UpdateStore::forPackage($basePath),
 				\Bfm\Core\Update\ReleaseKeys::shipped(),
 				bfm_core_version(),
+				);
+			});
+
+		// UPD Part 6: small fixes by themselves, for UpdateJob. Machinery: everything
+		// it reads and writes is the first account's (one copy of the code serves
+		// every account), and it mails that account's Owners.
+		$c->shared(\Bfm\Core\Update\UpdateAuto::class, static function (Container $c) use ($basePath, $config): \Bfm\Core\Update\UpdateAuto
+			{
+			$pdo    = $c->get(\PDO::class);
+			$logger = $c->get(Logger::class);
+			$first  = static function () use ($pdo): TenantContext
+				{
+				$tenant = new TenantContext();
+				$tenant->bind((int) $pdo->query('SELECT MIN(`id`) FROM `accounts`')->fetchColumn());
+
+				return $tenant;
+				};
+			$zone = static fn (): string => (string) ($pdo->query('SELECT `timezone` FROM `accounts` ORDER BY `id` LIMIT 1')->fetchColumn() ?: 'UTC');
+
+			return new \Bfm\Core\Update\UpdateAuto(
+				$c->get(\Bfm\Core\Update\UpdateChecker::class),
+				new \Bfm\Core\Update\UpdateStarter($basePath),
+				\Bfm\Core\Update\UpdateStore::forPackage($basePath),
+				static fn (): bool => (new Settings(new SettingsStore($pdo, $first()), $logger))->bool('updates.auto'),
+				$zone,
+				static fn (): array => ['mariadb' => (new Platform($pdo))->version, 'database' => (new \Bfm\Core\Update\DatabaseBackup($pdo, ''))->size()],
+				static function (string $from, string $to) use ($pdo, $first): void
+					{
+					(new ActivityLog($pdo, $first(), null))->withLabel(\Bfm\Core\Update\UpdateAuto::LABEL)
+						->record('site.update_begun', 'setting', null, null, ['from' => $from, 'to' => $to], name: $to);
+					},
+				// Each active Owner of the first account with a confirmed address.
+				static function (string $template, array $data) use ($c, $pdo, $first, $basePath, $config, $logger): int
+					{
+					$tenant  = $first();
+					$account = $tenant->accountId();
+					$mail    = $c->get(MailConfig::class);
+					$siteUrl = rtrim((string) ($config['app']['url'] ?? ''), '/');
+					$mailer  = new Mailer($c->get(Engine::class), new MailQueue($pdo, $tenant, $mail->makeTransport($basePath . '/storage', $logger), $mail->builder(), $logger),
+						$mail, $siteUrl, static function () use ($pdo, $account): string
+							{
+							$s = $pdo->prepare('SELECT `name` FROM `accounts` WHERE `id` = :a');
+							$s->execute(['a' => $account]);
+
+							return (string) $s->fetchColumn();
+							});
+					$n = 0;
+
+					foreach (\Bfm\Core\Update\UpdateAuto::owners($pdo, $account) as ['name' => $name, 'address' => $address])
+						{
+						$n += $mailer->queue('notice.update', $address, $template, $data + ['displayName' => $name, 'updatesUrl' => $siteUrl . '/admin/updates'], $name) === null ? 0 : 1;
+						}
+
+					return $n;
+					},
 				);
 			});
 

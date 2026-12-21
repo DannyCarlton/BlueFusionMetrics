@@ -15,6 +15,7 @@
        $back     the backup the last update made: from (the version), day; or
                  null
        $isOn     whether the site looks once a day
+       $isAuto   whether small fixes are installed by themselves (Part 6)
        $looked   when it last looked, or null for never; $good when it last
                  got an answer; $problem why the last look failed, or null
      Install posts the Owner's own password (UPD Part 4). --}}
@@ -38,11 +39,11 @@
 	@if ($last !== null && $last['ok'] && $last['undo'])
 	<p class="alert alert-success" role="status">Went back from {{ $last['from'] }} to {{ $last['to'] }} on {{ $last['when'] }}.</p>
 	@elseif ($last !== null && $last['ok'])
-	<p class="alert alert-success" role="status">Updated from {{ $last['from'] }} to {{ $last['to'] }} on {{ $last['when'] }}.</p>
+	<p class="alert alert-success" role="status">Updated from {{ $last['from'] }} to {{ $last['to'] }}{{ $last['auto'] ? ' by itself, at night,' : '' }} on {{ $last['when'] }}.</p>
 	@elseif ($last !== null)
 	<div class="alert alert-danger" role="status">
-		<p><strong>{{ $last['undo'] ? 'The site could not go back to ' . $last['to'] . '.' : $last['to'] . ' could not be installed.' }}</strong> {{ $last['problem'] }}</p>
-		<p>The site is as it was, on {{ $last['from'] }}. Tried {{ $last['when'] }}.</p>
+		<p><strong>{{ $last['undo'] ? 'The site could not go back to ' . $last['to'] . '.' : $last['to'] . ' could not be installed' . ($last['auto'] ? ' by itself.' : '.') }}</strong> {{ $last['problem'] }}</p>
+		<p>The site is as it was, on {{ $last['from'] }}. Tried {{ $last['when'] }}.{{ $last['auto'] ? ' It is not tried again by itself.' : '' }}</p>
 	</div>
 	@endif
 
@@ -144,6 +145,16 @@
 				<span>Look for a new version once a day</span>
 			</label>
 			<p class="form-text" id="updates-check-help">The site asks bluefusionmetrics.com, which passes it on to GitHub, where the versions are kept. It sends nothing about this site or the people in it. As with any web address a computer opens, they can see this server's internet address. On to start.</p>
+		</div>
+		<div class="mb-3">
+			<label class="form-check" for="updates-auto">
+				<input class="form-check-input" type="checkbox" id="updates-auto" name="auto" value="1" {{ $isAuto ? 'checked' : '' }} aria-describedby="updates-auto-help">
+				<span>Install small fixes by themselves</span>
+			</label>
+			<p class="form-text" id="updates-auto-help">Only a version that fixes things, such as 1.2.1 after 1.2.0, and only at night, between 1 and 5 in the morning by the site's time zone. It is the same as installing it here: a backup first, the site closed for a few minutes, and everything put back if the new version does not work. Each Owner gets an email afterwards. A bigger version always waits for you. Off to start.</p>
+			@if ($isAuto && !$isOn)
+			<p class="form-text text-body-emphasis" id="updates-auto-off">This works only while the site looks for a new version once a day.</p>
+			@endif
 		</div>
 		<p class="form-actions">
 			<button type="submit" class="btn btn-primary">@icon('check-lg')Save</button>

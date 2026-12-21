@@ -194,6 +194,40 @@ require_once $basePath . '/core/pages/admin.php';
 		$log->execute(['a' => $accountId]);
 		$check('each change is in the log', array_map(static fn (string $d): array => json_decode($d, true), $log->fetchAll(\PDO::FETCH_COLUMN))
 			== [['setting' => 'updates.check', 'from' => 1, 'to' => 0], ['setting' => 'updates.check', 'from' => 0, 'to' => 1]]);
+		// --- small fixes by themselves (UPD Part 6)
+		$check('small fixes by themselves: off to start', preg_match('/id="updates-auto"[^>]*checked/', $page($O)) !== 1 && $O->updates()->page()['auto'] === false);
+		$check('switched on: saved, and said', str_ends_with((string) updates_switch($req('POST', '/admin/updates/switch', [], ['check' => '1', 'auto' => '1']), $O)->header('Location'), 'done=auto-on')
+			&& str_contains($b = $page($as($owner, true), 'auto-on'), 'Small fixes are installed by themselves at night') && preg_match('/id="updates-auto"[^>]*checked/', $b) === 1 && !str_contains($b, 'This works only while'));
+		$check('looking switched off, the other left on: the page says it waits on looking',
+			str_ends_with((string) updates_switch($req('POST', '/admin/updates/switch', [], ['auto' => '1']), $O)->header('Location'), 'done=off')
+			&& str_contains($page($as($owner, true)), 'This works only while the site looks for a new version once a day.'));
+		$check('both changed back at once: "Saved."', str_ends_with((string) updates_switch($req('POST', '/admin/updates/switch', [], ['check' => '1']), $O)->header('Location'), 'done=saved')
+			&& str_contains($page($as($owner, true), 'saved'), '>Saved.<'));
+		$log = $pdo->prepare("SELECT details FROM activity_log WHERE account_id = :a AND action = 'setting.changed' ORDER BY id");
+		$log->execute(['a' => $accountId]);
+		$check('each change in the log, the one setting each', array_slice(array_map(static fn (string $d): array => json_decode($d, true), $log->fetchAll(\PDO::FETCH_COLUMN)), 2)
+			== [['setting' => 'updates.auto', 'from' => 0, 'to' => 1], ['setting' => 'updates.check', 'from' => 1, 'to' => 0], ['setting' => 'updates.check', 'from' => 0, 'to' => 1],
+				['setting' => 'updates.auto', 'from' => 1, 'to' => 0]]);
+		$check('the General tab does not repeat it either', !in_array('updates.auto', array_column(admin_general_settings($O), 'key'), true));
+
+		// Who is mailed, and what (UpdateAuto): each active Owner with a confirmed address.
+		$pdo->prepare('UPDATE users SET contact_email = login_name, contact_verified_at = NOW() WHERE account_id = :a')->execute(['a' => $accountId]);
+		$mkUser('owen@upd.local', 'Owen Unconfirmed', true);
+		$gone = $mkUser('otto@upd.local', 'Otto Gone', true);
+		$pdo->prepare('UPDATE users SET contact_email = login_name, contact_verified_at = NOW(), is_active = 0 WHERE id = :u')->execute(['u' => $gone]);
+		$check('the Owners told: active, with a confirmed address; no member', \Bfm\Core\Update\UpdateAuto::owners($pdo, $accountId) === [['name' => 'Olive Owner', 'address' => 'owner@upd.local']]);
+		$composer = new \Bfm\Core\Mail\MailComposer($boot->get(\Bfm\Core\Template\Engine::class), 'The Update School', 'http://bfm.example.test');
+		$base     = ['displayName' => 'Olive Owner', 'updatesUrl' => 'http://bfm.example.test/admin/updates', 'from' => '1.2.0', 'to' => '1.2.1', 'when' => 'Jan 5, 2027 2:04 AM CST'];
+		$m = $composer->compose('notice.update', 'owner@upd.local', 'mail/update-done', $base + ['ok' => true, 'problem' => null]);
+		$check('the mail when it worked: what, when, and the way back', $m->subject === 'The Update School was updated to BlueFusionMetrics 1.2.1' && str_contains($m->text, 'installed BlueFusionMetrics 1.2.1 by itself')
+			&& str_contains($m->text, 'Jan 5, 2027 2:04 AM CST') && str_contains($m->html, 'href="http://bfm.example.test/admin/updates"') && str_contains($m->text, 'back to 1.2.0'), $m->text);
+		$m = $composer->compose('notice.update', 'owner@upd.local', 'mail/update-done', $base + ['ok' => false, 'problem' => 'It <broke>.']);
+		$check('the mail when it did not: why, as it was, not tried again', $m->subject === 'BlueFusionMetrics 1.2.1 could not be installed on The Update School' && str_contains($m->html, 'It &lt;broke&gt;.')
+			&& str_contains($m->text, 'put back as it was, on 1.2.0') && str_contains($m->text, 'will not try 1.2.1 again by itself'), $m->text);
+		$m = $composer->compose('notice.update', 'owner@upd.local', 'mail/update-waiting', $base + ['reasons' => ['It needs PHP 8.1 or newer.', 'Another <reason>.']]);
+		$check('the mail when it could not install by itself: each reason, once', $m->subject === 'BlueFusionMetrics 1.2.1 is ready for The Update School' && str_contains($m->html, '<li style="margin:0 0 4px 0;">It needs PHP 8.1 or newer.</li>')
+			&& str_contains($m->html, 'Another &lt;reason&gt;.') && str_contains($m->text, 'not get this email again for 1.2.1'), $m->text);
+
 		// --- Install (UPD Part 4)
 		$web->fails = null;
 		$web->gives = $sign($good, $one);
@@ -217,11 +251,12 @@ require_once $basePath . '/core/pages/admin.php';
 		$log->execute(['a' => $accountId]);
 		$check('one line in the Site log', $log->fetchAll(\PDO::FETCH_COLUMN) === ['1.2.1']);
 
-		foreach ([[true, 'Updated from 1.2.0 to 1.2.1'], [false, '1.2.1 could not be installed.']] as [$ok, $part])
+		foreach ([[true, false, 'Updated from 1.2.0 to 1.2.1 on'], [false, false, '1.2.1 could not be installed.'], [true, true, 'Updated from 1.2.0 to 1.2.1 by itself, at night, on'],
+			[false, true, 'It is not tried again by itself.']] as [$ok, $auto, $part])
 			{
-			file_put_contents($folder . '/last.json', json_encode(['from' => '1.2.0', 'to' => '1.2.1', 'ok' => $ok, 'problem' => $ok ? null : 'It <broke>.', 'ended' => time() - 60, 'backup' => 'x']));
+			file_put_contents($folder . '/last.json', json_encode(['from' => '1.2.0', 'to' => '1.2.1', 'ok' => $ok, 'auto' => $auto, 'problem' => $ok ? null : 'It <broke>.', 'ended' => time() - 60, 'backup' => 'x']));
 			$b = $page($O);
-			$check('afterwards: "' . $part . '"', str_contains($b, $part) && ($ok || str_contains($b, 'It &lt;broke&gt;.')));
+			$check('afterwards: "' . $part . '"', str_contains($b, $part) && ($ok || str_contains($b, 'It &lt;broke&gt;.')) && ($auto || !str_contains($b, 'by itself')));
 			}
 
 		// --- going back (UPD Part 5)

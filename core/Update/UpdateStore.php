@@ -12,6 +12,9 @@ namespace Bfm\Core\Update;
  *   check.json   when the site last looked, when it last succeeded, and why
  *                the last look failed
  *   last.json    how the last update ended (written by UpdateRun)
+ *   auto.json    what the nightly job has told the Owners (UpdateAuto): the
+ *                end of the last update it reported, the version it said it
+ *                could not install by itself
  *
  * Files and not the database: going back to a database backup (Part 5) must
  * not change what is known here, and the folder holds the backups too. It is
@@ -74,7 +77,7 @@ final class UpdateStore
 			], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 		}
 
-	/** How the last update ended (UpdateRun::finish), or null. @return array{from:string, to:string, ok:bool, undo:bool, problem:?string, ended:int, backup:?string}|null */
+	/** How the last update ended (UpdateRun::finish), or null. auto: begun by the nightly job. @return array{from:string, to:string, ok:bool, undo:bool, auto:bool, problem:?string, ended:int, backup:?string}|null */
 	public function lastUpdate(): ?array
 		{
 		$in = json_decode((string) $this->get('last.json', 16384), true);
@@ -84,8 +87,28 @@ final class UpdateStore
 			return null;
 			}
 
-		return ['from' => $in['from'], 'to' => $in['to'], 'ok' => $in['ok'], 'undo' => ($in['undo'] ?? null) === true, 'problem' => is_string($in['problem'] ?? null) ? $in['problem'] : null,
+		return ['from' => $in['from'], 'to' => $in['to'], 'ok' => $in['ok'], 'undo' => ($in['undo'] ?? null) === true, 'auto' => ($in['auto'] ?? null) === true, 'problem' => is_string($in['problem'] ?? null) ? $in['problem'] : null,
 			'ended' => $in['ended'], 'backup' => is_string($in['backup'] ?? null) ? $in['backup'] : null];
+		}
+
+	/** @return array{reported:?int, told:?string} UpdateAuto's: see the top */
+	public function autoState(): array
+		{
+		$in = json_decode((string) $this->get('auto.json', 4096), true);
+
+		return [
+			'reported' => is_int($in['reported'] ?? null) ? $in['reported'] : null,
+			'told'     => is_string($in['told'] ?? null) ? $in['told'] : null,
+			];
+		}
+
+	/**
+	 * @param array{reported:?int, told:?string} $state
+	 * @throws UpdateRefused when the folder cannot be written
+	 */
+	public function saveAutoState(array $state): void
+		{
+		$this->put('auto.json', (string) json_encode(['reported' => $state['reported'], 'told' => $state['told']], JSON_UNESCAPED_SLASHES));
 		}
 
 	private function get(string $name, int $max): ?string

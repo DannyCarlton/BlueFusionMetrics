@@ -13,6 +13,10 @@ use Bfm\Core\Cron\Job;
  *
  * A look that fails is a result, not a fault: a site whose server may not
  * open other addresses must not fill its log with it every day.
+ *
+ * With UpdateAuto (Part 6), each hour it also tells the Owners about an
+ * update it began that has ended (first, whatever the switches say), and,
+ * after looking, installs a small fix at night when updates.auto is on.
  */
 final class UpdateJob implements Job
 	{
@@ -27,6 +31,7 @@ final class UpdateJob implements Job
 		private readonly UpdateChecker $checker,
 		private readonly \Closure $on,
 		private readonly ?\Closure $clock = null,
+		private readonly ?UpdateAuto $auto = null,
 	)
 		{
 		}
@@ -43,11 +48,40 @@ final class UpdateJob implements Job
 
 	public function run(int $budgetSeconds): string
 		{
-		if (!($this->on)())
+		$said = [];
+
+		try
 			{
-			return 'Looking for updates is switched off.';
+			$said[] = $this->auto?->report();
+			}
+		catch (UpdateRefused $e)
+			{
+			$said[] = 'Could not tell the Owners: ' . $e->getMessage();
 			}
 
+		if (!($this->on)())
+			{
+			$said[] = 'Looking for updates is switched off.';
+			}
+		else
+			{
+			$said[] = $this->look($budgetSeconds);
+
+			try
+				{
+				$said[] = $this->auto?->install();
+				}
+			catch (UpdateRefused $e)
+				{
+				$said[] = 'Could not install by itself: ' . $e->getMessage();
+				}
+			}
+
+		return implode(' ', array_filter($said, static fn (?string $s): bool => $s !== null));
+		}
+
+	private function look(int $budgetSeconds): string
+		{
 		$last = $this->checker->lastCheck();
 		$now  = $this->clock === null ? time() : ($this->clock)();
 

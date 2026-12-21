@@ -6,6 +6,7 @@ declare(strict_types=1);
  * database are changing under whatever would start here. The front door
  * (public/index.php) has its own check before this one; this one is for the
  * commands in bin/, the server's cron above all. 75: try again later.
+ * bin/cron.php and bin/update.php look before this, and move the update on.
  */
 if (!defined('BFM_UPDATING') && is_file(dirname(__DIR__) . '/updating/run.php'))
 	{

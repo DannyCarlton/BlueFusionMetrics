@@ -16,6 +16,9 @@ declare(strict_types=1);
  *   UH  the https reader: which addresses it may open (nothing is opened)
  *   UC  looking for a version: what is kept, offered, and said when it fails
  *   UJ  the daily job: when it looks and when it does not
+ *   UA  small fixes by themselves (Part 6): only a small fix, only at night,
+ *       never past anything an Owner should see first, never again after it
+ *       failed or the site went back from it; the Owners mailed once
  *   UP  against the database: Access > Updates and the Projects page's box,
  *       as the Owner of the first account and as everyone else
  *       (tests/update-pages.php)
@@ -41,6 +44,10 @@ $basePath = dirname(__DIR__);
 require $basePath . '/core/bootstrap.php';
 
 use Bfm\Core\Update\HttpsReader;
+use Bfm\Core\Update\UpdateAuto;
+use Bfm\Core\Update\UpdateFiles;
+use Bfm\Core\Update\UpdateRun;
+use Bfm\Core\Update\UpdateStarter;
 use Bfm\Core\Update\ReleaseKeys;
 use Bfm\Core\Update\ShippedFiles;
 use Bfm\Core\Update\UpdateChecker;
@@ -502,6 +509,181 @@ foreach (['notice.json', 'check.json', '.htaccess'] as $f)
 
 rmdir($spot);
 rmdir(dirname($spot));
+
+// ------------------------------------------------------------------ UA
+
+$section = 'UA';
+$check('the night: 1:00 to 4:59 by the site\'s own clock', !UpdateAuto::isNight(1800000000 - 1800000000 % 86400 + 3599, 'UTC') && UpdateAuto::isNight(1800000000 - 1800000000 % 86400 + 3600, 'UTC')
+	&& UpdateAuto::isNight(1800000000 - 1800000000 % 86400 + 17999, 'UTC') && !UpdateAuto::isNight(1800000000 - 1800000000 % 86400 + 18000, 'UTC'));
+$midnight = (new DateTimeImmutable('2027-01-10 00:00:00', new DateTimeZone('America/Chicago')))->getTimestamp();
+$check('in the site\'s time zone, not the server\'s', UpdateAuto::isNight($midnight + 7200, 'America/Chicago') && !UpdateAuto::isNight($midnight + 7200, 'UTC'));
+$check('a zone it does not know is UTC', UpdateAuto::isNight(1800000000 - 1800000000 % 86400 + 7200, 'Nowhere/Else'));
+
+// A site of the updater's own files and a front door, in the temporary folder: never this copy.
+$aSite = sys_get_temp_dir() . '/bfm-auto-' . bin2hex(random_bytes(6));
+
+foreach (array_merge(array_map(static fn (string $c): string => "core/{$c}.php", array_merge(UpdateStarter::ENGINE, ['Update/engine'])), ['core/bootstrap.php', 'public/index.php']) as $f)
+	{
+	UpdateFiles::folder(dirname($aSite . '/' . $f));
+	copy($basePath . '/' . $f, $aSite . '/' . $f);
+	}
+
+file_put_contents($aSite . '/' . ShippedFiles::PATH, ShippedFiles::make($aSite, '1.2.0'));
+$aStore   = new UpdateStore($aSite . '/storage/updates');
+$aWeb     = new class implements WebReader
+	{
+	public string $gives = '';
+
+	public function read(string $address, int $maxBytes, int $seconds): string
+		{
+		return $this->gives;
+		}
+
+	public function save(string $address, string $path, int $maxBytes, int $seconds): void
+		{
+		}
+	};
+$aNow     = $midnight + 2 * 3600;        // 2:00 at night in Chicago
+$aClock   = static function () use (&$aNow): int
+	{
+	return $aNow;
+	};
+$aChecker = new UpdateChecker($aWeb, $aStore, $keys, '1.2.0', $aClock);
+$aOn      = true;
+$aPhp     = '8.3.6';
+$asked    = 0;
+$begun    = [];
+$mailed   = [];
+$auto     = static function () use ($aChecker, $aSite, $aStore, &$aOn, &$asked, &$begun, &$mailed, $aClock, &$aPhp): UpdateAuto
+	{
+	return new UpdateAuto($aChecker, new UpdateStarter($aSite), $aStore,
+		static function () use (&$aOn): bool
+			{
+			return $aOn;
+			},
+		static fn (): string => 'America/Chicago',
+		static function () use (&$asked): array
+			{
+			$asked++;
+
+			return ['mariadb' => '10.11.7', 'database' => 1000];
+			},
+		static function (string $from, string $to) use (&$begun): void
+			{
+			$begun[] = "{$from}>{$to}";
+			},
+		static function (string $template, array $data) use (&$mailed): int
+			{
+			$mailed[] = [$template, $data];
+
+			return 2;
+			},
+		$aClock, $aPhp);
+	};
+$notice = static function (string $version, array $more = []) use ($sign, $good, $one): string
+	{
+	return $sign(['version' => $version, 'zip' => ['address' => UpdateFile::ZIP_HOMES[0] . "v{$version}/bluefusionmetrics-{$version}.zip"] + $good['zip']] + $more + $good, $one);
+	};
+$offer = static function (string $version, array $more = []) use ($aWeb, $aChecker, $notice): void
+	{
+	$aWeb->gives = $notice($version, $more);
+	$aChecker->look();
+	};
+$closed = static fn (): bool => is_file($aSite . '/updating/run.php');
+$open   = static function () use ($aSite): void
+	{
+	UpdateFiles::clear($aSite . '/updating');
+	};
+$lastIs = static function (array $last) use ($aSite): void
+	{
+	file_put_contents($aSite . '/storage/updates/last.json', json_encode($last + ['problem' => null, 'begun' => 1, 'ended' => 1800000000, 'backup' => null]));
+	};
+
+$aOn = false;
+$check('switched off: it does nothing, and says nothing', $auto()->install() === null && $asked === 0 && $begun === []);
+$aOn = true;
+$check('nothing offered: nothing to install', $auto()->install() === 'Nothing to install by itself.' && $asked === 0);
+$offer('1.3.0');
+$check('1.3.0 after 1.2.0 is more than a small fix: it waits for an Owner', $auto()->install() === '1.3.0 is more than a small fix: it waits for an Owner.' && !$closed());
+$offer('1.2.1');
+$aNow = $midnight + 14 * 3600;
+$check('a small fix in the day: it waits for the night', $auto()->install() === '1.2.1 waits for the night.' && !$closed() && $asked === 0);
+$aNow = $midnight + 2 * 3600;
+$aPhp = '8.0.30';
+$said = $auto()->install();
+$check('at night, but this PHP cannot run it: not installed, and why', str_starts_with($said, '1.2.1 was not installed by itself: It needs PHP 8.1') && !$closed() && $begun === [], $said);
+$check('the Owners mailed once, with the reasons', count($mailed) === 1 && $mailed[0][0] === 'mail/update-waiting' && $mailed[0][1]['to'] === '1.2.1' && $mailed[0][1]['from'] === '1.2.0'
+	&& str_contains($mailed[0][1]['reasons'][0], 'PHP 8.1'));
+$auto()->install();
+$check('and not again the next hour', count($mailed) === 1);
+$aPhp = '8.3.6';
+file_put_contents($aSite . '/core/bootstrap.php', "<?php // changed by hand\n" . file_get_contents($aSite . '/core/bootstrap.php'));
+$said = $auto()->install();
+$check('a file changed by hand: not installed; it names the file, and the list is for an Owner to see', str_contains($said, 'core/bootstrap.php') && str_contains($said, 'An Owner should see') && !$closed(), $said);
+file_put_contents($aSite . '/core/bootstrap.php', file_get_contents($basePath . '/core/bootstrap.php'));
+$offer('1.2.2');
+$aPhp = '8.0.30';
+$auto()->install();
+$check('a newer small fix that cannot be installed either: told again, once', count($mailed) === 2 && $mailed[1][1]['to'] === '1.2.2');
+$aPhp = '8.3.6';
+$offer('1.2.1');
+$lastIs(['from' => '1.2.0', 'to' => '1.2.1', 'ok' => false, 'undo' => false, 'auto' => true]);
+$check('one that failed here before is not tried again by itself', $auto()->install() === '1.2.1 did not install here before: it waits for an Owner.' && !$closed());
+$lastIs(['from' => '1.2.1', 'to' => '1.2.0', 'ok' => true, 'undo' => true, 'auto' => false]);
+$check('nor one the site went back from', $auto()->install() === 'The site went back from 1.2.1: it waits for an Owner.' && !$closed());
+$lastIs(['from' => '1.1.9', 'to' => '1.2.0', 'ok' => true, 'undo' => false, 'auto' => false]);
+$said = $auto()->install();
+$j    = UpdateRun::journal($aSite);
+$check('at night, nothing in the way: it begins, the Site log\'s line first', $said === 'Began installing 1.2.1 by itself.' && $closed() && $begun === ['1.2.0>1.2.1'], $said);
+$check('the update\'s journal says the nightly job began it, and holds the signed zip', $j !== null && $j['auto'] === true && $j['from'] === '1.2.0' && $j['to'] === '1.2.1' && $j['zip']['sha256'] === $good['zip']['sha256']);
+$check('not twice at once', str_contains((string) (static function () use ($auto): string
+	{
+	try
+		{
+		return (string) $auto()->install();
+		}
+	catch (UpdateRefused $e)
+		{
+		return $e->getMessage();
+		}
+	})(), 'running already'));
+$open();
+
+// Telling the Owners afterwards.
+$mailed = [];
+$lastIs(['from' => '1.2.0', 'to' => '1.2.1', 'ok' => true, 'undo' => false, 'auto' => false]);
+$check('an update an Owner made: nothing to tell', $auto()->report() === null && $mailed === []);
+$lastIs(['from' => '1.2.0', 'to' => '1.2.1', 'ok' => true, 'undo' => false, 'auto' => true, 'ended' => 1800000100]);
+$check('one it made: the Owners told it worked', $auto()->report() === 'Installed 1.2.1 by itself; 2 Owners told.' && count($mailed) === 1 && $mailed[0][0] === 'mail/update-done'
+	&& $mailed[0][1]['ok'] === true && $mailed[0][1]['from'] === '1.2.0' && $mailed[0][1]['to'] === '1.2.1' && str_contains($mailed[0][1]['when'], 'Jan') && str_ends_with($mailed[0][1]['when'], 'CST'));
+$check('once', $auto()->report() === null && count($mailed) === 1);
+$aOn = false;
+$lastIs(['from' => '1.2.1', 'to' => '1.2.2', 'ok' => false, 'undo' => false, 'auto' => true, 'problem' => 'It broke.', 'ended' => 1800090000]);
+$check('one that failed, with the switch off since: told all the same, with why', $auto()->report() === '1.2.2 did not install by itself; 2 Owners told.' && count($mailed) === 2
+	&& $mailed[1][1]['ok'] === false && $mailed[1][1]['problem'] === 'It broke.');
+$aOn = true;
+
+// The hourly job with it: reports first, whatever the switches say; installs after looking.
+$aWeb->gives = $notice('1.2.1');
+$lastIs(['from' => '1.2.0', 'to' => '1.2.0', 'ok' => true, 'undo' => false, 'auto' => true, 'ended' => 1800190000]);
+$mailed = [];
+$looks  = false;
+$job    = new UpdateJob($aChecker, static function () use (&$looks): bool
+	{
+	return $looks;
+	}, $aClock, $auto());
+$said = $job->run(10);
+$check('the job, looking switched off: it tells the Owners, and installs nothing', $said === 'Installed 1.2.0 by itself; 2 Owners told. Looking for updates is switched off.' && !$closed(), $said);
+$looks = true;
+$lastIs(['from' => '1.1.9', 'to' => '1.2.0', 'ok' => true, 'undo' => false, 'auto' => false]);
+$said = $job->run(10);
+$check('the job, at night: looks, then begins installing', str_ends_with($said, 'Began installing 1.2.1 by itself.') && $closed(), $said);
+$open();
+$aNow += 12 * 3600;
+$said = $job->run(10);
+$check('the job, in the day: looked less than a day ago, and waits for the night', $said === 'Looked less than a day ago. 1.2.1 waits for the night.', $said);
+
+UpdateFiles::clear($aSite);
 
 // ------------------------------------------------------------------ UP
 

@@ -10,12 +10,17 @@ namespace Bfm\Core\Update;
  *   anyone                 503 and "This site is being updated"
  *   who began it           (the cookie COOKIE) the steps as they run
  *   ?updating=step         goes on with the update and answers JSON
+ *   .../cron/run           BFM Cron's call from a page left open (cron.js):
+ *                          goes on with it too, and answers 204 as always
  *
  * The page of whoever began it asks for step after step. When that page is
  * gone (closed, or the connection lost), the waiting pages of everyone else
- * do: once nothing has moved for STALE seconds, any of them goes on. Nothing
- * is decided by that: what is to be done was settled, by an Owner with a
- * password, when the update began.
+ * do: once nothing has moved for STALE seconds, any of them goes on. An
+ * update the nightly job began (UPD Part 6; the journal's `auto`) has no such
+ * page, so any of them goes on at once, and so does the server's cron
+ * (bin/cron.php, by the same rule). Nothing is decided by that: what is to be
+ * done was settled, by an Owner with a password or by the Owner's switch for
+ * small fixes, when the update began.
  */
 final class UpdateScreen
 	{
@@ -56,6 +61,30 @@ final class UpdateScreen
 			return;
 			}
 
+		// At night it is often the only request there is (Part 6). No cookies come with it, so never the driver's.
+		if (str_ends_with((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH), '/cron/run'))
+			{
+			if (self::mayGoOn($j))
+				{
+				try
+					{
+					$run->step();
+					}
+				catch (\Throwable)
+					{
+					// The journal says what went wrong; the next request tries again.
+					}
+				}
+
+			if (!headers_sent())
+				{
+				header_remove('Content-Type');
+				http_response_code(204);
+				}
+
+			return;
+			}
+
 		$nonce = base64_encode(random_bytes(16));
 		header('Content-Type: text/html; charset=utf-8');
 		header("Content-Security-Policy: default-src 'none'; style-src 'nonce-{$nonce}'; script-src 'nonce-{$nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
@@ -65,11 +94,20 @@ final class UpdateScreen
 		echo self::page($j, $driver, $nonce);
 		}
 
+	/**
+	 * Whether someone other than whoever began it may move it on now: one the
+	 * nightly job began, or one nothing has moved for STALE seconds.
+	 */
+	public static function mayGoOn(?array $j): bool
+		{
+		return $j !== null && (($j['auto'] ?? false) === true || time() - (int) $j['last'] >= self::STALE);
+		}
+
 	private static function step(UpdateRun $run, ?array $j, bool $driver): void
 		{
 		header('Content-Type: application/json; charset=utf-8');
 
-		if (!$driver && ($j === null || time() - (int) $j['last'] < self::STALE))
+		if (!$driver && !self::mayGoOn($j))
 			{
 			echo '{"open":false}';
 
@@ -96,7 +134,12 @@ final class UpdateScreen
 
 		$out = ['open' => ($now['phase'] ?? null) === 'done'];
 
-		if ($driver)
+		if (!$driver)
+			{
+			// It moved: ask again soon, as whoever began it would.
+			$out['more'] = $now !== null && !$out['open'];
+			}
+		else
 			{
 			$out += ['busy' => $now === null, 'trouble' => $say ?? $now['trouble'] ?? null, 'problem' => $now['problem'] ?? null, 'steps' => $now === null ? null : self::steps($now)];
 			}
@@ -172,7 +215,8 @@ final class UpdateScreen
 		{
 		if (!$driver)
 			{
-			return 'setInterval(function(){fetch("?updating=step",{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.json().catch(function(){return{open:true}})}).then(function(s){if(s.open!==false){location.reload()}}).catch(function(){})},15000);';
+			return '(function(){function ask(){fetch("?updating=step",{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.json().catch(function(){return{open:true}})})'
+				. '.then(function(s){if(s.open!==false){location.reload();return}setTimeout(ask,s.more?1000:15000)}).catch(function(){setTimeout(ask,15000)})}setTimeout(ask,3000)})();';
 			}
 
 		return <<<'JS'

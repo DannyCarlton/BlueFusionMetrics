@@ -25,8 +25,9 @@ use Bfm\Core\Settings\SettingsStore;
  * (the Modules page's own rule, ModuleAdminService::mayUse()). Every method
  * answers 404 to anyone else, but offer(), which answers null.
  *
- * The switch is the first account's setting updates.check; changing it is
- * logged as any setting is.
+ * The switches are the first account's settings updates.check and, since
+ * Part 6, updates.auto (small fixes by themselves, off to start); changing
+ * either is logged as any setting is.
  *
  * install() needs the Owner's own password (a wrong one counts toward the
  * login lockout; goBack() too), writes one line to the Site log and closes the site; the
@@ -66,8 +67,8 @@ final class UpdateService
 		}
 
 	/**
-	 * @return array{version:string, newest:bool, on:bool, at:?int, good:?int, problem:?string, zone:string,
-	 *               last:?array{from:string, to:string, ok:bool, undo:bool, problem:?string, ended:int, backup:?string},
+	 * @return array{version:string, newest:bool, on:bool, auto:bool, at:?int, good:?int, problem:?string, zone:string,
+	 *               last:?array{from:string, to:string, ok:bool, undo:bool, auto:bool, problem:?string, ended:int, backup:?string},
 	 *               back:?array{name:string, from:string, when:int},
 	 *               new:?array{version:string, released:string, notes:string, small:bool, whyNot:list<string>, byHand:list<string>, changed:list<string>}}
 	 *              whyNot: this PHP or database cannot run it; byHand: it could, but this copy cannot replace its own files;
@@ -94,6 +95,7 @@ final class UpdateService
 			'version' => $here,
 			'newest'  => $this->checker->isNewest(),
 			'on'      => $this->settings->bool('updates.check'),
+			'auto'    => $this->settings->bool('updates.auto'),
 			'zone'    => $me === null ? 'UTC' : $this->access->timezone($me),
 			'new'     => $new === null ? null : [
 				'version'  => $new->version,
@@ -196,27 +198,36 @@ final class UpdateService
 			}
 		}
 
-	/** The switch. False when nothing changed. */
-	public function setOn(bool $on): bool
+	/**
+	 * The two switches: look once a day ($check), install small fixes by
+	 * themselves ($auto). Returns the settings that changed, each logged.
+	 *
+	 * @return list<string>
+	 */
+	public function setSwitches(bool $check, bool $auto): array
 		{
 		$this->authorize();
 
-		$before = $this->settings->bool('updates.check');
+		$changed = array_keys(array_filter(['updates.check' => $check, 'updates.auto' => $auto], fn (bool $v, string $key): bool => $this->settings->bool($key) !== $v, ARRAY_FILTER_USE_BOTH));
 
-		if ($before === $on)
+		if ($changed === [])
 			{
-			return false;
+			return [];
 			}
 
-		$this->transaction->run(function () use ($on, $before): void
+		$this->transaction->run(function () use ($changed, $check, $auto): void
 			{
-			$this->store->set('updates.check', $on ? '1' : '0', $this->guard->actorId());
-			$this->log->record('setting.changed', 'setting', null, null, ['setting' => 'updates.check', 'from' => (int) $before, 'to' => (int) $on]);
+			foreach ($changed as $key)
+				{
+				$on = $key === 'updates.check' ? $check : $auto;
+				$this->store->set($key, $on ? '1' : '0', $this->guard->actorId());
+				$this->log->record('setting.changed', 'setting', null, null, ['setting' => $key, 'from' => (int) !$on, 'to' => (int) $on]);
+				}
 			});
 
 		$this->settings->forget();
 
-		return true;
+		return $changed;
 		}
 
 	private function authorize(): void

@@ -1311,6 +1311,7 @@ final class FeedService
 			$label === 'cleanup job'              => 'The nightly cleanup',
 			$label === 'visitor'                  => 'A visitor',
 			$label === 'install'                  => 'The installer',
+			$label === \Bfm\Core\Update\UpdateAuto::LABEL => 'The nightly update',
 			str_starts_with($label, 'migration ') => 'An upgrade (' . $label . ')',
 			str_starts_with($label, 'bin/')       => 'A command-line tool (' . $label . ')',
 			// M1 Part 11 step 21d: a module's reaction or clean-up ('module osh').
