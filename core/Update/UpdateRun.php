@@ -192,7 +192,7 @@ final class UpdateRun
 
 		try
 			{
-			[$next, $n] = match ($phase)
+			$got = match ($phase)
 				{
 				'wait'      => $this->wait(),
 				'download'  => $this->download(),
@@ -207,6 +207,7 @@ final class UpdateRun
 				'finish'    => $this->finish(),
 				default     => throw new UpdateRefused('The update lost its place.'),
 				};
+			[$next, $n] = $got;
 			}
 		catch (\Throwable $e)
 			{
@@ -239,6 +240,7 @@ final class UpdateRun
 
 		$this->j['phase']   = $next;
 		$this->j['n']       = $n;
+		$this->j['part']    = isset($got[2]) ? self::part(...$got[2]) : null;
 		$this->j['tries']   = 0;
 		$this->j['last']    = time();
 		$this->j['trouble'] = null;
@@ -251,12 +253,19 @@ final class UpdateRun
 		return true;
 		}
 
+	/** How far a step is, in hundredths, for the page that shows it; never 100 while it is not done. */
+	private static function part(int $done, int $of): int
+		{
+		return min(99, intdiv(100 * $done, max(1, $of)));
+		}
+
 	private function failed(string $why): void
 		{
 		$this->j['problem'] ??= $why;
 		$this->j['stopped'] ??= $this->j['phase'];
 		$this->j['phase']     = in_array($this->j['phase'], ['swap', 'migrate', 'trial'], true) ? 'backfiles' : 'finish';
 		$this->j['n']         = 0;
+		$this->j['part']      = null;
 		$this->j['tries']     = 0;
 		$this->j['last']      = time();
 		$this->save();
@@ -319,7 +328,7 @@ final class UpdateRun
 		return is_file($path) && filesize($path) === $zip['bytes'] && hash_file('sha256', $path) === $zip['sha256'];
 		}
 
-	/** @return array{0:string,1:int} */
+	/** @return array{0:string,1:int,2?:?array{0:int,1:int}} the third, while it is not done: how many, of how many */
 	private function unpack(float $until): array
 		{
 		$new = self::folder($this->base) . '/new';
@@ -403,7 +412,7 @@ final class UpdateRun
 
 				if (microtime(true) >= $until)
 					{
-					return ['unpack', $i + 1];
+					return ['unpack', $i + 1, [$i + 1, count($entries)]];
 					}
 				}
 
@@ -442,7 +451,7 @@ final class UpdateRun
 			}
 		}
 
-	/** @return array{0:string,1:int} */
+	/** @return array{0:string,1:int,2?:?array{0:int,1:int}} the third, while it is not done: how many, of how many */
 	private function database(float $until): array
 		{
 		$dir = $this->backup('db');
@@ -455,7 +464,9 @@ final class UpdateRun
 
 		if (!$b->step(max(1, (int) ($until - microtime(true)))))
 			{
-			return ['database', $this->j['n'] + 1];
+			$at = $b->progress();
+
+			return ['database', $this->j['n'] + 1, [$at['tables'], $at['of']]];
 			}
 
 		if ($this->j['undo'] === null)
@@ -479,7 +490,7 @@ final class UpdateRun
 		return ['backfiles', 0];
 		}
 
-	/** @return array{0:string,1:int} */
+	/** @return array{0:string,1:int,2?:?array{0:int,1:int}} the third, while it is not done: how many, of how many */
 	private function keep(float $until): array
 		{
 		$plan = $this->plan();
@@ -497,7 +508,7 @@ final class UpdateRun
 
 			if (microtime(true) >= $until && $i < count($todo))
 				{
-				return ['keep', $i];
+				return ['keep', $i, [$i, count($todo)]];
 				}
 			}
 
@@ -636,7 +647,7 @@ final class UpdateRun
 		return preg_match('~\A(?:core|help|themes|public/themes|bin)/|\Apublic/(?:index\.php|\.htaccess)\z~', $rel) === 1;
 		}
 
-	/** @return array{0:string,1:int} */
+	/** @return array{0:string,1:int,2?:?array{0:int,1:int}} the third, while it is not done: how many, of how many */
 	private function swap(float $until): array
 		{
 		$plan = $this->plan();
@@ -666,7 +677,7 @@ final class UpdateRun
 
 			if (microtime(true) >= $until)
 				{
-				return ['swap', $i + 1];
+				return ['swap', $i + 1, [$i + 1, count($in)]];
 				}
 			}
 
@@ -700,7 +711,7 @@ final class UpdateRun
 
 	// ---------------------------------------------------------------- back
 
-	/** @return array{0:string,1:int} */
+	/** @return array{0:string,1:int,2?:?array{0:int,1:int}} the third, while it is not done: how many, of how many */
 	private function backFiles(float $until): array
 		{
 		$plan = $this->plan();
@@ -724,7 +735,7 @@ final class UpdateRun
 
 			if (microtime(true) >= $until)
 				{
-				return ['backfiles', $i + 1];
+				return ['backfiles', $i + 1, [$i + 1, count($all)]];
 				}
 			}
 
@@ -748,7 +759,7 @@ final class UpdateRun
 		return [($this->j['migrated'] ?? false) ? 'backdata' : 'finish', 0];
 		}
 
-	/** @return array{0:string,1:int} */
+	/** @return array{0:string,1:int,2?:?array{0:int,1:int}} the third, while it is not done: how many, of how many */
 	private function backData(float $until): array
 		{
 		$pdo = ($this->db)();
@@ -756,7 +767,9 @@ final class UpdateRun
 
 		if (!$r->step(max(1, (int) ($until - microtime(true)))))
 			{
-			return ['backdata', $this->j['n'] + 1];
+			$at = $r->progress();
+
+			return ['backdata', $this->j['n'] + 1, $at === null ? null : [$at['done'], $at['of']]];
 			}
 
 		// Going back an Owner asked for puts back the logins of the day of the backup: a login ended since, or a person's

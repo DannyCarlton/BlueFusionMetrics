@@ -270,6 +270,33 @@ use Bfm\Core\Update\WebReader;
 		$slow    = $tree($dir);
 		$check('one thing a request: the same in the end', $j['phase'] === 'done' && $slow === $now && $n > 40, "{$n} requests");
 
+		// --- the page of whoever began it always has something that moves (Danny 12-22: "It looks like it's stuck")
+		$dir   = $site();
+		(new UpdateStarter($dir))->start($new, '1.2.0');
+		$parts = [];
+		$bad   = [];
+
+		for ($n = 0; $n < 400 && ($j = $run($dir)->step(0)) !== null && $j['phase'] !== 'done'; $n++)
+			{
+			foreach (UpdateScreen::steps($j) as [$label, $how, $part])
+				{
+				if ($part === null)
+					{
+					continue;
+					}
+
+				if ($how !== 'now' || $part < 0 || $part > 99 || $part < max($parts[$j['phase']] ?? [0]))
+					{
+					$bad[] = "{$label} {$how} {$part}";
+					}
+
+				$parts[$j['phase']][] = $part;
+				}
+			}
+
+		$check('a step that can be counted says how far it is, never back and never 100: unpacking, the backup, the files', $bad === []
+			&& array_diff(['unpack', 'keep', 'swap'], array_keys($parts)) === [] && count(array_unique($parts['unpack'])) > 3, json_encode([$bad, $parts]));
+
 		// --- a failure before anything changed
 		foreach ([
 			'the zip cannot be had'                 => [null, 'No way out.', 'No way out.'],
@@ -413,11 +440,19 @@ use Bfm\Core\Update\WebReader;
 		$check('a wrong token is a visitor', str_contains($out, 'This site is being updated'));
 		$out = $door([], [UpdateScreen::COOKIE => $token]);
 		$check('to whoever began it: the steps', str_contains($out, 'Updating to BlueFusionMetrics 1.2.1') && substr_count($out, '<li ') === count(UpdateRun::STEPS), substr($out, 0, 300));
+		$check('and a clock that runs, which a visitor\'s page has not', str_contains($out, 'id="clock" data-so-far="') && !str_contains($door([], []), 'id="clock"'));
 		file_put_contents($dir . '/updating/update.zip', substr($bytes, 0, -1));        // no web in this process: it is refused, and the site opens
 		$x = json_decode((string) file_get_contents($dir . '/updating/journal.json'), true);
 		$x['zip']['address'] = 'https://example.net/x.zip';
 		file_put_contents($dir . '/updating/journal.json', json_encode($x));
-		$out = json_decode($door(['updating' => 'step'], [UpdateScreen::COOKIE => $token]), true);
+		$first = $out = json_decode($door(['updating' => 'step'], [UpdateScreen::COOKIE => $token]), true);
+		$check('its requests are short, so the page moves: the first ends when the site is closed to everyone else', ($first['open'] ?? null) === false && ($first['steps'][1][1] ?? '') === 'now', json_encode($first));
+
+		for ($n = 0; $n < 5 && ($out['open'] ?? null) === false; $n++)
+			{
+			$out = json_decode($door(['updating' => 'step'], [UpdateScreen::COOKIE => $token]), true);
+			}
+
 		$check('its step through the front door: JSON; nowhere to download from, so the site opens', ($out['open'] ?? null) === true && str_contains((string) ($out['problem'] ?? ''), 'somewhere it should not') && !is_dir($dir . '/updating'), json_encode($out));
 		(new UpdateStarter($dir))->start($new, '1.2.0');
 		$out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg('require ' . var_export($dir . '/core/bootstrap.php', true) . '; echo "ran";') . ' 2>&1');

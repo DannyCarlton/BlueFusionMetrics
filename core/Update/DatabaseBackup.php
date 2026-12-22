@@ -324,10 +324,12 @@ final class DatabaseBackup
 		$s->execute(['t' => $table]);
 		$out  = ['select' => [], 'into' => [], 'kinds' => [], 'long' => [], 'key' => [], 'keyKinds' => []];
 		$kind = [];
+		$is   = [];
 
 		foreach ($s->fetchAll(\PDO::FETCH_NUM) as [$name, $type, $made, $room])
 			{
 			$type        = strtolower((string) $type);
+			$is[$name]   = $type;
 			$kind[$name] = match (true)
 				{
 				in_array($type, self::NUMBERS, true)           => 'number',
@@ -353,15 +355,16 @@ final class DatabaseBackup
 			$kind[$name]     = $type === 'enum' || $type === 'set' ? 'number' : $kind[$name];
 			}
 
-		$s = $this->pdo->prepare("SELECT s.COLUMN_NAME, c.DATA_TYPE FROM information_schema.STATISTICS s JOIN information_schema.COLUMNS c"
-			. ' ON c.TABLE_SCHEMA = s.TABLE_SCHEMA AND c.TABLE_NAME = s.TABLE_NAME AND c.COLUMN_NAME = s.COLUMN_NAME'
-			. " WHERE s.TABLE_SCHEMA = DATABASE() AND s.TABLE_NAME = :t AND s.INDEX_NAME = 'PRIMARY' ORDER BY s.SEQ_IN_INDEX");
+		// Never joined to COLUMNS: the server then opens every table of every database it has (2.3 s a table on L830, 12-22).
+		$s = $this->pdo->prepare("SELECT COLUMN_NAME FROM information_schema.STATISTICS"
+			. " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t AND INDEX_NAME = 'PRIMARY' ORDER BY SEQ_IN_INDEX");
 		$s->execute(['t' => $table]);
 
-		foreach ($s->fetchAll(\PDO::FETCH_NUM) as [$name, $type])
+		foreach ($s->fetchAll(\PDO::FETCH_COLUMN) as $name)
 			{
+			$type = $is[$name];
 			// An enum sorts by its number and compares by its word: the number for both.
-			$out['key'][]      = in_array(strtolower((string) $type), ['enum', 'set'], true) ? '(' . self::name((string) $name) . ' + 0)' : self::asked((string) $name, strtolower((string) $type));
+			$out['key'][]      = in_array($type, ['enum', 'set'], true) ? '(' . self::name((string) $name) . ' + 0)' : self::asked((string) $name, $type);
 			$out['keyKinds'][] = $kind[$name];
 			}
 

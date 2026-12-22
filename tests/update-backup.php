@@ -301,11 +301,18 @@ final class UpdateTestPdo extends \PDO
 			$p = (new DatabaseBackup($t, $base . '-b'))->progress();
 			$check('its progress says it is whole', $p['finished'] && $p['tables'] === $p['of'] && $p['rows'] === array_sum($row));
 			$wreck();
-			for ($n = 1; !(new DatabaseRestore($open($name), $base . '-a', ['newer_things']))->step(0); $n++)
+			$far = [];
+			for ($n = 1; !($r = new DatabaseRestore($open($name), $base . '-a', ['newer_things']))->step(0); $n++)
 				{
+				$g     = $r->progress();
+				$far[] = $g['done'] / $g['of'];
 				}
 			$d = $same($seen());
 			$check('put back one thing at a time, the same way', $d === '' && $n > 100, "{$n} steps; {$d}");
+			$up = $far;
+			sort($up);
+			$check('and it says how far it is, over all its parts: only ever up, to the end', $up === $far && $far[0] < 0.1 && end($far) === 1, json_encode([$far[0], end($far), count($far)]));
+			$check('the backup never joins the server\'s own lists: that opens every table of every database there', preg_match('/JOIN\s+information_schema/i', (string) file_get_contents(dirname(__DIR__) . '/core/Update/DatabaseBackup.php')) === 0);
 			}
 
 		if ($ubPart === 4)

@@ -87,13 +87,28 @@ final class DatabaseRestore
 			});
 		}
 
-	/** @return array{phase:string, n:int, of:int}|null for the page that shows it running; null before it has begun, or once it is done */
+	/** @return array{phase:string, done:int, of:int}|null for the page that shows it running, over all its phases; null before it has begun, or once it is done */
 	public function progress(): ?array
 		{
 		$b  = $this->backup ??= DatabaseBackup::readState($this->folder);
 		$at = $this->reached($b['id']);
 
-		return $at === null ? null : ['phase' => $at[0], 'n' => $at[1], 'of' => $at[0] === 'rows' ? count($b['files']) - 1 : count($b['tables'])];
+		if ($at === null)
+			{
+			return null;
+			}
+
+		// Every table dropped, every table made, every file of rows. A newer version may have tables the backup has not.
+		$t = count($b['tables']);
+		$f = count($b['files']) - 1;
+
+		return ['phase' => $at[0], 'done' => match ($at[0])
+			{
+			'drop'  => min($at[1], $t),
+			'make'  => $t + $at[1],
+			'rows'  => 2 * $t + $at[1],
+			default => 2 * $t + $f,
+			}, 'of' => 2 * $t + $f];
 		}
 
 	// ---------------------------------------------------------------- phases
