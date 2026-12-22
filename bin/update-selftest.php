@@ -28,10 +28,12 @@ declare(strict_types=1);
  *       same test database: done, failed at each step, cut off
  *       (tests/update-run.php)
  *
- * Two parts, so a queue run stays well inside its 300 s: --part=1 runs all
- * but UB, --part=2 UB; with none, both.
+ * Four parts, so a queue run stays well inside its 300 s: --part=1 runs all
+ * but UB, --part=2 UB's round trip of the site's database, --part=3 a failed
+ * update put back, --part=4 cut-offs and refusals (UPD Part 8: UB alone had
+ * reached 295 s on L830); with none, all.
  *
- *   php bin\update-selftest.php [--part=1|2] [--no-db]
+ *   php bin\update-selftest.php [--part=1|2|3|4] [--no-db]
  */
 
 if (PHP_SAPI !== 'cli')
@@ -177,7 +179,7 @@ $check('signed with the spare: read, and says by which', $s instanceof UpdateFil
 
 $own = $good;
 $own['zip']['address'] = 'https://bluefusionmetrics.com/download/v1.2.1/bluefusionmetrics-1.2.1.zip';
-$check('a zip on bluefusionmetrics.com: read', $read($sign($own, $one)) instanceof UpdateFile);
+$refuses('a zip on bluefusionmetrics.com: refused, GitHub only (Part 8c Q5)', $sign($own, $one), 'where its zip is');
 
 $both = json_decode($sign($good, $other), true);
 $both['signatures'][] = json_decode($sign($good, $two), true)['signatures'][0];
@@ -201,7 +203,15 @@ $refuses('ours fifth in the list: only four are tried', (string) json_encode($fi
 
 $refuses('a copy with no keys', $sign($good, $one), 'no keys', ReleaseKeys::fromPems([]));
 $refuses('not JSON', '<!doctype html>', 'not an update notice');
-$refuses('a later format', (string) json_encode(['format' => 2, 'anything' => 'x']), 'by hand');
+$refuses('a later format, unsigned: not believed (Part 8c)', (string) json_encode(['format' => 2, 'anything' => 'x']), $unsigned);
+$later = json_decode($sign($good, $one, null, UpdateFile::prefix(2)), true);
+$later['format'] = 2;
+$refuses('a later format, signed as one: upgrade by hand', (string) json_encode($later), 'by hand');
+$later = json_decode($sign($good, $one), true);
+$later['format'] = 2;
+$refuses('a later format, signed as format 1: not signed', (string) json_encode($later), $unsigned);
+$refuses('format 0', (string) json_encode(['format' => 0, 'signed' => '', 'signatures' => []]), 'not an update notice');
+$check('the prefix of format 1 is PREFIX', UpdateFile::prefix(UpdateFile::FORMAT) === UpdateFile::PREFIX);
 $refuses('65 KB', str_repeat(' ', UpdateFile::MAX_BYTES + 1), 'too large');
 $refuses('signed, but not JSON inside', $sign('hello', $one), 'its text');
 
@@ -442,7 +452,11 @@ file_put_contents($spot . '/notice.json', $was);
 $check('a copy with other keys does not take it', (new UpdateChecker($web, $store, ReleaseKeys::fromPems(['a' => $otherPub]), '1.2.0'))->offered() === null);
 
 $web->gives = $sign(['version' => '1.2.0', 'zip' => ['address' => UpdateFile::ZIP_HOMES[0] . 'v1.2.0/bluefusionmetrics-1.2.0.zip'] + $good['zip']] + $good, $one);
-$check('the newest withdrawn: nothing offered any more, no problem', $look() === '1.2.0 is the newest version.' && $checker->offered() === null && $checker->isNewest() && $checker->lastCheck()['problem'] === null);
+$check('an older notice than the one kept, though signed: the newer stays offered, no problem (Part 8c Q4)', $look() === 'BlueFusionMetrics 1.2.1 is ready.' && $checker->offered()?->version === '1.2.1' && $checker->lastCheck()['problem'] === null);
+$web->gives = $sign(['version' => '1.2.2', 'zip' => ['address' => UpdateFile::ZIP_HOMES[0] . 'v1.2.2/bluefusionmetrics-1.2.2.zip'] + $good['zip']] + $good, $one);
+$check('a newer one: kept in its place', $look() === 'BlueFusionMetrics 1.2.2 is ready.' && $checker->offered()?->version === '1.2.2');
+$check('on the newest: nothing offered, no problem', (new UpdateChecker($web, $store, $keys, '1.2.2'))->offered() === null && (new UpdateChecker($web, $store, $keys, '1.2.2'))->isNewest());
+unlink($spot . '/notice.json');        // UJ below starts from 1.2.1 again
 
 file_put_contents($spot . '/check.json', 'not json');
 $check('a broken check.json reads as never looked', $checker->lastCheck() === ['at' => null, 'good' => null, 'problem' => null]);
@@ -605,6 +619,7 @@ $aOn = true;
 $check('nothing offered: nothing to install', $auto()->install() === 'Nothing to install by itself.' && $asked === 0);
 $offer('1.3.0');
 $check('1.3.0 after 1.2.0 is more than a small fix: it waits for an Owner', $auto()->install() === '1.3.0 is more than a small fix: it waits for an Owner.' && !$closed());
+unlink($aSite . '/storage/updates/notice.json');        // the highest version seen is kept (Part 8c Q4): 1.2.1 from here
 $offer('1.2.1');
 $aNow = $midnight + 14 * 3600;
 $check('a small fix in the day: it waits for the night', $auto()->install() === '1.2.1 waits for the night.' && !$closed() && $asked === 0);
@@ -626,6 +641,7 @@ $aPhp = '8.0.30';
 $auto()->install();
 $check('a newer small fix that cannot be installed either: told again, once', count($mailed) === 2 && $mailed[1][1]['to'] === '1.2.2');
 $aPhp = '8.3.6';
+unlink($aSite . '/storage/updates/notice.json');        // back to 1.2.1: the highest seen is kept otherwise (Part 8c Q4)
 $offer('1.2.1');
 $lastIs(['from' => '1.2.0', 'to' => '1.2.1', 'ok' => false, 'undo' => false, 'auto' => true]);
 $check('one that failed here before is not tried again by itself', $auto()->install() === '1.2.1 did not install here before: it waits for an Owner.' && !$closed());
@@ -693,7 +709,7 @@ $part = 0;
 
 foreach (array_slice($argv, 1) as $a)
 	{
-	if (preg_match('/\A--part=([12])\z/', $a, $m) === 1)
+	if (preg_match('/\A--part=([1-4])\z/', $a, $m) === 1)
 		{
 		$part = (int) $m[1];
 		}
@@ -705,7 +721,7 @@ if (in_array('--no-db', $argv, true))
 	}
 else
 	{
-	if ($part !== 2)
+	if ($part === 0 || $part === 1)
 		{
 		require $basePath . '/tests/update-pages.php';
 		$section = 'UR';
@@ -715,6 +731,7 @@ else
 	if ($part !== 1)
 		{
 		$section = 'UB';
+		$ubPart  = $part;        // 2: the site's database there and back; 3: a failed update put back; 4: cut-offs and refusals; 0: all
 		require $basePath . '/tests/update-backup.php';
 		}
 	}

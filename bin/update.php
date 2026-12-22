@@ -16,9 +16,9 @@ declare(strict_types=1);
  *   php bin/update.php --continue   goes on with an update that was begun,
  *                                   here or in a browser, to its end
  *
- * On Linux, run it as root when the package's files belong to someone other
- * than the web server's user (sudo php bin/update.php --install): each new
- * file is given to whoever had the old one. With the PHP the site uses.
+ * Run it as the user that owns the site's files, with the PHP the site uses.
+ * Never as root (it refuses): on a server where the web server's user may
+ * not change the site's files (INSTALL.md's way), upgrade by hand instead.
  *
  * Exit: 0 done, or nothing to do; 1 not installed, with why; 2 usage.
  */
@@ -27,6 +27,15 @@ if (PHP_SAPI !== 'cli')
 	{
 	http_response_code(403);
 	exit("bin/update.php is CLI only.\n");
+	}
+
+// Never as root (UPD Part 8c, finding 1; Q1 A): root would run PHP that the web server's user may change (config.php, the
+// pages the trial draws), so a foothold as that user would become root. Run it as the user that owns the site's files.
+if (function_exists('posix_geteuid') && posix_geteuid() === 0)
+	{
+	fwrite(STDERR, "bin/update.php does not run as root. Run it as the user that owns the site's files. If the web server's user\n"
+		. "may not change them (a server set up as INSTALL.md says), upgrade by hand: see the Help page Upgrading.\n");
+	exit(1);
 	}
 
 $basePath = dirname(__DIR__);
@@ -38,48 +47,6 @@ if (count($argv) > 2 || !in_array($do, ['', '--install', '--back', '--continue',
 	fwrite(STDERR, "Usage: php bin/update.php [--install | --back | --continue]\n");
 	exit(2);
 	}
-
-// Run as root, what is written under storage would be root's (the backups, and the pages the trial draws), and the site could
-// not write there later. After every step, since the site opens at the end of the last.
-register_shutdown_function(static function () use ($basePath): void
-	{
-	if (!function_exists('posix_geteuid') || posix_geteuid() !== 0)
-		{
-		return;
-		}
-
-	$user  = (int) fileowner($basePath . '/storage');
-	$group = (int) filegroup($basePath . '/storage');
-
-	// The site writes this one again whenever it starts.
-	if (is_file($basePath . '/storage/files/.htaccess') && fileowner($basePath . '/storage/files/.htaccess') === 0)
-		{
-		@chown($basePath . '/storage/files/.htaccess', $user);
-		@chgrp($basePath . '/storage/files/.htaccess', $group);
-		}
-
-	foreach (['updates', 'cache', 'logs', 'mail'] as $part)
-		{
-		$dir = $basePath . '/storage/' . $part;
-
-		if (!is_dir($dir) || is_link($dir))
-			{
-			continue;
-			}
-
-		@chown($dir, $user);
-		@chgrp($dir, $group);
-
-		foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST) as $f)
-			{
-			if (!$f->isLink() && $f->getOwner() === 0)
-				{
-				@chown($f->getPathname(), $user);
-				@chgrp($f->getPathname(), $group);
-				}
-			}
-		}
-	});
 
 // One step, in a process of its own: the new version's code must not meet this one's.
 if ($do === '--step')
@@ -231,7 +198,7 @@ try
 			}
 
 		echo "The site was backed up on ", gmdate('M j, Y H:i', $b['when']), " UTC, before {$here} was installed, when it was on {$b['from']}.\n",
-			"Everything added or changed since then is lost. Type {$b['from']} to put it back: ";
+			"Everything added or changed since then is lost, and everyone is logged out. Type {$b['from']} to put it back: ";
 
 		if (trim((string) fgets(STDIN)) !== $b['from'])
 			{

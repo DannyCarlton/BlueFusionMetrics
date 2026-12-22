@@ -79,6 +79,9 @@ final class UpdateRun
 	/** @var array<string,mixed> */
 	private array $j = [];
 
+	/** The step could not go on yet: tried again at the next request, its tries kept. */
+	private bool $again = false;
+
 	/**
 	 * @param \Closure():\PDO         $db      a connection to the site's database
 	 * @param \Closure(string):void   $migrate brings the database up to the version now in the folder given
@@ -224,6 +227,16 @@ final class UpdateRun
 			return true;
 			}
 
+		if ($this->again)
+			{
+			$this->again        = false;
+			$this->j['last']    = time();
+			$this->j['trouble'] = 'Waiting for work begun before the site closed.';
+			$this->save();
+
+			return false;
+			}
+
 		$this->j['phase']   = $next;
 		$this->j['n']       = $n;
 		$this->j['tries']   = 0;
@@ -258,7 +271,21 @@ final class UpdateRun
 
 		// A background sweep begun from the server's own cron holds this lock; no new one begins while the site is closed.
 		$pdo = ($this->db)();
-		$pdo->query("SELECT GET_LOCK(CONCAT('bfm_cron_', LEFT(SHA1(DATABASE()), 24)), 20)")->fetchColumn();
+
+		// Not had in 20 seconds: a sweep still runs. Tried again at the next request; at the fifth, the update does not go on
+		// and the site opens as it was (Part 8c, finding 10).
+		if ((int) $pdo->query("SELECT GET_LOCK(CONCAT('bfm_cron_', LEFT(SHA1(DATABASE()), 24)), 20)")->fetchColumn() !== 1)
+			{
+			if ($this->j['tries'] >= self::TRIES)
+				{
+				throw new UpdateRefused('Work the site began before it closed was still running after two minutes. Try again in a while.');
+				}
+
+			$this->again = true;
+
+			return ['wait', 0];
+			}
+
 		$pdo->query("SELECT RELEASE_LOCK(CONCAT('bfm_cron_', LEFT(SHA1(DATABASE()), 24)))")->fetchColumn();
 
 		return [$this->j['undo'] === null ? 'download' : 'database', 0];
@@ -488,11 +515,39 @@ final class UpdateRun
 
 		if (is_file($path))
 			{
-			$p = json_decode((string) file_get_contents($path), true);
+			$text = (string) file_get_contents($path);
+			$p    = json_decode($text, true);
 
 			if (!is_array($p) || !is_array($p['replaced'] ?? null) || !is_array($p['removed'] ?? null) || !is_array($p['added'] ?? null))
 				{
 				throw new UpdateRefused('The update\'s plan cannot be read.');
+				}
+
+			// Kept beside the backup, where the site can write: held to what it was when this run first read it, and every line
+			// to a place in the site that an update may change (UPD Part 8c, finding 1).
+			$sha = hash('sha256', $text);
+
+			if (($this->j['plan'] ?? null) === null)
+				{
+				$this->j['plan'] = $sha;
+				$this->save();
+				}
+			elseif (!hash_equals($this->j['plan'], $sha))
+				{
+				throw new UpdateRefused('The update\'s plan was changed while it ran, so it is not followed.');
+				}
+
+			foreach (['replaced', 'removed', 'added'] as $part)
+				{
+				foreach ($p[$part] as $rel => $sha)
+					{
+					if (!is_string($sha) || preg_match('/\A[0-9a-f]{64}\z/', $sha) !== 1)
+						{
+						throw new UpdateRefused('The update\'s plan cannot be read.');
+						}
+
+					$this->place((string) $rel);
+					}
 				}
 
 			return $p;
@@ -503,10 +558,12 @@ final class UpdateRun
 		$p    = ['replaced' => [], 'removed' => [], 'added' => []];
 		$list = $new->files + [ShippedFiles::PATH => (string) hash_file('sha256', self::folder($this->base) . '/new/' . ShippedFiles::PATH)];
 		ksort($list, SORT_STRING);
+		$oldCase = array_change_key_case($old->files, CASE_LOWER);
+		$newCase = array_change_key_case($list, CASE_LOWER);
 
 		foreach ($list as $rel => $sha)
 			{
-			$here = $this->base . '/' . $rel;
+			$here = $this->place((string) $rel);
 
 			if (is_file($here))
 				{
@@ -514,6 +571,15 @@ final class UpdateRun
 
 				if ($is !== $sha)
 					{
+					// A file the site never shipped, where the new version puts one of its own (a theme the Owner added under a
+					// name a release now uses): not replaced unasked (Part 8c, finding 12). On a host that ignores letter case,
+					// the file this version shipped as another case is the same file.
+					if ($rel !== ShippedFiles::PATH && !isset($oldCase[strtolower((string) $rel)]))
+						{
+						throw new UpdateRefused('The new version brings a file this site already has, which BlueFusionMetrics did not put there: '
+							. $rel . '. Move it somewhere else, then install again.');
+						}
+
 					$p['replaced'][$rel] = $is;
 					}
 				}
@@ -526,15 +592,43 @@ final class UpdateRun
 
 		foreach ($old->droppedBy($new) as $rel)
 			{
-			if (is_file($this->base . '/' . $rel))
+			// Renamed by letter case only: on a host that ignores case it is the new file itself, which must stay (finding 7).
+			if (isset($newCase[strtolower($rel)]) && is_file($this->base . '/' . array_search($newCase[strtolower($rel)], $list, true)))
+				{
+				continue;
+				}
+
+			if (is_file($this->place($rel)))
 				{
 				$p['removed'][$rel] = (string) hash_file('sha256', $this->base . '/' . $rel);
 				}
 			}
 
-		UpdateFiles::write($path, json_encode($p, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n", 0600);
+		$text = json_encode($p, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
+		UpdateFiles::write($path, $text, 0600);
+		$this->j['plan'] = hash('sha256', $text);
+		$this->save();
 
 		return $p;
+		}
+
+	/**
+	 * The full path of a place an update may change, or an UpdateRefused: a plain path (ShippedFiles::isSafe), and not in a
+	 * part of the site an update never touches (Part 8c, finding 1). Links are not looked for: an update never runs as root
+	 * (Q1 A), so one is a place the site's own user could reach anyway, and some hosts link storage elsewhere on purpose.
+	 */
+	private function place(string $rel): string
+		{
+		// The site's own parts: only a release's guard files there (.htaccess) and config's sample.
+		$mine = str_starts_with($rel, 'updating/')
+			|| (preg_match('~\A(?:config|storage|modules|public/modules)/~', $rel) === 1 && !str_ends_with($rel, '/.htaccess') && $rel !== 'config/config.sample.php');
+
+		if (!ShippedFiles::isSafe($rel) || $mine)
+			{
+			throw new UpdateRefused('The update names a place it may not change: ' . mb_substr($rel, 0, 100) . '.');
+			}
+
+		return $this->base . '/' . $rel;
 		}
 
 	private static function needed(string $rel): bool
@@ -657,9 +751,29 @@ final class UpdateRun
 	/** @return array{0:string,1:int} */
 	private function backData(float $until): array
 		{
-		$r = new DatabaseRestore(($this->db)(), $this->source('db'), $this->j['undo'] === null ? $this->newTables() : OurTables::CORE);
+		$pdo = ($this->db)();
+		$r   = new DatabaseRestore($pdo, $this->source('db'), $this->j['undo'] === null ? $this->newTables() : OurTables::CORE);
 
-		return $r->step(max(1, (int) ($until - microtime(true)))) ? ['finish', 0] : ['backdata', $this->j['n'] + 1];
+		if (!$r->step(max(1, (int) ($until - microtime(true)))))
+			{
+			return ['backdata', $this->j['n'] + 1];
+			}
+
+		// Going back an Owner asked for puts back the logins of the day of the backup: a login ended since, or a person's
+		// removed, would work again. So every login ends, and the tokens waiting in mail (UPD Part 8c, finding 9; Q2 A).
+		// Cut off here, the step is tried again whole: the restore runs again from its start, then this.
+		if ($this->j['undo'] !== null)
+			{
+			foreach (['sessions', 'passkey_challenges', 'email_tokens', 'reset_requests'] as $t)
+				{
+				if ((int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{$t}'")->fetchColumn() === 1)
+					{
+					$pdo->exec("DELETE FROM `{$t}`");
+					}
+				}
+			}
+
+		return ['finish', 0];
 		}
 
 	/** The newer version's own table names, read from its file as text: its code is never run to go back. @return list<string> */

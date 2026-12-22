@@ -165,7 +165,7 @@
 	<section class="mt-4" aria-labelledby="go-back">
 		<h3 id="go-back">Going back to {{ $back['from'] }}</h3>
 		<p>The site was backed up on {{ $back['day'] }}, just before it was updated to {{ $version }}. If {{ $version }} does not work for you, the site can go back to that.</p>
-		<p class="alert alert-warning"><strong>Everything added or changed since then is lost</strong>, on every page and for everyone. What the database holds now is kept on the server for a technical helper, but no page can bring it back.</p>
+		<p class="alert alert-warning"><strong>Everything added or changed since then is lost</strong>, on every page and for everyone. What the database holds now is kept on the server for a technical helper, but no page can bring it back. <strong>Everyone is logged out</strong>, you too: each person logs in again afterwards.</p>
 		@if ($refused !== null && $refused['back'])
 		<p class="alert alert-danger" role="alert">{{ $refused['message'] }}</p>
 		@endif

@@ -56,7 +56,7 @@ final class HttpsReader implements WebReader
 	/** Whether this PHP can ask another server anything at all. */
 	public static function can(): bool
 		{
-		return function_exists('curl_init') || (filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOL) && in_array('https', stream_get_wrappers(), true));
+		return function_exists('curl_init') || (filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOL) && in_array('ssl', stream_get_transports(), true));
 		}
 
 	public function read(string $address, int $maxBytes, int $seconds): string
@@ -65,7 +65,7 @@ final class HttpsReader implements WebReader
 		$this->fetch($address, $maxBytes, $seconds, static function (string $part) use (&$body): void
 			{
 			$body .= $part;
-			});
+			}, 'There is nothing about updates at bluefusionmetrics.com at the moment.');
 
 		return $body;
 		}
@@ -89,7 +89,7 @@ final class HttpsReader implements WebReader
 					{
 					throw new UpdateRefused('The new version could not be downloaded: the disk is full, or the space this site may use is.');
 					}
-				});
+				}, 'The new version could not be downloaded: it is not on GitHub, where its notice says it is. Try again later.');
 			$ok = true;
 			}
 		finally
@@ -103,8 +103,11 @@ final class HttpsReader implements WebReader
 			}
 		}
 
-	/** @param \Closure(string):void $take each part of what is there, once it is known to be it */
-	private function fetch(string $address, int $maxBytes, int $seconds, \Closure $take): void
+	/**
+	 * @param \Closure(string):void $take each part of what is there, once it is known to be it
+	 * @param string $missing what to say when there is nothing at the address: the notice and the zip are kept in different places
+	 */
+	private function fetch(string $address, int $maxBytes, int $seconds, \Closure $take, string $missing): void
 		{
 		$until = microtime(true) + max(1, $seconds);
 		$curl  = $this->curl ?? function_exists('curl_init');
@@ -138,7 +141,7 @@ final class HttpsReader implements WebReader
 
 			if ($status === 404)
 				{
-				throw new UpdateRefused('There is nothing about updates at bluefusionmetrics.com at the moment.');
+				throw new UpdateRefused($missing);
 				}
 
 			if ($status !== 200)
@@ -239,15 +242,21 @@ final class HttpsReader implements WebReader
 		return [$status, $next, $got];
 		}
 
-	/** @return array{0:int,1:?string,2:int} */
+	/**
+	 * Without curl: the connection made here, so the time given holds for all of it, the answer's first lines included.
+	 * PHP's https:// wrapper times out a read at a time, so a server sending a byte now and then could keep it for ever
+	 * (UPD Part 8c, finding 8). HTTP/1.0: the answer is never in chunks, and it ends when the server closes.
+	 *
+	 * @return array{0:int,1:?string,2:int}
+	 */
 	private function byStream(string $address, int $max, float $left, \Closure $take): array
 		{
-		$end = microtime(true) + $left;
-		$ctx = stream_context_create([
-			'http' => ['method' => 'GET', 'follow_location' => 0, 'max_redirects' => 0, 'ignore_errors' => true, 'protocol_version' => 1.1,
-				'timeout' => min($left, 6), 'user_agent' => self::AGENT, 'header' => 'Connection: close'],
-			'ssl'  => ['verify_peer' => true, 'verify_peer_name' => true, 'allow_self_signed' => false, 'SNI_enabled' => true],
-			]);
+		$end  = microtime(true) + $left;
+		$url  = (array) parse_url($address);
+		$host = strtolower((string) ($url['host'] ?? ''));
+		$path = (string) ($url['path'] ?? '/') . (isset($url['query']) ? '?' . $url['query'] : '');
+		$ctx  = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $host, 'allow_self_signed' => false,
+			'SNI_enabled' => true]]);
 
 		$why = '';
 		set_error_handler(static function (int $no, string $text) use (&$why): bool
@@ -259,10 +268,12 @@ final class HttpsReader implements WebReader
 
 		try
 			{
-			$in = fopen($address, 'rb', false, $ctx);
+			$in = stream_socket_client('ssl://' . $host . ':' . (int) ($url['port'] ?? 443), $errno, $error, min($left, 6), STREAM_CLIENT_CONNECT, $ctx);
 
 			if ($in === false)
 				{
+				$why .= $error;
+
 				throw match (true)
 					{
 					str_contains($why, 'certificate') || str_contains($why, 'SSL') => self::certificate(),
@@ -271,24 +282,15 @@ final class HttpsReader implements WebReader
 					};
 				}
 
-			$status = 0;
-			$next   = null;
+			$ask = "GET {$path} HTTP/1.0\r\nHost: {$host}\r\nUser-Agent: " . self::AGENT . "\r\nAccept: */*\r\nConnection: close\r\n\r\n";
 
-			foreach (stream_get_meta_data($in)['wrapper_data'] ?? [] as $line)
+			if (@fwrite($in, $ask) !== strlen($ask))
 				{
-				if (preg_match('~\AHTTP/\S+\s+(\d{3})~', (string) $line, $m) === 1)
-					{
-					$status = (int) $m[1];
-					}
-				elseif (stripos((string) $line, 'location:') === 0)
-					{
-					$next = trim(substr((string) $line, 9));
-					}
+				throw self::unreachable();
 				}
 
-			$got = 0;
-
-			while ($status === 200 && $got <= $max && !feof($in))
+			// Whatever comes, a part at a time, never past the end.
+			$part = static function (int $most) use ($in, $end): string
 				{
 				$now = $end - microtime(true);
 
@@ -298,18 +300,68 @@ final class HttpsReader implements WebReader
 					}
 
 				stream_set_timeout($in, (int) $now, (int) (($now - (int) $now) * 1000000));
-				$part = fread($in, min(65536, $max + 1 - $got));
+				$got = fread($in, $most);
 
-				if ($part === false || (stream_get_meta_data($in)['timed_out'] ?? false))
+				if ($got === false || (stream_get_meta_data($in)['timed_out'] ?? false))
 					{
 					throw self::slow();
 					}
 
-				$got += strlen($part);
+				return $got;
+				};
 
-				if ($got <= $max && $part !== '')
+			$head = '';
+
+			while (($at = strpos($head, "\r\n\r\n")) === false)
+				{
+				if (strlen($head) > 65536 || feof($in))
 					{
-					$take($part);
+					throw self::unreachable();
+					}
+
+				$head .= $part(8192);
+				}
+
+			$rest   = substr($head, $at + 4);
+			$lines  = explode("\r\n", substr($head, 0, $at));
+			$status = preg_match('~\AHTTP/\d(?:\.\d)?\s+(\d{3})~', (string) array_shift($lines), $m) === 1 ? (int) $m[1] : 0;
+			$next   = null;
+
+			foreach ($lines as $line)
+				{
+				if (stripos($line, 'location:') === 0)
+					{
+					$next = trim(substr($line, 9));
+					}
+				elseif (stripos($line, 'transfer-encoding:') === 0 && stripos($line, 'identity') === false)
+					{
+					throw self::unreachable();        // not asked for, not read
+					}
+				}
+
+			$got = 0;
+
+			while ($status === 200 && $got <= $max)
+				{
+				$bit  = $rest !== '' ? $rest : $part(min(65536, $max + 1 - $got));
+				$rest = '';
+
+				if ($bit === '')
+					{
+					if (feof($in))
+						{
+						break;
+						}
+
+					continue;
+					}
+
+				$bit  = substr($bit, 0, $max + 1 - $got);
+				$got += strlen($bit);
+
+				if ($got <= $max)
+					{
+					$take($bit);
 					}
 				}
 

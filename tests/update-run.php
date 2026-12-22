@@ -49,6 +49,8 @@ use Bfm\Core\Update\WebReader;
 
 		$db->exec('CREATE TABLE settings (id INT PRIMARY KEY, v VARCHAR(20)) ENGINE=InnoDB');
 		$db->exec("INSERT INTO settings VALUES (1, 'old'), (2, 'old')");
+		$db->exec('CREATE TABLE sessions (id INT PRIMARY KEY) ENGINE=InnoDB');        // Part 8c Q2: going back ends every login
+		$db->exec('INSERT INTO sessions VALUES (1)');
 		};
 	$data = static fn (): array => [$db->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN), $db->query('SELECT * FROM settings ORDER BY id')->fetchAll(\PDO::FETCH_NUM)];
 
@@ -547,7 +549,8 @@ use Bfm\Core\Update\WebReader;
 		$odd   = array_keys(array_filter($before + $after, static fn ($v, $k): bool => ($before[$k] ?? null) !== ($after[$k] ?? null), ARRAY_FILTER_USE_BOTH));
 		$check('gone back, one thing a request: every file and the database as before the update', $j['phase'] === 'done' && $n > 4 && $odd === [] && $data() === [array_values(array_diff($was[0], ['not_ours'])), $was[1]] && $last($dir)['ok'] && $last($dir)['undo'] && $last($dir)['to'] === '1.2.0', implode(', ', $odd) . json_encode($data()));
 		$made = glob($dir . '/storage/updates/*-1.2.1-to-1.2.0-*/db/backup.json');
-		$check('what the database held just before is kept too', count($made) === 1 && str_contains((string) gzdecode((string) file_get_contents(dirname($made[0]) . '/0001-rows.sql.gz')), "'since'"));
+		$check('going back ends every login (Part 8c Q2)', (int) $db->query('SELECT COUNT(*) FROM sessions')->fetchColumn() === 0);
+		$check('what the database held just before is kept too', count($made) === 1 && str_contains(implode('', array_map(static fn (string $f): string => (string) gzdecode((string) file_get_contents($f)), glob(dirname($made[0]) . '/*-rows.sql.gz') ?: [])), "'since'"));
 		$check('and there is nothing to go back to again', $s->wayBack('1.2.0') === null);
 
 		// --- two at once
@@ -575,6 +578,111 @@ use Bfm\Core\Update\WebReader;
 		$go($dir);
 		$left = array_map('basename', glob($dir . '/storage/updates/*', GLOB_ONLYDIR));
 		$check('the last two backups stay, older ones go, and nothing else is touched', count($left) === 3 && in_array('something-else', $left, true) && !preg_grep('/\A2020/', $left), implode(', ', $left));
+
+		// --- Part 8c: what the reviewers found
+		$journal = static fn (string $dir): array => (array) UpdateRun::journal($dir);
+		$until   = static function (string $dir, string $phase) use ($run, $journal): void
+			{
+			for ($i = 0; $i < 300 && ($journal($dir)['phase'] ?? '') !== $phase; $i++)
+				{
+				$run($dir)->step(0);
+				}
+			};
+
+		// The plan beside the backup, changed while the update runs: not followed; the site stays closed until it is as it was.
+		$dir    = $site();
+		$before = $tree($dir);
+		(new UpdateStarter($dir))->start($new, '1.2.0');
+		$until($dir, 'swap');
+		$plan = $dir . '/storage/updates/' . $journal($dir)['backup'] . '/plan.json';
+		$keep = (string) file_get_contents($plan);
+		file_put_contents($plan, str_replace('"replaced": {', '"replaced": {"../outside.php": "' . str_repeat('a', 64) . '",', $keep));
+
+		for ($i = 0; $i < 3; $i++)
+			{
+			$run($dir)->step(15);
+			}
+
+		$j = $journal($dir);
+		$check('the plan changed while it runs: not followed, the site kept closed, and said why', $j['phase'] === 'backfiles' && str_contains((string) $j['trouble'], 'plan was changed')
+			&& !is_file($root . '/outside.php') && is_file($dir . '/updating/run.php'), json_encode([$j['phase'], $j['trouble']]));
+		// Changed with the journal's record of it too (whoever could do that could do anything): a place it may not change is still refused.
+		$bent = str_replace('"replaced": {', '"replaced": {"../outside.php": "' . str_repeat('a', 64) . '",', $keep);
+		file_put_contents($plan, $bent);
+		$jj = $journal($dir);
+		$jj['plan'] = hash('sha256', $bent);
+		file_put_contents($dir . '/updating/journal.json', json_encode($jj));
+		$run($dir)->step(15);
+		$check('… and a plan naming a place outside the site is refused for that alone', str_contains((string) $journal($dir)['trouble'], 'may not change') && !is_file($root . '/outside.php'), (string) $journal($dir)['trouble']);
+		file_put_contents($plan, $keep);
+		$jj['plan'] = hash('sha256', $keep);
+		file_put_contents($dir . '/updating/journal.json', json_encode($jj));
+		[$j] = $go($dir);
+		$check('put as it was: it goes back to the end, the site as before', $j['phase'] === 'done' && $tree($dir) === $before);
+
+		// A file the site never shipped, where the new version puts one (a theme the Owner added): stops before anything changes.
+		$dir        = $site();
+		$before     = $tree($dir);
+		$theirs     = $zip($next + ['themes/mine/theme.json' => '{"shipped": true}']);
+		$web->gives = $theirs;
+		(new UpdateStarter($dir))->start($notice($theirs), '1.2.0');
+		[$j]        = $go($dir);
+		$web->gives = $bytes;
+		$check('a file of the Owner\'s where the new version puts one: not replaced; named; nothing changed', $j['phase'] === 'done' && $tree($dir) === $before
+			&& str_contains((string) $last($dir)['problem'], 'themes/mine/theme.json') && $last($dir)['backup'] === null, (string) $last($dir)['problem']);
+
+		// A file renamed by letter case only: there afterwards, on a host that ignores case too (finding 7).
+		$dir   = $site();
+		$cased = $next;
+		$cased['core/Same.php'] = $cased['core/same.php'];
+		unset($cased['core/same.php']);
+		$cbytes     = $zip($cased);
+		$web->gives = $cbytes;
+		(new UpdateStarter($dir))->start($notice($cbytes), '1.2.0');
+		[$j]        = $go($dir);
+		$web->gives = $bytes;
+		$check('a file renamed by letter case only is there afterwards, as the new version has it', $j['phase'] === 'done' && $last($dir)['ok']
+			&& (string) @file_get_contents($dir . '/core/Same.php') === "<?php // the same\n", (string) $last($dir)['problem']);
+
+		// Two starts at once (finding 11).
+		$dir = $site();
+		mkdir($dir . '/storage/updates', 0755, true);
+		$h = fopen($dir . '/storage/updates/start.lock', 'c');
+		flock($h, LOCK_EX);
+		$said = '';
+
+		try
+			{
+			(new UpdateStarter($dir))->start($new, '1.2.0');
+			}
+		catch (UpdateRefused $e)
+			{
+			$said = $e->getMessage();
+			}
+
+		fclose($h);
+		$check('a start while another is being made: refused, and nothing made', str_contains($said, 'being started already') && !is_dir($dir . '/updating'), $said);
+		(new UpdateStarter($dir))->start($new, '1.2.0');
+		rename($dir . '/updating/engine', $dir . '/engine-away');
+		exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($dir . '/updating/run.php') . ' 2>&1', $out, $code);
+		$check('a folder updating without its engine: closed, plainly (exit 75), not an error on every page', $code === 75 && str_contains(implode(' ', $out), 'Delete the folder updating'), $code . ' ' . implode(' ', $out));
+		rename($dir . '/engine-away', $dir . '/updating/engine');
+		[$j] = $go($dir);
+		$check('and with it back, it goes on to the end', $j['phase'] === 'done' && $last($dir)['ok']);
+
+		// A link planted where the backup is written is not written through (finding 1).
+		if (PHP_OS_FAMILY !== 'Windows')
+			{
+			$dir = $site();
+			file_put_contents($root . '/outside.txt', 'outside');
+			(new UpdateStarter($dir))->start($new, '1.2.0');
+			$b = $dir . '/storage/updates/' . $journal($dir)['backup'] . '/files/core';
+			mkdir($b, 0755, true);
+			symlink($root . '/outside.txt', $b . '/bootstrap.php.bfm-part');
+			[$j] = $go($dir);
+			$check('a link planted in the backup is not written through', $j['phase'] === 'done' && $last($dir)['ok'] && file_get_contents($root . '/outside.txt') === 'outside'
+				&& !is_link($b . '/bootstrap.php') && file_get_contents($b . '/bootstrap.php') === "<?php // old\n", (string) $last($dir)['problem']);
+			}
 
 		// --- what a page shows
 		$words = static fn (array $j): string => implode(' ', array_map(static fn (array $x): string => $x[1][0], UpdateScreen::steps($j)));

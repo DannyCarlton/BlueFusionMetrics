@@ -10,9 +10,32 @@ declare(strict_types=1);
  * In core/Update/ this file does nothing.
  */
 
-if (basename(__DIR__) !== 'updating' || !is_dir(__DIR__ . '/engine'))
+if (basename(__DIR__) !== 'updating')
 	{
 	return;
+	}
+
+// Here, but not whole (only a start cut off part way could leave it so): closed, plainly, rather than every page an error
+// (UPD Part 8c, finding 11). Deleting the folder updating opens the site.
+if (!is_dir(__DIR__ . '/engine'))
+	{
+	if (PHP_SAPI === 'cli')
+		{
+		fwrite(STDERR, "An update was begun but is not whole. Delete the folder updating to open the site.\n");
+		exit(75);
+		}
+
+	http_response_code(503);
+	header('Retry-After: 300');
+	header('Content-Type: text/plain; charset=utf-8');
+	exit("This site is being updated. Try again in a few minutes.\n");
+	}
+
+// Never as root: a server's cron set up as root would run PHP the web server's user may change (UPD Part 8c, Q1 A).
+if (PHP_SAPI === 'cli' && function_exists('posix_geteuid') && posix_geteuid() === 0)
+	{
+	fwrite(STDERR, "An update is never moved on as root. Run the cron, or bin/update.php, as the user that owns the site's files.\n");
+	exit(77);
 	}
 
 if (!defined('BFM_UPDATING'))

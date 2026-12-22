@@ -18,7 +18,7 @@ chown -R www-data /home/you/bfm/config /home/you/bfm/storage /home/you/bfm/modul
 
 On Windows this usually needs nothing.
 
-On Linux, run the command-line tools in bin, and the cron line if you use one, as that same user (sudo -u www-data php bin/cron.php, say), with the same PHP the site uses: run as root, they leave files in storage the site cannot write. bin/update.php is the one exception (step 6).
+On Linux, run the command-line tools in bin, and the cron line if you use one, as that same user (sudo -u www-data php bin/cron.php, say), with the same PHP the site uses: run as root, they leave files in storage the site cannot write. bin/update.php refuses root altogether (step 6).
 
 ## 2. Point Apache at public
 
@@ -82,13 +82,9 @@ If the installer cannot write config/config.php, it shows the text to put there 
 
 ## 6. New versions
 
-From 1.2.0 the site finds new versions and installs them itself, from Access > Updates ([help/updates.md](help/updates.md)): signed, backed up first, put back if the new version does not start. For that the web server's user must be able to write the whole package. Set up as in step 1, it cannot, and the Updates page says so: then the new version goes in from the package's folder with
+From 1.2.0 the site finds new versions and installs them itself, from Access > Updates ([help/updates.md](help/updates.md)): signed, backed up first, put back if the new version does not start. For that the web server's user must be able to write the whole package. Set up as in step 1, it cannot, and the Updates page says so: then each new version goes in by hand ([help/upgrading.md](help/upgrading.md)), as a site on 1.0.0 or 1.1.0 moves to 1.2.0 once.
 
-```
-sudo php bin/update.php --install
-```
-
-It is the one tool meant to run as root: each new file goes to whoever owned the old one, and what it writes under storage to storage's owner. php bin/update.php alone says what there is; --back goes back to the version before; --continue carries on an update that was cut off. A site on 1.0.0 or 1.1.0 moves to 1.2.0 by hand once ([help/upgrading.md](help/upgrading.md)).
+Nothing of the updater runs as root, not even with sudo: run as root, it would run PHP the web server's user may change (config/config.php, the pages it draws in storage), and a break-in as that user would become root. Where one user owns the whole package and the web server runs as that user, bin/update.php does from the command line what the Updates page does, run as that user: php bin/update.php says what there is; --install installs it; --back goes back to the version before; --continue carries on an update that was cut off.
 
 ## The guide's topics for the server
 

@@ -74,9 +74,14 @@ final class UpdateFiles
 	public static function move(string $from, string $to): void
 		{
 		self::folder(dirname($to));
-		$mode = is_file($to) ? (int) @fileperms($to) & 0777 : 0644;
+
+		if (is_link($from))
+			{
+			throw new UpdateRefused('A file of the site could not be replaced: ' . basename($to) . '.');
+			}
+
+		$mode = is_file($to) && !is_link($to) ? (int) @fileperms($to) & 0777 : 0644;
 		@chmod($from, $mode);
-		self::own($from, is_file($to) ? $to : dirname($to));
 
 		for ($i = 0; $i < self::TRIES; $i++)
 			{
@@ -99,8 +104,9 @@ final class UpdateFiles
 		{
 		self::folder(dirname($to));
 		$part = $to . self::PART;
+		self::clearPart($part);
 
-		if (!@copy($from, $part) || hash_file('sha256', $part) !== $sha256)
+		if (is_link($from) || !@copy($from, $part) || hash_file('sha256', $part) !== $sha256)
 			{
 			@unlink($part);
 
@@ -113,6 +119,7 @@ final class UpdateFiles
 	public static function write(string $path, string $text, int $mode = 0644): void
 		{
 		self::folder(dirname($path));
+		self::clearPart($path . self::PART);
 
 		if (@file_put_contents($path . self::PART, $text) !== strlen($text))
 			{
@@ -160,8 +167,6 @@ final class UpdateFiles
 			{
 			throw new UpdateRefused('A part of the site could not be made: ' . basename($dir) . '.');
 			}
-
-		self::own($dir, dirname($dir));
 		}
 
 	/** Empties and removes a folder of the updater's own. What cannot go stays, and is tried again at the next update. */
@@ -181,16 +186,20 @@ final class UpdateFiles
 		}
 
 	/**
-	 * Run as root (bin/update.php on a Linux server), what is written would
-	 * be root's, and the site could not write it later: it is given to
-	 * whoever has what it replaces, or the place it is put in.
+	 * A half-written file left by a cut-off goes before a new one is written: and so does anything else under that name,
+	 * a link above all, which copy() and file_put_contents() would write through (UPD Part 8c, finding 1).
 	 */
-	private static function own(string $path, string $like): void
+	private static function clearPart(string $part): void
 		{
-		if (function_exists('posix_geteuid') && posix_geteuid() === 0)
+		if (is_link($part) || file_exists($part))
 			{
-			@chown($path, (int) @fileowner($like));
-			@chgrp($path, (int) @filegroup($like));
+			@unlink($part);
+			clearstatcache(true, $part);
+
+			if (is_link($part) || file_exists($part))
+				{
+				throw new UpdateRefused('A file could not be written: ' . basename($part) . '.');
+				}
 			}
 		}
 

@@ -34,6 +34,9 @@ final class DatabaseRestore
 	/** @var array<string,mixed>|null */
 	private ?array $backup = null;
 
+	/** @var ?list<string> the modules the site has, asked once a request (the list of modules is dropped last) */
+	private ?array $modules = null;
+
 	/** @param list<string> $alsoDrop tables of the newer version's own, by its OurTables::CORE (that version's names may not be in this one's list) */
 	public function __construct(private readonly \PDO $pdo, private readonly string $folder, private readonly array $alsoDrop = [])
 		{
@@ -146,9 +149,24 @@ final class DatabaseRestore
 		{
 		$now = $this->pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'")->fetchAll(\PDO::FETCH_COLUMN);
 
+		// A module's tables only for the modules the site has now or had then (UPD Part 8c, finding 13); the list of
+		// modules itself goes last, so it is there to be asked while the others go.
+		$backup = array_map(static fn (array $t): string => (string) $t['name'], $b['tables']);
+		$mods   = $this->modules ??= OurTables::modules($this->pdo);
+
+		foreach ($backup as $t)
+			{
+			if (preg_match('/\Am_([a-z][a-z0-9]{1,11})_/', $t, $m) === 1)
+				{
+				$mods[] = $m[1];
+				}
+			}
+
+		usort($now, static fn (string $a, string $b): int => ($a === 'modules') <=> ($b === 'modules'));
+
 		foreach ($now as $t)
 			{
-			if ($t !== self::PROGRESS && (OurTables::isOurs((string) $t) || in_array($t, $this->alsoDrop, true)))
+			if ($t !== self::PROGRESS && (OurTables::isOurs((string) $t, $mods) || in_array($t, $backup, true) || in_array($t, $this->alsoDrop, true)))
 				{
 				$this->pdo->exec('DROP TABLE IF EXISTS ' . self::name((string) $t));
 

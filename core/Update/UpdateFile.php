@@ -31,13 +31,17 @@ namespace Bfm\Core\Update;
  * who wrote it, not that he made no slip.
  *
  * A file of a later format is refused with a sentence of its own: the site
- * is then upgraded by hand once.
+ * is then upgraded by hand once. Only when it is signed, though: the format
+ * number is part of what is signed ("bluefusionmetrics update <format>\n"
+ * before the text), and the outer shape ({format, signed, signatures}) is the
+ * same for every format, so whoever holds the website cannot tell every site
+ * to upgrade by hand (UPD Part 8c, finding 2).
  */
 final class UpdateFile
 	{
 	public const PRODUCT   = 'bluefusionmetrics';
 	public const FORMAT    = 1;
-	public const PREFIX    = "bluefusionmetrics update 1\n";
+	public const PREFIX    = "bluefusionmetrics update 1\n";        // prefix(FORMAT)
 	public const MAX_BYTES = 65536;
 	public const MAX_ZIP   = 104857600;     // 100 MB; 1.1.0's is 2.5 MB
 	public const MAX_NOTES = 20000;
@@ -45,8 +49,7 @@ final class UpdateFile
 	/** Where a release's zip may be: each is followed by v<version>/<zip name>. */
 	public const ZIP_HOMES = [
 		'https://github.com/DannyCarlton/BlueFusionMetrics/releases/download/',
-		'https://bluefusionmetrics.com/download/',
-		];
+		];        // only GitHub: a stolen key is not enough without the GitHub account too (UPD Part 8c, finding 6; Q5 A)
 
 	private function __construct(
 		public readonly string $version,
@@ -84,14 +87,9 @@ final class UpdateFile
 
 		$outer = json_decode($json, true, 6);
 
-		if (!is_array($outer) || !is_int($outer['format'] ?? null))
+		if (!is_array($outer) || !is_int($outer['format'] ?? null) || $outer['format'] < 1 || $outer['format'] > 999)
 			{
 			throw new UpdateRefused('What came back about updates is not an update notice.');
-			}
-
-		if ($outer['format'] !== self::FORMAT)
-			{
-			throw new UpdateRefused('The newest version describes itself in a way this version cannot read. Upgrade by hand this once, as the Help page Upgrading shows.');
 			}
 
 		$text = is_string($outer['signed'] ?? null) ? base64_decode($outer['signed'], true) : false;
@@ -103,7 +101,7 @@ final class UpdateFile
 				{
 				$sig = is_array($s) && is_string($s['signature'] ?? null) ? base64_decode($s['signature'], true) : false;
 
-				if ($sig !== false && is_string($s['key'] ?? null) && $keys->fits($s['key'], self::PREFIX . $text, $sig))
+				if ($sig !== false && is_string($s['key'] ?? null) && $keys->fits($s['key'], self::prefix($outer['format']) . $text, $sig))
 					{
 					$by = $s['key'];
 					break;
@@ -116,6 +114,11 @@ final class UpdateFile
 			throw new UpdateRefused('The update notice is not signed by the maker of BlueFusionMetrics, so it was not used.');
 			}
 
+		if ($outer['format'] !== self::FORMAT)
+			{
+			throw new UpdateRefused('The newest version describes itself in a way this version cannot read. Upgrade by hand this once, as the Help page Upgrading shows.');
+			}
+
 		$in = json_decode((string) $text, true, 6);
 
 		if (!is_array($in))
@@ -124,6 +127,12 @@ final class UpdateFile
 			}
 
 		return self::held($in, $by);
+		}
+
+	/** What goes before the signed text: it names the format, so a notice of one format cannot pass for another. */
+	public static function prefix(int $format): string
+		{
+		return 'bluefusionmetrics update ' . $format . "\n";
 		}
 
 	/** @param array<string,mixed> $in */

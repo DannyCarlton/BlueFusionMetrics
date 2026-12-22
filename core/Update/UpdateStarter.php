@@ -64,7 +64,7 @@ final class UpdateStarter
 			{
 			// A few: something is wrong with those. Many: the server is set up that way.
 			$why[] = count($bad) <= 10 ? 'The site may not change some of its own files on this server: ' . implode(', ', $bad) . '.'
-				: 'The site may not change its own files on this server. That is safer, and it means someone with access to the server updates it: php bin/update.php';
+				: 'The site may not change its own files on this server. That is safer, and it means it is upgraded by hand, as the Help page Upgrading shows.';
 			}
 
 		if (!HttpsReader::can())
@@ -159,6 +159,30 @@ final class UpdateStarter
 		{
 		$dir = UpdateRun::folder($this->base);
 
+		// One start at a time: two at once (a second click, or the nightly job and an Owner) would clear each other's folder
+		// half made (UPD Part 8c, finding 11). Let go when this request ends.
+		UpdateFiles::folder($this->base . '/storage/updates');
+		$lock = @fopen($this->base . '/storage/updates/start.lock', 'c');
+
+		if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB))
+			{
+			throw new UpdateRefused('An update is being started already.');
+			}
+
+		try
+			{
+			return $this->closeHeld($dir, $from, $to, $zip, $undo, $auto);
+			}
+		finally
+			{
+			flock($lock, LOCK_UN);
+			fclose($lock);
+			}
+		}
+
+	/** @param ?array{address:string, bytes:int, sha256:string} $zip */
+	private function closeHeld(string $dir, string $from, string $to, ?array $zip, ?string $undo, bool $auto): string
+		{
 		if (is_file($dir . '/run.php'))
 			{
 			throw new UpdateRefused('An update is running already.');

@@ -26,7 +26,7 @@ See [INSTALL.md](INSTALL.md).
 
 ## New versions
 
-From 1.2.0 a site finds new versions by itself and installs one when its Owner clicks **Install** on Access > Updates: each release is signed, the site backs up its database and the files it replaces first, and puts everything back if the new version does not start. Small fixes can install themselves at night (off to start). Where the site may not replace its own files, `php bin/update.php --install` does the same from the command line. A site on 1.0.0 or 1.1.0 moves to 1.2.0 by hand once. See [help/updates.md](help/updates.md) and, by hand, [help/upgrading.md](help/upgrading.md).
+From 1.2.0 a site finds new versions by itself and installs one when its Owner clicks **Install** on Access > Updates: each release is signed, the site backs up its database and the files it replaces first, and puts everything back if the new version does not start. Small fixes can install themselves at night (off to start). Where the site may not replace its own files (INSTALL.md's server), a new version goes in by hand; nothing of the updater runs as root. A site on 1.0.0 or 1.1.0 moves to 1.2.0 by hand once. See [help/updates.md](help/updates.md) and, by hand, [help/upgrading.md](help/upgrading.md).
 
 ## The guide
 

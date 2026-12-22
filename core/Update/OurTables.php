@@ -33,17 +33,37 @@ final class OurTables
 	/** The restore's own bookkeeping: never in a backup. */
 	public const PROGRESS = 'bfm_update_restore';
 
-	public static function isOurs(string $table): bool
+	/**
+	 * A name of ours. Given the modules this site has ($modules: their ids), a module's table only for one of them: another
+	 * program's m_x_ table in a shared database is not ours (UPD Part 8c, finding 13). Without it, by the name alone.
+	 *
+	 * @param ?list<string> $modules
+	 */
+	public static function isOurs(string $table, ?array $modules = null): bool
 		{
-		return in_array($table, self::CORE, true) || preg_match('/\Am_[a-z][a-z0-9]{1,11}_[a-z0-9_]+\z/', $table) === 1;
+		if (in_array($table, self::CORE, true))
+			{
+			return true;
+			}
+
+		return preg_match('/\Am_([a-z][a-z0-9]{1,11})_[a-z0-9_]+\z/', $table, $m) === 1 && ($modules === null || in_array($m[1], $modules, true));
 		}
 
-	/** @return list<string> the tables of this database that are ours, by name */
+	/** @return list<string> the ids of the modules this site has (its modules table), or [] before it has one */
+	public static function modules(\PDO $pdo): array
+		{
+		$has = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'modules'")->fetchColumn();
+
+		return $has === 0 ? [] : array_map('strval', $pdo->query('SELECT id FROM `modules`')->fetchAll(\PDO::FETCH_COLUMN));
+		}
+
+	/** @return list<string> the tables of this database that are ours */
 	public static function in(\PDO $pdo): array
 		{
 		$all = $pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME")
 			->fetchAll(\PDO::FETCH_COLUMN);
+		$mods = self::modules($pdo);
 
-		return array_values(array_filter(array_map('strval', $all), self::isOurs(...)));
+		return array_values(array_filter(array_map('strval', $all), static fn (string $t): bool => self::isOurs($t, $mods)));
 		}
 	}

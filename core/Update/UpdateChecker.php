@@ -43,7 +43,19 @@ final class UpdateChecker
 			{
 			$json = $this->web->read(self::ADDRESS, UpdateFile::MAX_BYTES, max(1, min(self::SECONDS, $seconds)));
 			$new  = UpdateFile::read($json, $this->keys);
-			$this->store->saveNotice($json);
+			$kept = $this->store->notice($this->keys);
+
+			// The highest version seen is kept: an older notice, even a signed one, never hides a newer one (UPD Part 8c,
+			// finding 5; Q4 A). A bad release is withdrawn by publishing a newer one.
+			if ($kept === null || !$kept->isNewerThan($new->version))
+				{
+				$this->store->saveNotice($json);
+				}
+			else
+				{
+				$new = $kept;
+				}
+
 			$this->store->saveCheck($this->now(), null);
 			}
 		catch (UpdateRefused $e)
