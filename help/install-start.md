@@ -33,9 +33,9 @@ If you use a chat assistant such as ChatGPT, Claude or Gemini, it can walk you t
 
 First, put the ai-help {=folder} where you can find it:
 
-1. Open your Downloads {=folder} and find the BlueFusionMetrics zip (its name looks like bluefusionmetrics-1.1.0.zip).
-2. On Windows: double-click the zip. It opens like a {=folder}, with one {=folder} inside, named like the zip (bluefusionmetrics-1.1.0). Double-click that {=folder}, then double-click the extras {=folder} inside it. You now see the ai-help {=folder}. Drag it onto your desktop.
-3. On a Mac: double-click the zip. A {=folder} named like the zip (bluefusionmetrics-1.1.0) appears beside it in Downloads. Double-click that {=folder}, then the extras {=folder} inside it. Drag the ai-help {=folder} onto your desktop.
+1. Open your Downloads {=folder} and find the BlueFusionMetrics zip (its name looks like bluefusionmetrics-1.2.0.zip).
+2. On Windows: double-click the zip. It opens like a {=folder}, with one {=folder} inside, named like the zip (bluefusionmetrics-1.2.0). Double-click that {=folder}, then double-click the extras {=folder} inside it. You now see the ai-help {=folder}. Drag it onto your desktop.
+3. On a Mac: double-click the zip. A {=folder} named like the zip (bluefusionmetrics-1.2.0) appears beside it in Downloads. Double-click that {=folder}, then the extras {=folder} inside it. Drag the ai-help {=folder} onto your desktop.
 
 Your desktop now has an ai-help {=folder} holding SETUP-HELPER.md and START-PROMPT.txt. Then start the chat:
 
