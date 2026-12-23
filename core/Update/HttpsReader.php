@@ -160,6 +160,35 @@ final class HttpsReader implements WebReader
 		throw new UpdateRefused('The address for updates passed the site on too many times.');
 		}
 
+	/**
+	 * What curl needs told on some servers (1.2.1; both found on a Windows server on the day 1.2.0 came out). Neither changes what is
+	 * checked: a certificate nobody on the list vouches for is refused as before.
+	 *
+	 *   - On Windows curl brings no list of trusted certificates, and php.ini often names none: then it trusts nobody, GitHub
+	 *     included. This adds Windows' own list (PHP's streams use that one by themselves). By its number, 16: PHP names
+	 *     it CURLSSLOPT_NATIVE_CA from 8.2 on, and curl knows it since 7.71.
+	 *   - A new curl, when a finished request is closed, waits for a name lookup still under way. With a DNS server that never
+	 *     answers that took 11 seconds a request, more than a look may take. Quick exit does not wait (PHP 8.3 on, curl 7.87).
+	 *
+	 * @return array<int,int|bool> curl options
+	 */
+	public static function forThisServer(): array
+		{
+		$out = [];
+
+		if (PHP_OS_FAMILY === 'Windows' && (int) (curl_version()['version_number'] ?? 0) >= 0x074700)
+			{
+			$out[CURLOPT_SSL_OPTIONS] = 16;
+			}
+
+		if (defined('CURLOPT_QUICK_EXIT'))
+			{
+			$out[(int) constant('CURLOPT_QUICK_EXIT')] = true;
+			}
+
+		return $out;
+		}
+
 	/** @return array{0:int,1:?string,2:int} status, where it passes us on to, how many bytes came (over $max: it was stopped there) */
 	private function byCurl(string $address, int $max, float $left, \Closure $take): array
 		{
@@ -218,6 +247,12 @@ final class HttpsReader implements WebReader
 				return strlen($part);
 				},
 			]);
+
+		// One at a time, after the rest: curl_setopt_array() stops at the first one a curl does not take, and would leave out what follows.
+		foreach (self::forThisServer() as $option => $value)
+			{
+			@curl_setopt($ch, $option, $value);
+			}
 
 		$ok     = curl_exec($ch);
 		$fault  = curl_errno($ch);

@@ -1,9 +1,17 @@
 # Changes
 
+## 1.2.1
+
+**Fixed**
+- Looking for updates on a Windows server whose PHP settings name no list of trusted certificates: the site now uses
+  Windows' own list. Before, it said it could not make sure it was really talking to bluefusionmetrics.com.
+- Looking for updates on a server with a name server (DNS) that never answers: it no longer takes too long.
+- A site with either problem cannot fetch this version by itself: put it in by hand, as the Help page Upgrading shows.
+
 ## 1.2.0 (December 2026)
 
 From this version on, the site installs new versions itself. Moving from 1.0.0 or 1.1.0 to 1.2.0 is done by hand this
-once: follow the Help page Upgrading. The database does not change.
+once: follow the Help page Upgrading. From 1.1.0 the database does not change; from 1.0.0 it does (see 1.1.0).
 
 **New**
 - The site finds new versions by itself: once a day it asks bluefusionmetrics.com, sending nothing about the site or its

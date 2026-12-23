@@ -385,6 +385,27 @@ foreach ([true, false] as $curl)
 	$check(($curl ? 'by curl' : 'by streams') . ': another address is refused before anything is asked', str_contains($said, 'somewhere it should not'));
 	}
 
+// 1.2.1: Windows' own list of trusted certificates, and no waiting for a name server that never answers.
+if (function_exists('curl_init'))
+	{
+	$more = HttpsReader::forThisServer();
+	$check('curl on Windows is told to trust Windows\' own list, elsewhere nothing of the kind',
+		(($more[CURLOPT_SSL_OPTIONS] ?? null) === 16) === (PHP_OS_FAMILY === 'Windows' && curl_version()['version_number'] >= 0x074700), json_encode($more));
+	$check('curl is told not to wait when it is done, where PHP knows how',
+		!defined('CURLOPT_QUICK_EXIT') || ($more[constant('CURLOPT_QUICK_EXIT')] ?? null) === true, json_encode($more));
+	$check('neither touches the checking of certificates and names',
+		array_diff(array_keys($more), [CURLOPT_SSL_OPTIONS, defined('CURLOPT_QUICK_EXIT') ? constant('CURLOPT_QUICK_EXIT') : 0]) === [], json_encode($more));
+
+	$ch = curl_init('https://example.net/');
+
+	foreach ($more as $option => $value)
+		{
+		$check("this server's curl takes option {$option}", curl_setopt($ch, $option, $value));
+		}
+
+	unset($ch);
+	}
+
 // ------------------------------------------------------------------ UC
 
 $section = 'UC';
