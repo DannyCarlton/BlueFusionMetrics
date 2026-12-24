@@ -136,6 +136,9 @@ jobs:
       - name: passkey
         if: ${{ !cancelled() && env.GROUP == 'core' }}
         run: php bin/passkey-selftest.php
+      - name: setup
+        if: ${{ !cancelled() && env.GROUP == 'core' }}
+        run: php bin/setup-selftest.php
       - name: template
         if: ${{ !cancelled() && env.GROUP == 'core' }}
         run: php bin/template-selftest.php

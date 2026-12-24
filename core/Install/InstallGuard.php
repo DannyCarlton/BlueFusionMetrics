@@ -18,6 +18,16 @@ namespace Bfm\Core\Install;
  *    file off the server and paste the value back. A remote visitor with only
  *    HTTP access cannot read it.
  *
+ *    The one-file setup (setup/, 1.3.0) has already proved as much: whoever
+ *    runs it put it on the server. It makes the token itself and hands it over
+ *    with one button, so the person never sees it. The installer takes it the
+ *    same way: verify(), whoever sends it.
+ *
+ *    Once proved, this browser keeps a cookie made from the token for a day.
+ *    Making a database takes longer than many hosts keep a PHP session, and
+ *    nobody should have to find the token again because of that. The cookie
+ *    is worth nothing once the token is gone (lock()).
+ *
  * 2. A lock file written once install completes. After that the installer
  *    refuses to run at all until an operator deletes the lock by hand.
  */
@@ -53,6 +63,11 @@ final class InstallGuard
 		if (is_file($token))
 			{
 			@unlink($token);
+			}
+
+		if (isset($_COOKIE[$this->cookie()]) && !headers_sent())
+			{
+			setcookie($this->cookie(), '', ['expires' => 1] + $this->cookieRules());
 			}
 		}
 
@@ -121,7 +136,61 @@ final class InstallGuard
 
 	public function isAuthorized(): bool
 		{
-		return ($_SESSION[self::SESSION_KEY] ?? false) === true;
+		if (($_SESSION[self::SESSION_KEY] ?? false) === true)
+			{
+			return true;
+			}
+
+		$sent = $_COOKIE[$this->cookie()] ?? null;
+		$want = $this->cookieValue();
+
+		if (!is_string($sent) || $want === null || !hash_equals($want, $sent))
+			{
+			return false;
+			}
+
+		$this->authorize();
+
+		return true;
+		}
+
+	// ---------------------------------------------------------------- cookie
+
+	/** Call it once the token is proved, before any output. */
+	public function remember(): void
+		{
+		$value = $this->cookieValue();
+
+		if ($value !== null)
+			{
+			setcookie($this->cookie(), $value, ['expires' => time() + 86400] + $this->cookieRules());
+			}
+		}
+
+	/** One name per package folder, as the installer's session has: two copies on one host name never share it. */
+	public function cookie(): string
+		{
+		return 'bfm_install_key_' . substr(sha1(strtolower(str_replace('\\', '/', $this->basePath))), 0, 12);
+		}
+
+	/** Made from the token, never the token itself; null when there is none. */
+	public function cookieValue(): ?string
+		{
+		$path  = $this->basePath . self::TOKEN_FILE;
+		$token = is_file($path) ? trim((string) file_get_contents($path)) : '';
+
+		return $token === '' ? null : hash_hmac('sha256', 'the installer, this browser', $token);
+		}
+
+	/** @return array{path:string, secure:bool, httponly:bool, samesite:string} */
+	private function cookieRules(): array
+		{
+		return [
+			'path'     => rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/') . '/',
+			'secure'   => !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off',
+			'httponly' => true,
+			'samesite' => 'Lax',
+			];
 		}
 
 	// ------------------------------------------------------------------ csrf

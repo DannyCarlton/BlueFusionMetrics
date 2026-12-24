@@ -59,7 +59,7 @@ Most of these pages end with a part called **For a technical helper**. You can s
 
 ## For a technical helper
 
-- **PHP 8.1 to 8.5**, with pdo_mysql, mbstring, json, tokenizer, openssl, dom, fileinfo, zlib and gd (with JPEG, PNG, GIF and WebP). Optional: sodium (without it, Ed25519 passkeys are refused). PHP 8.1 works but gets no security fixes, and the installer warns about it.
+- **PHP 8.1 to 8.5**, with pdo_mysql, mbstring, json, tokenizer, openssl, dom, fileinfo, zlib and gd (with JPEG, PNG, GIF and WebP). Optional: sodium (without it, Ed25519 passkeys are refused). PHP 8.1 and 8.2 work but get no security fixes any more, and the installer warns about it.
 - **MariaDB 10.2.1 or newer.** MySQL has not been tested; the installer warns if it finds it. The character set and collation are chosen by the site.
 - **Apache** with mod_rewrite, reading the package's .htaccess {=files} (AllowOverride All on public). Other web servers are not supported.
 - **Command-line tools** are in bin. Run each from the package's {=folder} as the web server's user, with the same PHP the site uses: set-password.php (the way back in for an Owner locked out), set-owner.php (--owner=yes or no), migrate.php --status, cron.php, file-check.php, search-reindex.php, log-prune.php (--dry-run counts only) and projectpier-import.php. On a server holding several accounts, a tool that works on one account takes --account= and the account's short name. INSTALL.md at the top of the package has the same in brief.

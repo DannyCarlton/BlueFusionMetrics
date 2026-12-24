@@ -21,6 +21,8 @@ declare(strict_types=1);
  *                 real send to Mailpit on this machine when it is running
  *                 (skipped otherwise)
  *   Composer      MailComposer renders mail/test on its own (no queue)
+ *   Database help DatabaseHelp: the host's control panel, what is tried when a connection fails, plain words
+ *   Gate          InstallGuard's cookie made from the token
  *
  * The page itself (public/install.php) is checked through Apache on the
  * installtest copy, and in Danny's browser.
@@ -41,10 +43,13 @@ require $basePath . '/core/bootstrap.php';
 
 use Bfm\Core\Auth\AuthCookies;
 use Bfm\Core\Cron\CronConfig;
+use Bfm\Core\Db\ConnectionFailed;
 use Bfm\Core\Db\Platform;
+use Bfm\Core\Install\DatabaseHelp;
 use Bfm\Core\Install\InstallGuard;
 use Bfm\Core\Install\Installer;
 use Bfm\Core\Install\MailSetup;
+use Bfm\Core\Install\Requirements;
 use Bfm\Core\Mail\MailComposer;
 use Bfm\Core\Mail\MailConfig;
 use Bfm\Core\Template\Compiler;
@@ -129,6 +134,136 @@ $check('server: an old MariaDB gets the old-server warning only',
 	$oldWarn !== null && str_contains($oldWarn, 'older than') && !str_contains($oldWarn, 'MySQL has not been tested'), (string) $oldWarn);
 $check('server: an old MySQL gets both', str_contains((string) Platform::warningFor('5.5.62'), 'MySQL has not been tested')
 	&& str_contains((string) Platform::warningFor('5.5.62'), 'older than'));
+
+// ===========================================================================
+// The Database step's help (1.3.0): which panel, what is tried, what a refusal means
+// ===========================================================================
+
+$dirs = static fn (string ...$there): \Closure => static fn (string $p): bool => in_array($p, $there, true);
+$cp   = $dirs('/home/yourname/.cpanel');
+$check('database help: cPanel, and the account\'s name', DatabaseHelp::host('/home/yourname/bfm', $cp) === ['panel' => 'cpanel', 'account' => 'yourname']
+	&& DatabaseHelp::host('/home2/x/y/bfm', $dirs('/home2/x/.cpanel')) === ['panel' => 'cpanel', 'account' => 'x']);
+$check('database help: Plesk', DatabaseHelp::host('/var/www/vhosts/example.com/bfm', $dirs())['panel'] === 'plesk');
+$check('database help: Hestia and DirectAdmin', DatabaseHelp::host('/home/danny/web/a.com/bfm', $dirs('/home/danny/web', '/usr/local/hestia')) === ['panel' => 'hestia', 'account' => 'danny']
+	&& DatabaseHelp::host('/home/u/bfm', $dirs('/home/u/domains', '/usr/local/directadmin')) === ['panel' => 'directadmin', 'account' => 'u']);
+$check('database help: nothing known, Windows too', DatabaseHelp::host('/srv/bfm', $dirs()) === ['panel' => null, 'account' => null]
+	&& DatabaseHelp::host('C:\\home\\bfm', $dirs()) === ['panel' => null, 'account' => null]);
+
+$typed = ['host' => 'localhost', 'port' => 3306, 'database' => 'bfm', 'username' => 'bfm', 'password' => 'p'];
+$seen  = [];
+$only  = static function (string $host, string $database, string $username, string $else) use (&$seen): \Closure
+	{
+	return static function (array $t) use (&$seen, $host, $database, $username, $else): void
+		{
+		$seen[] = $t['host'] . '|' . $t['database'] . '|' . $t['username'];
+
+		if ($t['host'] === 'localhost' && $host !== 'localhost')
+			{
+			throw new ConnectionFailed("Could not connect to the database server.\n  Driver said: SQLSTATE[HY000] [2002] No such file or directory\n  more");
+			}
+
+		if ($t['host'] !== $host || $t['database'] !== $database || $t['username'] !== $username)
+			{
+			throw new ConnectionFailed("Could not connect to the database server.\n  Driver said: {$else} ({$t['database']})\n  more");
+			}
+		};
+	};
+$denied = "SQLSTATE[HY000] [1045] Access denied for user 'x'@'localhost' (using password: YES)";
+$check('database help: what was typed is tried first, and is enough', DatabaseHelp::connect($typed, '/home/yourname/bfm', $only('localhost', 'bfm', 'bfm', $denied), $cp) === $typed && $seen === ['localhost|bfm|bfm'], implode(' ', $seen));
+$seen = [];
+$got  = DatabaseHelp::connect($typed, '/home/yourname/bfm', $only('localhost', 'yourname_bfm', 'yourname_bfm', $denied), $cp);
+$check('database help: then with the account\'s name in front', $got['database'] === 'yourname_bfm' && $got['username'] === 'yourname_bfm' && $got['password'] === 'p' && count($seen) === 2, implode(' ', $seen));
+$seen = [];
+$got  = DatabaseHelp::connect(['database' => 'Yourname_school'] + $typed, '/home/yourname/bfm', $only('127.0.0.1', 'Yourname_school', 'yourname_bfm', $denied), $cp);
+$check('database help: no socket file: 127.0.0.1, once found used for the rest; a front part already there is not doubled',
+	$got['host'] === '127.0.0.1' && $got['database'] === 'Yourname_school' && $seen === ['localhost|Yourname_school|bfm', '127.0.0.1|Yourname_school|bfm', '127.0.0.1|Yourname_school|yourname_bfm'], implode(' ', $seen));
+$seen = [];
+$said = '';
+
+try
+	{
+	DatabaseHelp::connect($typed, '/srv/bfm', $only('localhost', 'other', 'other', $denied), $dirs());
+	}
+catch (ConnectionFailed $e)
+	{
+	$said = $e->getMessage();
+	}
+
+$check('database help: no panel known: one try, and its refusal', count($seen) === 1 && str_contains($said, '(bfm)'), implode(' ', $seen) . ' ' . $said);
+
+try
+	{
+	DatabaseHelp::connect($typed, '/home/yourname/bfm', $only('localhost', 'other', 'other', $denied), $cp);
+	}
+catch (ConnectionFailed $e)
+	{
+	$said = $e->getMessage();
+	}
+
+$check('database help: all refused: the refusal of what was typed', str_contains($said, '(bfm)'), $said);
+
+foreach ([
+	"SQLSTATE[HY000] [1044] Access denied for user 'bfm'@'localhost' to database 'school'" => 'cannot open a database called bfm',
+	$denied                                                  => 'do not belong together',
+	"SQLSTATE[HY000] [1049] Unknown database 'bfm'"          => 'no database called bfm',
+	'SQLSTATE[HY000] [2002] php_network_getaddresses: getaddrinfo for x failed' => 'no database server called localhost. Under More settings',
+	'SQLSTATE[HY000] [2002] Connection refused'              => 'did not answer. Under More settings',
+	] as $driver => $want)
+	{
+	$p = DatabaseHelp::plain("Could not connect to the database server at localhost:3306.\n  Driver said: {$driver}\n  A hint", $typed);
+	$check("database help: plain words for {$driver}", str_contains($p, $want) && str_ends_with($p, "For a technical helper: {$driver}"), $p);
+	}
+
+$steps = DatabaseHelp::steps(['panel' => 'cpanel', 'account' => 'yourname']);
+$check('database help: this host\'s panel is open, the others folded away', substr_count($steps, '<details class="block" open>') === 1 && strpos($steps, 'cPanel (your host has this one)') < strpos($steps, 'My control panel looks different')
+	&& str_contains($steps, '<strong>yourname_bfm</strong>') && substr_count($steps, 'your host has this one') === 1);
+$check('database help: every panel is there, whichever it is', array_filter(DatabaseHelp::PANELS, static fn (string $n): bool => !str_contains($steps, $n)) === []
+	&& substr_count(DatabaseHelp::steps(['panel' => null, 'account' => null]), '<details') === count(DatabaseHelp::PANELS) + 1 && !str_contains(DatabaseHelp::steps(['panel' => null, 'account' => null]), ' open>'));
+
+// ===========================================================================
+// The installer's gate (1.3.0): the cookie made from the token
+// ===========================================================================
+
+$gate = sys_get_temp_dir() . '/bfm-gate-' . bin2hex(random_bytes(6));
+mkdir($gate . '/storage', 0700, true);
+mkdir($gate . '/config', 0700, true);
+$_SESSION = [];
+$_COOKIE  = [];
+$guard    = new InstallGuard($gate);
+$check('gate: no token, no cookie value, and none lets anyone in', $guard->cookieValue() === null && !$guard->isAuthorized());
+$_COOKIE = [$guard->cookie() => ''];
+$check('gate: an empty cookie with no token is nobody', !$guard->isAuthorized());
+$guard->ensureToken();
+$token = trim((string) file_get_contents($gate . '/storage/install-token.txt'));
+$value = (string) $guard->cookieValue();
+$check('gate: the cookie is not the token', strlen($value) === 64 && !str_contains($value, $token) && $guard->verify($token) && !$guard->verify($value));
+
+foreach (['', 'x', $token, ['a'], strrev($value)] as $wrong)
+	{
+	$_COOKIE  = [$guard->cookie() => $wrong];
+	$_SESSION = [];
+	$check('gate: a wrong cookie is nobody (' . (is_array($wrong) ? 'a list' : substr($wrong, 0, 6)) . ')', !$guard->isAuthorized());
+	}
+
+$_COOKIE = [$guard->cookie() => $value];
+$check('gate: the right cookie is the owner, and the session remembers it', $guard->isAuthorized() && $_SESSION !== []);
+$check('gate: another package folder has another cookie', (new InstallGuard($gate . 'x'))->cookie() !== $guard->cookie());
+$_SESSION = [];
+unlink($gate . '/storage/install-token.txt');
+$check('gate: with the token gone the cookie is worth nothing', !$guard->isAuthorized());
+$guard->ensureToken();
+$check('gate: nor with a new token', !$guard->isAuthorized());
+$_COOKIE = [];
+$guard->lock();
+$check('gate: locked, the token is gone', $guard->isInstalled() && !is_file($gate . '/storage/install-token.txt'));
+array_map('unlink', glob($gate . '/config/*') ?: []);
+rmdir($gate . '/config');
+rmdir($gate . '/storage');
+rmdir($gate);
+
+$check('requirements: PHP 8.2 is looked after to the end of 2026, then warned about by itself', Requirements::supportEnded('8.2', '2026-12-31') === null
+	&& Requirements::supportEnded('8.2', '2027-01-01') === ['on' => '2026-12-31', 'use' => '8.3']);
+$check('requirements: the branch to move to is one still looked after', Requirements::supportEnded('8.1', '2029-01-01')['use'] === '8.5' && Requirements::supportEnded('8.1', '2031-01-01')['use'] === '8.5' && Requirements::supportEnded('9.9', '2031-01-01') === null);
 
 // E2 Part 4: modules/ and public/modules/ on the requirements page, not fatal. intl not listed (E2 decisions 7 A).
 $req = [];

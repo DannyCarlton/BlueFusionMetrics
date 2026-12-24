@@ -1,0 +1,289 @@
+<?php
+declare(strict_types=1);
+
+namespace Bfm\Setup;
+
+use Bfm\Core\Update\HttpsReader;
+use Bfm\Core\Update\ReleaseKeys;
+use Bfm\Core\Update\UpdateRefused;
+
+/** The setup's pages, in plain words: what it asks, what it is doing, what went wrong. bfm_page() and bfm_e() are the first half's. */
+final class SetupPages
+	{
+	private const COOKIE = 'bfm_setup';
+
+	private SetupRun $run;
+	private string $site;
+	private bool $https;
+	private string $token = '';
+
+	private function __construct(private readonly string $file, string $work, string $host)
+		{
+		$this->https = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+		$this->site  = ($this->https ? 'https://' : 'http://') . $host . rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/') . '/';
+		$this->run   = new SetupRun($file, $work, new HttpsReader(), ReleaseKeys::fromPems(\Bfm\Setup\release_keys()), $this->ask(...));
+		}
+
+	public static function answer(string $file, string $work, string $host): void
+		{
+		(new self($file, $work, $host))->page();
+		}
+
+	/** This website asked for one of its own paths, by nobody in particular. @return array{0:int,1:string} 0: no answer */
+	private function ask(string $path): array
+		{
+		$url = $this->site . $path;
+
+		if (function_exists('curl_init'))
+			{
+			$c = curl_init($url);
+			curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_NOSIGNAL => true,
+				CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'BlueFusionMetrics']);
+
+			foreach (HttpsReader::forThisServer() as $o => $v)
+				{
+				@curl_setopt($c, $o, $v);
+				}
+
+			$b = curl_exec($c);
+
+			return [(int) curl_getinfo($c, CURLINFO_RESPONSE_CODE), is_string($b) ? substr($b, 0, 200000) : ''];
+			}
+
+		$in = @fopen($url, 'rb', false, stream_context_create(['http' => ['timeout' => 12, 'ignore_errors' => true, 'follow_location' => 0, 'user_agent' => 'BlueFusionMetrics']]));
+
+		if ($in === false)
+			{
+			return [0, ''];
+			}
+
+		$b = (string) stream_get_contents($in, 200000);
+		$h = (string) (stream_get_meta_data($in)['wrapper_data'][0] ?? '');
+
+		return [preg_match('~\AHTTP/\S+ (\d{3})~', $h, $m) === 1 ? (int) $m[1] : 0, $b];
+		}
+
+	private function page(): void
+		{
+		$this->token = is_string($_COOKIE[self::COOKIE] ?? null) ? $_COOKIE[self::COOKIE] : '';
+		$do = $_SERVER['REQUEST_METHOD'] === 'POST' && is_string($_POST['do'] ?? null) ? $_POST['do'] : '';
+
+		if (!$this->run->isClaimed())
+			{
+			$do === 'start' ? $this->start() : $this->first();
+
+			return;
+			}
+
+		if (!$this->run->isMine($this->token))
+			{
+			\bfm_page('This setup was started in another browser', '<p>Only the browser that pressed <b>Start</b> can go on with it.</p><p><b>Was that you?</b> Go back to that browser.</p>'
+				. '<p><b>Was it not you, or can you not find it?</b> Delete this file from your website, download the setup once more from <a href="https://bluefusionmetrics.com/setup">bluefusionmetrics.com/setup</a>, and upload the new one. It has a name of its own that nobody else knows.</p>', '', 403);
+
+			return;
+			}
+
+		if ($do !== '' && !(is_string($_POST['form'] ?? null) && hash_equals($this->form(), $_POST['form'])))
+			{
+			$do = '';
+			}
+
+		if ($do !== '' && !$this->run->lock())
+			{
+			$this->waiting('It is still busy with the step before.');
+
+			return;
+			}
+
+		try
+			{
+			switch ($do)
+				{
+				case 'where':
+					if ($this->run->get('phase') === 'where')
+						{
+						$this->run->choose((string) ($_POST['way'] ?? ''), strtolower(trim((string) ($_POST['name'] ?? ''))));
+						}
+
+					break;
+
+				case 'go':
+					$max = (int) ini_get('max_execution_time');
+					$this->run->go(microtime(true) + ($max > 0 ? min(6, $max / 3) : 6));
+					break;
+
+				case 'works':
+				case 'worksnot':
+					$this->run->seen($do === 'works');
+					break;
+
+				case 'stop':
+					$this->run->stop();
+					\bfm_page('Stopped', '<p>Everything the setup made is gone again, and your website is as it was. This file has deleted itself.</p><p>To try again, download the setup from <a href="https://bluefusionmetrics.com/setup">bluefusionmetrics.com/setup</a>.</p>');
+
+					return;
+				}
+			}
+		catch (UpdateRefused $e)
+			{
+			$this->refused($e->getMessage());
+
+			return;
+			}
+
+		match ($this->run->get('phase'))
+			{
+			'start'  => $this->tryAndAsk(),
+			'where'  => $this->where(),
+			'look'   => $this->look(),
+			'done'   => $this->done(),
+			default  => $this->run->get('problem') !== null ? $this->refused((string) $this->run->get('problem')) : $this->waiting(),
+			};
+		}
+
+	// ------------------------------------------------------------- forms
+
+	private function form(): string
+		{
+		return substr(hash('sha256', 'form ' . $this->token), 0, 40);
+		}
+
+	private function fields(string $do): string
+		{
+		return '<input type="hidden" name="do" value="' . $do . '"><input type="hidden" name="form" value="' . $this->form() . '">';
+		}
+
+	private function button(string $do, string $words, string $class = ''): string
+		{
+		return '<form method="post">' . $this->fields($do) . '<button type="submit"' . ($class === '' ? '' : ' class="' . $class . '"') . '>' . $words . '</button></form>';
+		}
+
+	// ------------------------------------------------------------- pages
+
+	private function first(): void
+		{
+		$safe = $this->https ? '' : '<p class="box mind"><b>This page was opened without https.</b> Later you type passwords here. If your website has a safe address, open <a href="' . \bfm_e('https' . substr($this->site, 4) . basename($this->file)) . '">this page there</a> instead.</p>';
+		\bfm_page('Set up BlueFusionMetrics here', $safe . '<p>Your host has what it needs. The setup now does this, in about a minute:</p><ol><li>It asks you one thing: where on your website it goes.</li><li>It downloads the newest version and checks that it is the real one.</li><li>It puts everything in place. Nothing you have on your website is changed.</li></ol>'
+			. '<p>After that you make a database and answer a few questions.</p><form method="post"><input type="hidden" name="do" value="start"><button type="submit">Start</button></form>');
+		}
+
+	private function start(): void
+		{
+		if (!$this->run->lock() || $this->run->isClaimed())
+			{
+			$this->page();
+
+			return;
+			}
+
+		$this->token = $this->run->claim();
+		setcookie(self::COOKIE, $this->token, ['expires' => 0, 'path' => (string) ($_SERVER['SCRIPT_NAME'] ?? '/'), 'secure' => $this->https, 'httponly' => true, 'samesite' => 'Strict']);
+		$this->tryAndAsk();
+		}
+
+	private function tryAndAsk(): void
+		{
+		try
+			{
+			$this->run->tryLink();
+			}
+		catch (UpdateRefused $e)
+			{
+			$this->refused($e->getMessage());
+
+			return;
+			}
+
+		$this->where();
+		}
+
+	private function where(string $wrong = ''): void
+		{
+		$say = $wrong === '' ? '' : '<p class="box bad" role="alert">' . \bfm_e($wrong) . '</p>';
+
+		if ($this->run->get('link') === 'no')
+			{
+			\bfm_page('Your site needs an address of its own', $say . '<p>Most hosts let BlueFusionMetrics live in a folder of your website. Yours does not. It still works, with an address such as <b>school.yourfamily.com</b>.</p><p>The setup puts everything on your host now. Then it shows you the one step you do yourself.</p>'
+				. '<form method="post">' . $this->fields('where') . '<input type="hidden" name="way" value="address"><button type="submit">Go on</button></form>' . $this->button('stop', 'Stop', 'quiet'));
+
+			return;
+			}
+
+		$name  = strtolower(trim((string) ($_POST['name'] ?? '')));
+		$at    = '<p class="at">Your site\'s address: <b>' . \bfm_e($this->site) . '<span id="shown">' . \bfm_e($name === '' ? 'school' : $name) . '</span>/</b></p>';
+		$alone = $this->run->isAlone();
+		$box   = '<label for="name">Name in the address</label><p><input type="text" id="name" name="name" value="' . \bfm_e($name === '' ? 'school' : $name) . '" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"></p>' . $at;
+
+		$form = $alone
+			? '<p class="pick"><label class="pick"><input type="radio" name="way" value="here" checked> Right here: <b>' . \bfm_e($this->site) . '</b></label><label class="pick"><input type="radio" name="way" value="folder"> In a folder of it, by this name:</label></p>' . $box
+			: '<input type="hidden" name="way" value="folder"><p>It gets a folder of its own on your website. Give it a short name, such as school, home or office.</p>' . $box;
+
+		\bfm_page('Where should it go?', $say . '<form method="post">' . $this->fields('where') . $form . '<button type="submit">Go on</button></form>' . $this->button('stop', 'Stop', 'quiet'),
+			"var n=document.getElementById('name'),s=document.getElementById('shown');n.addEventListener('input',function(){s.textContent=n.value.trim().toLowerCase()||'...';var r=document.querySelector('input[value=folder][type=radio]');if(r)r.checked=true});");
+		}
+
+	private function waiting(string $also = ''): void
+		{
+		[$pc, $words] = $this->run->progress();
+		\bfm_page('Setting it up', '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . $pc . '"><i class="w' . (int) (round($pc / 5) * 5) . '"></i></div><p role="status">' . \bfm_e($words) . ' ...' . ($also === '' ? '' : ' ' . \bfm_e($also)) . '</p><p>This page goes on by itself. Leave it open.</p>'
+			. '<form method="post" id="on">' . $this->fields('go') . '<noscript><button type="submit">Go on</button></noscript></form>',
+			"setTimeout(function(){document.getElementById('on').submit()}," . ($also === '' ? 150 : 2000) . ');');
+		}
+
+	private function refused(string $why): void
+		{
+		if ($this->run->get('phase') === 'where')
+			{
+			$this->where($why);
+
+			return;
+			}
+
+		\bfm_page('It could not go on', '<p class="box bad" role="alert">' . \bfm_e($why) . '</p><p>Nothing on your website was changed.</p>' . $this->button('go', 'Try again') . $this->button('stop', 'Stop, and take away what the setup made', 'quiet'));
+		}
+
+	private function installer(): string
+		{
+		$name = (string) $this->run->get('name');
+
+		return $this->site . ($name === '' ? '' : $name . '/') . 'install.php';
+		}
+
+	private function look(): void
+		{
+		\bfm_page('Please look for yourself', '<p>Everything is in place, but your host does not let the setup check its own work. Would you do it?</p><ol><li>Click <a href="' . \bfm_e($this->installer()) . '" target="_blank" rel="noopener">this link</a>. It opens in a new tab.</li><li>Do you see a page called <b>Requirements</b>?</li><li>Come back to this tab and click what you saw.</li></ol>'
+			. $this->button('works', 'Yes, I see Requirements') . $this->button('worksnot', 'No, something else', 'quiet'));
+		}
+
+	private function done(): void
+		{
+		$code = $this->run->code();
+		$by   = $this->run->handsOver();
+		$own  = $this->run->get('way') === 'address';
+		$home = basename((string) $this->run->get('home'));
+		$gone = $this->run->leave();
+		$left = $gone ? '' : '<p class="box mind">The setup could not delete its own file. Please delete <b>' . \bfm_e(basename($this->file)) . '</b> from your website.</p>';
+		$key  = '<p>The installer asks for a <b>token</b>. This is it. Copy it now: this page cannot be opened again.</p><p class="box say" id="code">' . \bfm_e($code) . '</p><p><button type="button" class="quiet" id="copy" hidden>Copy the token</button></p>';
+		$copy = "var b=document.getElementById('copy'),c=document.getElementById('code');b.hidden=false;b.onclick=function(){var r=document.createRange(),s=getSelection(),ok=false;r.selectNodeContents(c);s.removeAllRanges();s.addRange(r);try{ok=document.execCommand('copy')}catch(e){}b.textContent=ok?'Copied':'Press Ctrl+C'};";
+
+		if ($own)
+			{
+			\bfm_page('One step for you', '<p class="box good">BlueFusionMetrics is on your host, in the folder <b>' . \bfm_e($home) . '</b>.</p>' . $left . '<p>Now give it an address:</p><ol><li>In your host\'s control panel, click <b>Domains</b>, then <b>Create A New Domain</b>.</li><li>Type the address you want, such as <b>school.yourfamily.com</b>.</li><li>Untick <b>Share document root</b> if it is there. In <b>Document Root</b> type <b>' . \bfm_e($home) . '/public</b>.</li><li>Click <b>Submit</b>, and wait until the address opens with https://. That can take an hour.</li></ol>'
+				. '<p>No such page? Send your host\'s help desk this:</p><p class="box say">Please make the address school.yourfamily.com, with HTTPS, and set its document root to the folder ' . \bfm_e($home) . '/public in my home folder.</p><p>Then make a database, and open the new address: the installer starts by itself.</p>' . $key, $copy);
+
+			return;
+			}
+
+		if ($by)
+			{
+			\bfm_page('It is in place', '<p class="box good">BlueFusionMetrics is on your website, at <b>' . \bfm_e(substr($this->installer(), 0, -11)) . '</b>.</p>' . $left
+				. '<p>Two things are left: an empty database, which you make in your host\'s control panel, and a login of your own. The next pages show you how.</p><p>Go on now, in this browser: it is the only one that gets in without a code.</p>'
+				. '<form method="post" action="' . \bfm_e($this->installer()) . '"><input type="hidden" name="action" value="handover"><input type="hidden" name="token" value="' . \bfm_e($code) . '"><button type="submit">Go on</button></form>');
+
+			return;
+			}
+
+		\bfm_page('It is in place', '<p class="box good">BlueFusionMetrics is on your website, at <b>' . \bfm_e(substr($this->installer(), 0, -11)) . '</b>.</p>' . $left . $key
+			. '<p>Next, make a database in your host\'s control panel, and write down its name, its user and the password. Then:</p><p><a class="go" href="' . \bfm_e($this->installer()) . '" target="_blank" rel="noopener">Open the installer</a></p>', $copy);
+		}
+	}

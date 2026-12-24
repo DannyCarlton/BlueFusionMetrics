@@ -39,7 +39,7 @@ const REFUSED_ENDINGS = ['.bak', '.orig', '.old', '.tmp', '.swp', '~', '.pre-lca
 const REQUIRED = [
 	'.gitignore', '.gitattributes', 'LICENSE', 'README.md', 'INSTALL.md', 'CHANGELOG.md', 'THIRD-PARTY.md',
 	'core/version.php', 'core/Update/release-keys.php', 'config/config.sample.php', 'public/index.php', 'public/install.php',
-	'.github/workflows/ci.yml', 'tests/ci-setup.php', 'tests/repo-check.php', 'tests/tenant-scope-check.php',
+	'.github/workflows/ci.yml', 'setup/build.php', 'setup/first.php', 'setup/SetupRun.php', 'setup/SetupPages.php', 'tests/ci-setup.php', 'tests/repo-check.php', 'tests/tenant-scope-check.php',
 	'extras/ai-help/SETUP-HELPER.md', 'extras/ai-help/START-PROMPT.txt', 'extras/ai-help/AGENTS.md',
 	];
 

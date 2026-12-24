@@ -22,22 +22,21 @@ final class Requirements
 	public const PHP_HARD_MINIMUM = '8.1.0';
 
 	/**
-	 * The oldest PHP still receiving security fixes.
+	 * branch => the last day PHP's makers fix its security faults.
 	 *
-	 * Running below this is not a technical failure -- it is an unpatched
+	 * Running one past its day is not a technical failure -- it is an unpatched
 	 * interpreter. Warned about, not blocked: a self-hoster on shared hosting
 	 * may have no way to change it today, and refusing to install helps nobody.
+	 * The warning starts by itself on the day after.
 	 *
 	 * Keep in step with https://www.php.net/supported-versions.php
 	 */
-	public const PHP_SUPPORTED_MINIMUM = '8.2.0';
-
-	/** branch => date security support ends (or ended) */
 	private const SECURITY_SUPPORT_ENDS = [
 		'8.1' => '2025-12-31',
 		'8.2' => '2026-12-31',
 		'8.3' => '2027-12-31',
 		'8.4' => '2028-12-31',
+		'8.5' => '2029-12-31',
 	];
 
 	/**
@@ -55,8 +54,7 @@ final class Requirements
 		$results[] = [
 			'label'  => 'PHP SAPI',
 			'ok'     => true,
-			'detail' => PHP_SAPI . ' — confirm `php -v` on the command line reports '
-						. 'the same version as above',
+			'detail' => PHP_SAPI . '. For a technical helper: php -v on the command line should name the same version as above.',
 			'fatal'  => false,
 		];
 
@@ -80,7 +78,9 @@ final class Requirements
 			$results[] = [
 				'label'  => "Extension: {$ext}",
 				'ok'     => extension_loaded($ext),
-				'detail' => extension_loaded($ext) ? 'loaded' : 'not loaded',
+				'detail' => extension_loaded($ext) ? 'loaded' : ($fatal
+					? "not loaded. Ask your host's help desk to switch on the PHP extension {$ext}."
+					: 'not loaded. You can leave it so: only a few of the newest security keys need it.'),
 				'fatal'  => $fatal,
 			];
 			}
@@ -100,7 +100,7 @@ final class Requirements
 		$results[] = [
 			'label'  => 'Password hashing',
 			'ok'     => $argon,
-			'detail' => $argon ? 'Argon2id available' : 'Argon2id unavailable, bcrypt will be used',
+			'detail' => $argon ? 'Argon2id available' : 'Argon2id is not here, so bcrypt is used, which is safe too. You can leave it so.',
 			'fatal'  => false,
 		];
 
@@ -144,19 +144,15 @@ final class Requirements
 			];
 			}
 
-		if (version_compare($current, self::PHP_SUPPORTED_MINIMUM, '<'))
+		$ended = self::supportEnded(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, gmdate('Y-m-d'));
+
+		if ($ended !== null)
 			{
-			$branch = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
-			$ended = self::SECURITY_SUPPORT_ENDS[$branch] ?? null;
-
-			$detail = $current . ' — runs, but PHP ' . $branch . ' stopped receiving '
-				. 'security fixes' . ($ended !== null ? ' on ' . $ended : '')
-				. '. Upgrade to PHP ' . self::PHP_SUPPORTED_MINIMUM . ' or newer.';
-
 			return [
 				'label'  => 'PHP version',
 				'ok'     => false,
-				'detail' => $detail,
+				'detail' => $current . '. The site runs on it, but its makers stopped fixing its security faults on ' . $ended['on']
+					. ". Ask your host's help desk to switch this address to PHP " . $ended['use'] . ' or newer. That can wait until after the installation.',
 				'fatal'  => false,
 			];
 			}
@@ -167,6 +163,27 @@ final class Requirements
 			'detail' => $current,
 			'fatal'  => false,
 		];
+		}
+
+	/** @return array{on:string, use:string}|null null while the branch is still looked after, or is not in the list */
+	public static function supportEnded(string $branch, string $today): ?array
+		{
+		$on = self::SECURITY_SUPPORT_ENDS[$branch] ?? null;
+
+		if ($on === null || $today <= $on)
+			{
+			return null;
+			}
+
+		foreach (self::SECURITY_SUPPORT_ENDS as $use => $until)
+			{
+			if ($today <= $until)
+				{
+				return ['on' => $on, 'use' => (string) $use];
+				}
+			}
+
+		return ['on' => $on, 'use' => (string) array_key_last(self::SECURITY_SUPPORT_ENDS)];
 		}
 
 	/**

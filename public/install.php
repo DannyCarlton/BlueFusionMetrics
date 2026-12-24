@@ -6,7 +6,8 @@ declare(strict_types=1);
  *
  * Flow:
  *   1. Environment checks
- *   2. Token gate -- prove filesystem access to the server
+ *   2. Token gate -- prove filesystem access to the server. The one-file setup
+ *      (setup/) hands the token over itself: steps 1 and 2 are then not seen
  *   3. Database details, connection test, write config/config.php
  *   4. Run migrations
  *   5. Create the first account and admin user
@@ -34,6 +35,7 @@ use Bfm\Core\Auth\PasswordPolicy;
 use Bfm\Core\Cron\CronConfig;
 use Bfm\Core\Db\ConnectionFailed;
 use Bfm\Core\Db\Schema\SchemaViolation;
+use Bfm\Core\Install\DatabaseHelp;
 use Bfm\Core\Install\InstallGuard;
 use Bfm\Core\Install\Installer;
 use Bfm\Core\Install\MailSetup;
@@ -91,19 +93,49 @@ $errors = [];
 $notices = [];
 $testResult = null;
 
+// ------------------------------------------------- handed over by the setup
+
+// The one-file setup's last button. No form code of ours can be in it, and none
+// is needed: the token is a secret only the server's owner has, and a page that
+// does not know it changes nothing here.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? null) === 'handover')
+	{
+	$token = $_POST['token'] ?? null;
+
+	if (is_string($token) && $guard->verify($token))
+		{
+		$guard->authorize();
+		$guard->remember();
+		header('Cache-Control: no-store');
+		header('Location: ?step=' . (Requirements::passed(Requirements::check($basePath)) ? 'database' : 'checks'), true, 303);
+		exit;
+		}
+
+	$errors[] = 'The setup could not open the installer by itself, so it asks you for its token once.';
+	$step = 'token';
+	}
+
 // -------------------------------------------------------------- POST routing
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST')
+elseif ($_SERVER['REQUEST_METHOD'] === 'POST')
 	{
 	if (!$guard->checkCsrf($_POST['csrf'] ?? null))
 		{
-		$errors[] = 'Your session expired. Reload the page and try again.';
+		$errors[] = 'This page was open for so long that your host forgot it. Nothing is lost: fill in what is missing, and press the button again.';
 		$step = $_GET['step'] ?? 'checks';
 		}
 	else
 		{
 		$step = handlePost($_POST, $guard, $installer, $basePath, $errors, $notices, $testResult);
 		}
+	}
+
+// Already proved, by this session or this browser's cookie: the first two steps
+// are not gone through again on coming back, unless there is something to read.
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($step === 'token' || !isset($_GET['step'])) && $guard->isAuthorized()
+	&& Requirements::passed(Requirements::check($basePath)))
+	{
+	$step = 'database';
 	}
 
 // Every step past the token gate requires authorization.
@@ -139,7 +171,7 @@ switch ($step)
 		break;
 
 	case 'database':
-		renderDatabaseStep($guard, $installer, $errors, $_POST);
+		renderDatabaseStep($guard, $installer, $basePath, $errors, $_POST);
 		break;
 
 	case 'migrate':
@@ -189,6 +221,7 @@ function handlePost(
 		if ($guard->verify((string) ($post['token'] ?? '')))
 			{
 			$guard->authorize();
+			$guard->remember();
 			return 'database';
 			}
 		$errors[] = 'That token does not match. Re-read the file on the server and paste the whole value.';
@@ -224,7 +257,8 @@ function handlePost(
 			}
 		catch (ConnectionFailed $e)
 			{
-			$errors[] = $e->getMessage();
+			$errors[] = DatabaseHelp::plain($e->getMessage(), ['host' => (string) $existing['db']['host'], 'port' => (int) $existing['db']['port'],
+				'database' => (string) $existing['db']['database'], 'username' => (string) $existing['db']['username'], 'password' => '']);
 			return 'database';
 			}
 
@@ -259,8 +293,8 @@ function handlePost(
 			}
 
 		$db = [
-			'host'     => trim((string) ($post['host'] ?? '')),
-			'port'     => (int) ($post['port'] ?? 3306),
+			'host'     => trim((string) ($post['host'] ?? '')) ?: 'localhost',
+			'port'     => (int) ($post['port'] ?? 0) ?: 3306,
 			'database' => trim((string) ($post['database'] ?? '')),
 			'username' => trim((string) ($post['username'] ?? '')),
 			'password' => $password,
@@ -269,13 +303,13 @@ function handlePost(
 
 		try
 			{
-			$installer->testConnection($db);
+			$db = DatabaseHelp::connect($db, $basePath, $installer->testConnection(...));
 			}
 		catch (ConnectionFailed $e)
 			{
 			// Message is pre-sanitized by Connection::explain(); it never
-			// contains credentials.
-			$errors[] = $e->getMessage();
+			// contains the password.
+			$errors[] = DatabaseHelp::plain($e->getMessage(), $db);
 			return 'database';
 			}
 
@@ -640,7 +674,7 @@ function renderChecksStep(InstallGuard $guard, string $basePath, array $errors):
 
 	if ($passed && Requirements::hasWarnings($results))
 		{
-		$next = '<p class="warn">The items marked ! do not prevent installation, but read them.</p>'
+		$next = '<p class="warn">The lines marked ! do not stop you. Each says what it means.</p>'
 			. $next;
 		}
 
@@ -662,10 +696,11 @@ function renderTokenStep(InstallGuard $guard, array $errors): void
 		}
 
 	render('Confirm you control this server', errorBlock($errors) . '
-        <p>A one-time token has been written to this file on the server:</p>
+        <p>This makes sure that the site is yours, and not a stranger\'s who found this page first.
+        The installer has written a line of letters and numbers, its token, into this file on your host:</p>
         <p><code>' . e($path) . '</code></p>
-        <p>Open it, copy the value, and paste it below. This confirms you have
-        filesystem access and prevents a passer-by from completing the install.</p>
+        <p>Open the file, for example with your host\'s File Manager, copy the line and paste it here.
+        Never send it to anyone.</p>
         <form method="post" action="?step=token">
             ' . csrfField($guard) . '
             <input type="hidden" name="action" value="verify_token">
@@ -680,7 +715,7 @@ function renderTokenStep(InstallGuard $guard, array $errors): void
  * @param list<string> $errors
  * @param array<string,mixed> $post
  */
-function renderDatabaseStep(InstallGuard $guard, Installer $installer, array $errors, array $post): void
+function renderDatabaseStep(InstallGuard $guard, Installer $installer, string $basePath, array $errors, array $post): void
 	{
 	$existing = $installer->existingConfig();
 
@@ -725,24 +760,37 @@ function renderDatabaseStep(InstallGuard $guard, Installer $installer, array $er
 		? 'Leave blank to keep the configured password.'
 		: '';
 
-	render('Database', errorBlock($errors) . pendingConfigBlock() . $found . '
+	// Three things to type. The rest is right as it is on nearly every host, and
+	// opens by itself when it is not what the page suggests.
+	$more = $v('host', 'localhost') !== 'localhost' || $v('port', '3306') !== '3306' || $appUrl !== e($detectedUrl)
+		|| array_filter($errors, static fn (string $t): bool => str_contains($t, 'More settings')) !== [];
+
+	render('Database', errorBlock($errors) . pendingConfigBlock() . $found
+		. ($existing === null ? DatabaseHelp::steps(DatabaseHelp::host($basePath), $errors === []) . '<h2>Then type it here</h2>' : '') . '
         <form method="post" action="?step=database">
             ' . csrfField($guard) . '
             <input type="hidden" name="action" value="save_database">
-            <label>Host <input type="text" name="host" value="' . $v('host', 'localhost') . '" required></label>
-            <label>Port <input type="number" name="port" value="' . $v('port', '3306') . '" required></label>
-            <label>Database <input type="text" name="database" value="' . $v('database') . '" required></label>
-            <label>Username <input type="text" name="username" value="' . $v('username') . '" required></label>
+            <label>Database name <input type="text" name="database" value="' . $v('database') . '" required
+                autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+            <label>User name <input type="text" name="username" value="' . $v('username') . '" required
+                autocomplete="off" autocapitalize="none" spellcheck="false">
+                <span class="detail">The database user you made, not your login for the control panel.</span></label>
             <label>Password <input type="password" name="password" autocomplete="new-password" data-password-toggle>
-                <span class="detail">' . e($passwordNote) . '</span></label>
-            <label>Site URL <input type="url" name="app_url" value="' . $appUrl . '" required>
-                <span class="detail">Detected from this request. Change it only if the
-                site is reached through a different address than the one you used to
-                get here.</span></label>
+                <span class="detail">' . ($passwordNote !== '' ? e($passwordNote) : 'The database user\'s password.') . '</span></label>
+            <details class="block"' . ($more ? ' open' : '') . '>
+            <summary>More settings</summary>
+            <p class="detail">Leave these as they are, unless your host told you otherwise.</p>
+            <label>Host <input type="text" name="host" value="' . $v('host', 'localhost') . '"
+                autocomplete="off" autocapitalize="none" spellcheck="false">
+                <span class="detail">Where the database is. On most hosts: localhost.</span></label>
+            <label>Port <input type="number" name="port" value="' . $v('port', '3306') . '"></label>
+            <label>Site address <input type="url" name="app_url" value="' . $appUrl . '">
+                <span class="detail">Your site\'s address. Change it only if people will reach the site
+                by another address than the one you see above this page now.</span></label>
+            </details>
             <button class="btn" type="submit">Test connection and continue</button>
         </form>
-        <p class="detail">The database must already exist. The installer creates
-        tables, not databases.</p>');
+        <p class="detail">The installer makes the tables in the database, not the database itself.</p>');
 	}
 
 /**
@@ -1263,6 +1311,9 @@ function render(string $title, string $body): void
       body { margin:0; padding:2.5rem 1.25rem; font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:#f6f7f9; }
       main { max-width:44rem; margin:0 auto; background:#fff; border:1px solid var(--line); border-radius:6px; padding:1.75rem 2rem; }
       h1 { margin:0 0 1.25rem; font-size:1.4rem; letter-spacing:-0.01em; }
+      h2 { margin:1.4rem 0 0.6rem; font-size:1.12rem; }
+      ol { padding-left:1.4rem; } ol li { margin-bottom:0.5rem; }
+      p.say { background:#eef4fd; border:1px solid #b4cdf0; border-radius:4px; padding:0.7rem 0.9rem; }
       code { background:#f0f2f5; padding:0.1em 0.35em; border-radius:3px; font-size:0.9em; word-break:break-all; }
       pre { background:#f0f2f5; padding:1rem; overflow:auto; border-radius:4px; font-size:0.82rem; }
       label { display:block; margin:0 0 0.9rem; font-weight:600; font-size:0.9rem; }
