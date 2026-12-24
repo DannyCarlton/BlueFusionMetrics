@@ -1,5 +1,30 @@
 # Changes
 
+## 1.3.0 (December 2026)
+
+Mostly for new sites: installing BlueFusionMetrics is now much shorter. A site that runs already gains little, and can
+take this version at any time. The database does not change.
+
+**New**
+- The one-file setup, from https://bluefusionmetrics.com/setup: put one small file on your website and open it. It
+  fetches the newest version, checks that it is the real one, puts everything in its place, deletes itself and opens
+  the installer. No zip to unpack, no folders to move, no code to copy.
+- https://bluefusionmetrics.com/install asks what you have (a website, nothing yet, an invitation, a server of your own)
+  and shows only the steps for that. The way by hand is there too, with a picture for each step.
+- The installer shows how to make the database, in the words of your own control panel where it can tell which one that
+  is. The details most people never change are under More settings.
+- If you stop in the middle of installing, you can go on within a day, in the same browser, without the token.
+
+**Fixed**
+- "Forbidden" on every page of a site put in by hand, where the address opens the public folder inside bfm and the host
+  runs Apache as cPanel does. Such a site cannot fetch this version by itself: put it in by hand, as the Help page
+  Upgrading shows.
+- The installer now says so when the server does not read the site's .htaccess files. Before, installing went
+  through to the end, and then every page but the first was missing.
+- The installer's token could be read by others on the same server for an instant while it was being written.
+- The installer's Requirements page says in plain words what each warning means, and warns about a version of PHP from
+  the day its makers stop looking after it.
+
 ## 1.2.1 (December 2026)
 
 Small fixes only. The database does not change.

@@ -19,7 +19,7 @@ These steps use cPanel, the most common control panel (the page where you manage
 
 1. In the control panel, open the **{=File} Manager** and go to your home {=folder}, where the bfm {=folder} is. If it opens inside public_html instead, click the house icon at the top left.
 2. Click **Upload**, choose the new zip {=file}, and wait until it is done. Back in the {=File} Manager, click **Reload**.
-3. Select the new zip {=file}, click **Extract**, then **Extract {=Files}**, then **Close** and **Reload**. A new {=folder} appears, such as bluefusionmetrics-1.2.1. Rename it to bfm-new (select it, click **Rename**).
+3. Select the new zip {=file}, click **Extract**, then **Extract {=Files}**, then **Close** and **Reload**. A new {=folder} appears, such as bluefusionmetrics-1.3.0. Rename it to bfm-new (select it, click **Rename**).
 
 ## Step 2: Copy your own {=files} into the new version
 
