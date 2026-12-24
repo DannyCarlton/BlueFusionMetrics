@@ -48,7 +48,8 @@ foreach ($parts as $p)
 	}
 
 $keys = require $opt['keys'] ?? $pkg . '/core/Update/release-keys.php';
-$second .= "\n// ---------------------------------------------------------------- the keys releases are signed with\n\nnamespace Bfm\\Setup;\n\n/** @return array<string,string> */\nfunction release_keys(): array\n\t{\n\treturn " . var_export($keys, true) . ";\n\t}\n";
+$second .= "\n// ---------------------------------------------------------------- the keys releases are signed with\n\nnamespace Bfm\\Setup;\n\n/** @return array<string,string> */\nfunction release_keys(): array\n\t{\n\treturn " . var_export($keys, true) . ";\n\t}\n"
+	. "\n/** The version this setup was made from. */\nfunction made_from(): string\n\t{\n\treturn " . var_export((string) require $pkg . '/core/version.php', true) . ";\n\t}\n";
 
 foreach (['SetupRun.php', 'SetupPages.php'] as $f)
 	{

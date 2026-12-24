@@ -16,12 +16,9 @@ final class DatabaseHelp
 	{
 	public const PANELS = ['cpanel' => 'cPanel', 'plesk' => 'Plesk', 'directadmin' => 'DirectAdmin', 'hestia' => 'Hestia', 'phpmyadmin' => 'phpMyAdmin, on a computer or server of your own'];
 
-	/** Panels that put the account's name and a _ in front of every database and user. */
-	private const PREFIXES = ['cpanel', 'directadmin', 'hestia'];
-
 	/**
 	 * @param (\Closure(string):bool)|null $isDir tests only
-	 * @return array{panel:?string, account:?string} account: the name the panel puts in front, when it does
+	 * @return array{panel:?string, account:?string} account: the name the panel puts in front with a _, when it does
 	 */
 	public static function host(string $basePath, ?\Closure $isDir = null): array
 		{
@@ -31,6 +28,12 @@ final class DatabaseHelp
 		if (str_starts_with(implode('/', $parts) . '/', '/var/www/vhosts/'))
 			{
 			return ['panel' => 'plesk', 'account' => null];
+			}
+
+		// Hestia keeps PHP to the site's own folders, so its marks cannot be looked for: the path says it
+		if (preg_match('~\A/home/([A-Za-z0-9_.-]{1,64})/web/[^/]+/(?:private|public_html)/~', implode('/', $parts) . '/', $m) === 1)
+			{
+			return ['panel' => 'hestia', 'account' => $m[1]];
 			}
 
 		// the account's own folder: the nearest one above this package that the panel has left its mark in
@@ -53,12 +56,14 @@ final class DatabaseHelp
 				}
 			}
 
-		return ['panel' => null, 'account' => null];
+		// DirectAdmin's way of keeping sites, but other panels keep them so too: only the name is sure
+		return ['panel' => null, 'account' => preg_match('~\A/home/([A-Za-z0-9_.-]{1,64})/domains/~', implode('/', $parts) . '/', $m) === 1 ? $m[1] : null];
 		}
 
 	/**
-	 * Connects with what was typed; when that fails, with the two things people cannot know: the account's name in front
-	 * of the database and the user, and 127.0.0.1 where localhost has no socket file.
+	 * Connects with what was typed; when that fails, with the account's name in front of the database and the user, which
+	 * many panels put there without saying it loudly. The host is never changed: on a shared one, whatever listens at
+	 * 127.0.0.1 may be another customer's, and it would be handed the password.
 	 *
 	 * @param array{host:string,port:int,database:string,username:string,password:string} $db
 	 * @param \Closure(array{host:string,port:int,database:string,username:string,password:string}):mixed $connect
@@ -67,58 +72,42 @@ final class DatabaseHelp
 	 */
 	public static function connect(array $db, string $basePath, \Closure $connect, ?\Closure $isDir = null): array
 		{
-		$tries = [$db];
-		$here  = self::host($basePath, $isDir);
-
-		if (in_array($here['panel'], self::PREFIXES, true) && $here['account'] !== null)
+		try
 			{
-			$front = $here['account'] . '_';
-			$full  = $db;
+			$connect($db);
 
-			foreach (['database', 'username'] as $k)
+			return $db;
+			}
+		catch (ConnectionFailed $first)
+			{
+			$here = self::host($basePath, $isDir);
+			$full = $db;
+
+			foreach ($here['account'] === null ? [] : ['database', 'username'] as $k)
 				{
-				if (!str_starts_with(strtolower($full[$k]), strtolower($front)))
+				if (!str_starts_with(strtolower($full[$k]), strtolower($here['account'] . '_')))
 					{
-					$full[$k] = $front . $full[$k];
+					$full[$k] = $here['account'] . '_' . $full[$k];
 					}
 				}
 
-			if ($full !== $db)
+			// only a refusal of the names is worth a second try
+			if ($full === $db || preg_match('/Access denied|Unknown database/', $first->getMessage()) !== 1)
 				{
-				$tries[] = $full;
+				throw $first;
+				}
+
+			try
+				{
+				$connect($full);
+
+				return $full;
+				}
+			catch (ConnectionFailed)
+				{
+				throw $first;
 				}
 			}
-
-		$first = null;
-		$host  = null;
-
-		foreach ($tries as $t)
-			{
-			for ($again = 0; $again < 2; $again++)
-				{
-				$t['host'] = $host ?? $t['host'];
-
-				try
-					{
-					$connect($t);
-
-					return $t;
-					}
-				catch (ConnectionFailed $e)
-					{
-					$first ??= $e;
-
-					if (strtolower($t['host']) !== 'localhost' || !str_contains($e->getMessage(), 'No such file or directory'))
-						{
-						break;
-						}
-
-					$host = '127.0.0.1';
-					}
-				}
-			}
-
-		throw $first;
 		}
 
 	/**
@@ -139,6 +128,8 @@ final class DatabaseHelp
 				=> "There is no database called {$db['database']}. Type its name whole, exactly as your control panel shows it.",
 			str_contains($message, 'getaddrinfo')
 				=> "There is no database server called {$db['host']}. Under More settings, set Host to localhost, or to the name your host gave you.",
+			str_contains($message, 'No such file or directory') && strtolower($db['host']) === 'localhost'
+				=> "The database is not at localhost on this host. Ask your host's help desk for the host name of its database server, and type it under More settings, at Host. (On a server of your own, 127.0.0.1 may be right.)",
 			default
 				=> "The database server at {$db['host']} did not answer. Under More settings, set Host to what your host's help desk or control panel says. Most hosts use localhost.",
 			};

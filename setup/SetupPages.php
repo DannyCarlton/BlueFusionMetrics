@@ -19,9 +19,10 @@ final class SetupPages
 
 	private function __construct(private readonly string $file, string $work, string $host)
 		{
-		$this->https = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+		$this->https = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+			|| (string) ($_SERVER['SERVER_PORT'] ?? '') === '443';
 		$this->site  = ($this->https ? 'https://' : 'http://') . $host . rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/') . '/';
-		$this->run   = new SetupRun($file, $work, new HttpsReader(), ReleaseKeys::fromPems(\Bfm\Setup\release_keys()), $this->ask(...));
+		$this->run   = new SetupRun($file, $work, new HttpsReader(), ReleaseKeys::fromPems(\Bfm\Setup\release_keys()), $this->ask(...), \Bfm\Setup\made_from());
 		}
 
 	public static function answer(string $file, string $work, string $host): void
@@ -70,7 +71,22 @@ final class SetupPages
 
 		if (!$this->run->isClaimed())
 			{
+			if (time() - (int) @filectime($this->file) > 86400)
+				{
+				// its name may have been seen by now, in a listing or a log
+				\bfm_page('This file has been here too long', '<p>The setup has to be started within a day after you upload it, so that nobody else can find it and start it first.</p><p>Please delete <b>' . \bfm_e(basename($this->file)) . '</b> from your website. Then download the setup once more from <a href="https://bluefusionmetrics.com/setup">bluefusionmetrics.com/setup</a>, upload it, and open it right away.</p>', '', 403);
+
+				return;
+				}
+
 			$do === 'start' ? $this->start() : $this->first();
+
+			return;
+			}
+
+		if ($this->run->get('phase') === 'lost')
+			{
+			\bfm_page('The setup has lost its notes', '<p>It no longer knows how far it was, or who started it, so it stops here.</p>' . $this->beginAgain(), '', 403);
 
 			return;
 			}
@@ -78,7 +94,7 @@ final class SetupPages
 		if (!$this->run->isMine($this->token))
 			{
 			\bfm_page('This setup was started in another browser', '<p>Only the browser that pressed <b>Start</b> can go on with it.</p><p><b>Was that you?</b> Go back to that browser.</p>'
-				. '<p><b>Was it not you, or can you not find it?</b> Delete this file from your website, download the setup once more from <a href="https://bluefusionmetrics.com/setup">bluefusionmetrics.com/setup</a>, and upload the new one. It has a name of its own that nobody else knows.</p>', '', 403);
+				. '<p><b>Was it not you, or can you not find it?</b></p>' . $this->beginAgain(), '', 403);
 
 			return;
 			}
@@ -129,7 +145,8 @@ final class SetupPages
 
 				case 'stop':
 					$gone = $this->run->stop();
-					\bfm_page('Stopped', '<p>Everything the setup made is gone again, and your website is as it was.</p>' . ($gone ? '<p>This file has deleted itself.</p>' : $this->left())
+					$rest = $this->run->remains();
+					\bfm_page('Stopped', ($rest === null ? '<p>Everything the setup made is gone again, and your website is as it was.</p>' : '<p class="box mind">Your website is as it was. A part of the folder <b>' . \bfm_e($rest) . '</b>, beside your website\'s folder, could not be deleted. Please delete that folder in your host\'s File Manager.</p>') . ($gone ? '<p>This file has deleted itself.</p>' : $this->left())
 						. '<p>To try again, download the setup from <a href="https://bluefusionmetrics.com/setup">bluefusionmetrics.com/setup</a>.</p>');
 
 					return;
@@ -179,6 +196,21 @@ final class SetupPages
 
 	// ------------------------------------------------------------- pages
 
+	/** For someone who cannot go on with this setup: what to delete, so that nobody else can go on with it either. */
+	private function beginAgain(): string
+		{
+		$made  = $this->run->get('made');
+		$list  = '<li>the file <b>' . \bfm_e(basename($this->file)) . '</b> in your website\'s folder</li>';
+		$links = array_map(static fn (string $l): string => '<b>' . \bfm_e($l) . '</b>', $made['links']);
+		$list .= $links === [] ? '' : '<li>in the same folder: ' . implode(', ', $links) . '</li>';
+		$home  = $made['home'] === true ? (string) $this->run->get('home') : '';
+		$list .= $home === '' ? '' : '<li>the folder <b>' . \bfm_e(basename($home)) . '</b>, ' . (basename(dirname($home)) === 'private' ? 'in the folder private beside your website\'s folder' : 'beside your website\'s folder, not in it') . '</li>';
+		$maybe = $this->run->get('phase') === 'lost' ? '<p>Look also for a folder called <b>bfm</b> beside your website\'s folder. If you had not used the site yet, delete it too.</p>' : '';
+
+		return '<p>Please delete, in your host\'s File Manager:</p><ul>' . $list . '</ul>' . $maybe . ($home === '' ? '' : '<p>Delete all of it, or whoever started it could still go on. (Is it a site you use already? Then delete only the file.)</p>')
+			. '<p>Then download the setup once more from <a href="https://bluefusionmetrics.com/setup">bluefusionmetrics.com/setup</a>, upload it, and open it right away. It has a new name that nobody else knows.</p>';
+		}
+
 	private function first(): void
 		{
 		$safe = $this->https ? '' : '<p class="box mind"><b>This page was opened without https.</b> Later you type passwords here. If your website has a safe address, open <a href="' . \bfm_e('https' . substr($this->site, 4) . basename($this->file)) . '">this page there</a> instead.</p>';
@@ -188,23 +220,51 @@ final class SetupPages
 
 	private function start(): void
 		{
-		if (!$this->run->lock() || $this->run->isClaimed())
+		if (!$this->run->lock())
+			{
+			\bfm_page('It is busy', '<p>The setup is busy, or this host does not let it keep track of who uses it. Wait a minute, then load this page again.</p>', '', 503);
+
+			return;
+			}
+
+		if ($this->run->isClaimed())
 			{
 			$this->page();
 
 			return;
 			}
 
-		$this->token = $this->run->claim();
-		setcookie(self::COOKIE, $this->token, ['expires' => 0, 'path' => (string) ($_SERVER['SCRIPT_NAME'] ?? '/'), 'secure' => $this->https, 'httponly' => true, 'samesite' => 'Strict']);
-		$this->tryAndAsk();
+		try
+			{
+			$this->token = $this->run->claim();
+			}
+		catch (UpdateRefused $e)
+			{
+			\bfm_page('It could not start', '<p class="box bad" role="alert">' . \bfm_e($e->getMessage()) . '</p><p>Make some room in your hosting, then load this page again. Nothing on your website was changed.</p>', '', 503);
+
+			return;
+			}
+
+		// Lax, not Strict: the button on bluefusionmetrics.com/setup leads here too, and must not find a stranger. Every step
+		// is a post with a code of its own, and with a post from another site no such cookie comes along.
+		setcookie(self::COOKIE, $this->token, ['expires' => 0, 'path' => (string) ($_SERVER['SCRIPT_NAME'] ?? '/'), 'secure' => $this->https, 'httponly' => true, 'samesite' => 'Lax']);
+
+		// the cookie first, on its own: the trial takes a while, and an answer lost meanwhile would leave the owner outside
+		header('Location: ' . rawurlencode(basename($this->file)), true, 303);
 		}
 
 	private function tryAndAsk(): void
 		{
+		if (!$this->run->lock())
+			{
+			$this->waiting('It is still busy with the step before.');
+
+			return;
+			}
+
 		try
 			{
-			$this->run->tryLink();
+			$this->run->get('phase') !== 'start' || $this->run->tryLink();
 			}
 		catch (UpdateRefused $e)
 			{
@@ -218,7 +278,8 @@ final class SetupPages
 
 	private function where(string $wrong = ''): void
 		{
-		$say = $wrong === '' ? '' : '<p class="box bad" role="alert">' . \bfm_e($wrong) . '</p>';
+		$say = ($wrong === '' ? '' : '<p class="box bad" role="alert">' . \bfm_e($wrong) . '</p>')
+			. ($this->run->isOtherUser() ? '<p class="box mind">On this server PHP does not run under your own name. On a server of your own that is fine. On hosting you share with others, their programs might be able to read this site\'s passwords: ask your host whether PHP can run as your own user (suEXEC or PHP-FPM).</p>' : '');
 
 		if ($this->run->get('link') === 'no')
 			{
@@ -258,14 +319,29 @@ final class SetupPages
 			return;
 			}
 
-		\bfm_page('It could not go on', '<p class="box bad" role="alert">' . \bfm_e($why) . '</p><p>Nothing on your website was changed.</p>' . $this->button('go', 'Try again') . $this->button('stop', 'Stop, and take away what the setup made', 'quiet'));
+		$bad = '<p class="box bad" role="alert">' . \bfm_e($why) . '</p>';
+
+		if ($this->run->hasBegun())
+			{
+			\bfm_page('The site stays', $bad . '<p>The setup itself is not needed any more.</p>' . $this->button('finish', 'Delete the setup, keep the site'));
+
+			return;
+			}
+
+		\bfm_page('It could not go on', $bad . ($this->run->get('made')['links'] === [] ? '<p>Nothing on your website was changed.</p>' : '') . $this->button('go', 'Try again') . $this->button('stop', 'Stop, and take away what the setup made', 'quiet'));
 		}
 
 	private function installer(): string
 		{
+		return $this->site . $this->installerFromHere();
+		}
+
+	/** Without the website's address: the browser then keeps to the https it came by, whatever this server knows of it. */
+	private function installerFromHere(): string
+		{
 		$name = (string) $this->run->get('name');
 
-		return $this->site . ($name === '' ? '' : $name . '/') . 'install.php';
+		return ($name === '' ? '' : $name . '/') . 'install.php';
 		}
 
 	private function look(): void
@@ -285,11 +361,28 @@ final class SetupPages
 		return '<form method="post"' . ($to === '' ? '' : ' action="' . \bfm_e($to) . '"') . '>' . $fields . '<input type="hidden" name="action" value="handover"><input type="hidden" name="token" value="' . \bfm_e($this->run->code()) . '"><button type="submit">Go on</button></form>';
 		}
 
-	/** This page can be loaded again as often as need be: the setup goes only when its button is pressed. */
 	private function done(): void
+		{
+		try
+			{
+			$this->run->code();
+			}
+		catch (UpdateRefused $e)
+			{
+			\bfm_page('One more thing', '<p class="box bad" role="alert">' . \bfm_e($e->getMessage()) . '</p><p>The site itself is in place. Make some room in your hosting, then load this page again.</p>', '', 503);
+
+			return;
+			}
+
+		$this->last();
+		}
+
+	/** This page can be loaded again as often as need be: the setup goes only when its button is pressed. */
+	private function last(): void
 		{
 		$own  = $this->run->get('way') === 'address';
 		$home = basename((string) $this->run->get('home'));
+		$home = (basename(dirname((string) $this->run->get('home'))) === 'private' ? 'private/' : '') . $home;
 		$at   = '<p class="box good">BlueFusionMetrics is on your website, at <b>' . \bfm_e(substr($this->installer(), 0, -11)) . '</b>.</p>';
 
 		if ($this->run->handsOver())
@@ -318,8 +411,8 @@ final class SetupPages
 	/** The last button: the setup goes, and the browser is sent on with what it just posted (307), the token among it. */
 	private function finish(): void
 		{
-		$by   = $this->run->handsOver();
-		$to   = $this->installer();
+		$by   = $this->run->handsOver() && isset($_POST['token']);
+		$to   = $this->installerFromHere();
 		$form = $by ? $this->handover($to) : '';
 		$gone = $this->run->leave();
 

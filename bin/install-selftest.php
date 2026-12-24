@@ -146,6 +146,8 @@ $check('database help: cPanel, and the account\'s name', DatabaseHelp::host('/ho
 $check('database help: Plesk', DatabaseHelp::host('/var/www/vhosts/example.com/bfm', $dirs())['panel'] === 'plesk');
 $check('database help: Hestia and DirectAdmin', DatabaseHelp::host('/home/danny/web/a.com/bfm', $dirs('/home/danny/web', '/usr/local/hestia')) === ['panel' => 'hestia', 'account' => 'danny']
 	&& DatabaseHelp::host('/home/u/bfm', $dirs('/home/u/domains', '/usr/local/directadmin')) === ['panel' => 'directadmin', 'account' => 'u']);
+$check('database help: Hestia by its path alone, since it shuts PHP out of everything else', DatabaseHelp::host('/home/danny/web/a.com/private/bfm', $dirs()) === ['panel' => 'hestia', 'account' => 'danny']);
+$check('database help: /home/u/domains: whose, but not which panel', DatabaseHelp::host('/home/u1/domains/a.com/bfm', $dirs()) === ['panel' => null, 'account' => 'u1']);
 $check('database help: nothing known, Windows too', DatabaseHelp::host('/srv/bfm', $dirs()) === ['panel' => null, 'account' => null]
 	&& DatabaseHelp::host('C:\\home\\bfm', $dirs()) === ['panel' => null, 'account' => null]);
 
@@ -174,9 +176,21 @@ $seen = [];
 $got  = DatabaseHelp::connect($typed, '/home/yourname/bfm', $only('localhost', 'yourname_bfm', 'yourname_bfm', $denied), $cp);
 $check('database help: then with the account\'s name in front', $got['database'] === 'yourname_bfm' && $got['username'] === 'yourname_bfm' && $got['password'] === 'p' && count($seen) === 2, implode(' ', $seen));
 $seen = [];
-$got  = DatabaseHelp::connect(['database' => 'Yourname_school'] + $typed, '/home/yourname/bfm', $only('127.0.0.1', 'Yourname_school', 'yourname_bfm', $denied), $cp);
-$check('database help: no socket file: 127.0.0.1, once found used for the rest; a front part already there is not doubled',
-	$got['host'] === '127.0.0.1' && $got['database'] === 'Yourname_school' && $seen === ['localhost|Yourname_school|bfm', '127.0.0.1|Yourname_school|bfm', '127.0.0.1|Yourname_school|yourname_bfm'], implode(' ', $seen));
+$got  = DatabaseHelp::connect(['database' => 'Yourname_school'] + $typed, '/home/yourname/bfm', $only('localhost', 'Yourname_school', 'yourname_bfm', $denied), $cp);
+$check('database help: a front part already there is not doubled', $got['database'] === 'Yourname_school' && $got['username'] === 'yourname_bfm' && count($seen) === 2, implode(' ', $seen));
+$seen = [];
+$said = '';
+
+try
+	{
+	DatabaseHelp::connect($typed, '/home/yourname/bfm', $only('127.0.0.1', 'bfm', 'bfm', $denied), $cp);
+	}
+catch (ConnectionFailed $e)
+	{
+	$said = $e->getMessage();
+	}
+
+$check('database help: no socket file: never another host by itself, which could be another customer\'s (review L8)', $seen === ['localhost|bfm|bfm'] && str_contains($said, 'No such file'), implode(' ', $seen));
 $seen = [];
 $said = '';
 
@@ -208,6 +222,7 @@ foreach ([
 	"SQLSTATE[HY000] [1049] Unknown database 'bfm'"          => 'no database called bfm',
 	'SQLSTATE[HY000] [2002] php_network_getaddresses: getaddrinfo for x failed' => 'no database server called localhost. Under More settings',
 	'SQLSTATE[HY000] [2002] Connection refused'              => 'did not answer. Under More settings',
+	'SQLSTATE[HY000] [2002] No such file or directory'       => 'not at localhost on this host',
 	] as $driver => $want)
 	{
 	$p = DatabaseHelp::plain("Could not connect to the database server at localhost:3306.\n  Driver said: {$driver}\n  A hint", $typed);
@@ -256,10 +271,22 @@ $check('gate: nor with a new token', !$guard->isAuthorized());
 $_COOKIE = [];
 $guard->lock();
 $check('gate: locked, the token is gone', $guard->isInstalled() && !is_file($gate . '/storage/install-token.txt'));
+
+// review M2: while the token is being written, nobody else may read it
+$check('gate: the token is made closed, not closed afterwards', preg_match('~umask\(0077\);.{0,120}file_put_contents\(\$path, \$token~s', (string) file_get_contents($basePath . '/core/Install/InstallGuard.php')) === 1);
+$open = new InstallGuard($gate . '/nowhere');
+$check('gate: a lock that cannot be written is not called locked (review N9)', !$open->lock() && !$open->isInstalled());
 array_map('unlink', glob($gate . '/config/*') ?: []);
 rmdir($gate . '/config');
 rmdir($gate . '/storage');
 rmdir($gate);
+
+// 12-24: Apache reads the package's own .htaccess on the way to public/ wherever the server allows .htaccess files above
+// the site's folder (cPanel's does): a "Require all denied" there shut the whole site.
+$top = (string) file_get_contents($basePath . '/.htaccess');
+$with = (string) preg_replace('~<IfModule !mod_rewrite\.c>.*\z~s', '', preg_replace('~^\s*#.*$~m', '', $top));
+$check('the package\'s .htaccess refuses everything but public/, and by a rule public/ can replace', str_contains($with, 'RewriteRule !^public(/|$) - [F,L]')
+	&& preg_match('~Require|Deny~i', $with) === 0 && str_contains($top, 'Require all denied') && str_contains((string) file_get_contents($basePath . '/public/.htaccess'), 'RewriteEngine On'));
 
 $check('requirements: PHP 8.2 is looked after to the end of 2026, then warned about by itself', Requirements::supportEnded('8.2', '2026-12-31') === null
 	&& Requirements::supportEnded('8.2', '2027-01-01') === ['on' => '2026-12-31', 'use' => '8.3']);

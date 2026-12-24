@@ -27,7 +27,7 @@ use Bfm\Core\Update\WebReader;
  *   name     the new folder's name; '' for the others
  *   home     where the private part goes, a folder that did not exist
  *   phase    start, where, notice, download, unpack, place, look, done, gone (finished or stopped, but this host
- *            would not let the file delete itself)
+ *            would not let the file delete itself), lost (state.json cannot be read: nobody is let in)
  *   made     what was put outside the work folder, so that Stop can take away exactly that
  *
  * Nothing is unpacked that is not signed by BlueFusionMetrics' maker, and every file is held to the signed release's own
@@ -47,6 +47,8 @@ final class SetupRun
 	/** @var resource|null */
 	private $lock = null;
 
+	private bool $wasMine = false;
+
 	public function __construct(
 		private readonly string $file,
 		private readonly string $work,
@@ -54,6 +56,8 @@ final class SetupRun
 		private readonly ReleaseKeys $keys,
 		/** @var \Closure(string):array{0:int,1:string} asks this website itself for one of its own paths */
 		private readonly \Closure $ask,
+		/** the version this setup was made from: an older release, however well signed, is not the newest */
+		private readonly string $least = '0',
 	)
 		{
 		$this->s = $this->load();
@@ -64,9 +68,16 @@ final class SetupRun
 	/** @return array<string,mixed> */
 	private function load(): array
 		{
-		$s = json_decode((string) @file_get_contents($this->work . '/state.json'), true);
+		$path = $this->work . '/state.json';
+		$s    = is_file($path) ? json_decode((string) @file_get_contents($path), true) : [];
 
-		return (is_array($s) ? $s : []) + ['claim' => null, 'link' => null, 'way' => null, 'name' => '', 'home' => null, 'phase' => 'start', 'n' => 0, 'of' => 0,
+		// only a file that is not there means a new setup: one that cannot be read had an owner
+		if (!is_array($s) || (is_file($path) && (!isset($s['phase'], $s['claim']) || !is_string($s['claim']) || preg_match('/\A[0-9a-f]{64}\z/', $s['claim']) !== 1)))
+			{
+			$s = ['claim' => str_repeat('0', 64), 'phase' => 'lost'];
+			}
+
+		return $s + ['claim' => null, 'link' => null, 'way' => null, 'name' => '', 'home' => null, 'phase' => 'start', 'n' => 0, 'of' => 0,
 			'notice' => null, 'made' => ['home' => false, 'links' => []], 'problem' => null];
 		}
 
@@ -88,6 +99,11 @@ final class SetupRun
 	/** One request at a time: a second one waits a little, then is told so. */
 	public function lock(): bool
 		{
+		if (is_resource($this->lock))
+			{
+			return true;
+			}
+
 		$this->lock = @fopen($this->work . '/lock', 'c') ?: null;
 
 		for ($i = 0; $this->lock !== null && $i < 20; $i++)
@@ -102,7 +118,16 @@ final class SetupRun
 			usleep(100000);
 			}
 
+		is_resource($this->lock) && fclose($this->lock);
+		$this->lock = null;
+
 		return false;
+		}
+
+	/** PHP as another user than the one who put this file here: on a shared host, often one user for all its customers. */
+	public function isOtherUser(): bool
+		{
+		return PHP_OS_FAMILY !== 'Windows' && @fileowner($this->work) !== @fileowner($this->file);
 		}
 
 	// ------------------------------------------------------------- whose it is
@@ -143,6 +168,13 @@ final class SetupRun
 		$id   = 'bfm-setup-try-' . substr(basename($this->work), -12);
 		$try  = $this->work . '/try';
 		$link = dirname($this->file) . '/' . $id;
+
+		// left by a trial that was cut off
+		if (is_link($link))
+			{
+			@unlink($link);
+			}
+
 		UpdateFiles::write($try . '/private.txt', "private\n");
 		UpdateFiles::write($try . '/public/page.txt', "page\n");
 		UpdateFiles::write($try . '/public/index.php', "<?php\necho 'php ', is_file(dirname(__DIR__) . '/private.txt') ? 'in place' : 'lost';\n");
@@ -240,6 +272,17 @@ final class SetupRun
 		return file_exists($at) || is_link($at) ? "Your website already has something called {$name}. Choose another name." : null;
 		}
 
+	/**
+	 * Does the website answer at this name already, with a page that is no folder on the disk (WordPress and the like)? A
+	 * website that answers any name at all in the same way tells nothing, and one that gives no answer neither.
+	 */
+	private function isAnswered(string $name): bool
+		{
+		$gone = [0, 404, 410];
+
+		return !in_array(($this->ask)($name . '/')[0], $gone, true) && in_array(($this->ask)('bfm-' . bin2hex(random_bytes(5)) . '/')[0], $gone, true);
+		}
+
 	/** @throws UpdateRefused with why, for the person */
 	public function choose(string $way, string $name): void
 		{
@@ -252,6 +295,11 @@ final class SetupRun
 			if ($why !== null)
 				{
 				throw new UpdateRefused($why);
+				}
+
+			if ($this->isAnswered($name))
+				{
+				throw new UpdateRefused("Your website already has a page at {$name}. Choose another name.");
 				}
 			}
 		elseif ($way === 'here' && !$no && $this->isAlone())
@@ -297,6 +345,7 @@ final class SetupRun
 
 		return match ($this->s['phase'])
 			{
+			'start'    => [2, 'Looking at your website'],
 			'notice'   => [5, 'Looking for the newest version'],
 			'download' => [10, 'Downloading version ' . $this->s['notice']['version']],
 			'unpack'   => [30 + (int) floor(60 * min(1, $this->s['n'] / $of)), 'Unpacking it'],
@@ -351,6 +400,11 @@ final class SetupRun
 		{
 		$u   = UpdateFile::read($this->web->read(self::NOTICE, UpdateFile::MAX_BYTES, 20), $this->keys);
 		$php = (string) preg_replace('/\A(\d+\.\d+\.\d+).*\z/s', '$1', PHP_VERSION);
+
+		if (version_compare($u->version, $this->least, '<'))
+			{
+			throw new UpdateRefused("bluefusionmetrics.com offered version {$u->version}, which is older than this setup itself ({$this->least}), so it was not used. Try again later.");
+			}
 
 		if (version_compare($php, $u->phpMin, '<') || version_compare($php, $u->phpBelow, '>='))
 			{
@@ -508,6 +562,9 @@ final class SetupRun
 				throw new UpdateRefused('Something called ' . basename($home) . ' has appeared beside your website meanwhile. Stop, and start again.');
 				}
 
+			// passwords, the token, logs, uploads: PHP reads them, nobody else has to
+			@chmod($new . '/config', 0700);
+			@chmod($new . '/storage', 0700);
 			$this->s['made']['home'] = true;
 			$this->save();
 
@@ -618,7 +675,22 @@ final class SetupRun
 
 		if (!is_file($path))
 			{
-			UpdateFiles::write($path, bin2hex(random_bytes(24)) . "\n", 0600);
+			// closed to everyone else on this host from its first byte
+			$mask = umask(0077);
+
+			try
+				{
+				$ok = @file_put_contents($path, bin2hex(random_bytes(24)) . "\n") !== false;
+				}
+			finally
+				{
+				umask($mask);
+				}
+
+			if (!$ok)
+				{
+				throw new UpdateRefused('The setup could not write a small file. The space your host gives you may be full.');
+				}
 			}
 
 		return trim((string) file_get_contents($path));
@@ -649,24 +721,50 @@ final class SetupRun
 		{
 		$home = $this->s['home'];
 
-		if ($home !== null && $this->s['made']['home'] === true)
+		if ($this->hasBegun())
 			{
-			if (is_file($home . '/config/config.php'))
+			$this->s['phase'] = 'done';
+			$this->save();
+
+			throw new UpdateRefused('The installer has been begun, so the site is left as it is.');
+			}
+
+		// first of all: on a full disk nothing can be written down until there is room again
+		@unlink($this->work . '/release.zip');
+
+		if (is_dir($this->work . '/new'))
+			{
+			// not moved into place yet. A cut-off between writing "made" down and making it: what is there is somebody else's
+			if ($this->s['made']['home'] === true)
 				{
-				throw new UpdateRefused('The installer has been begun, so the site is left as it is.');
+				$this->s['made'] = ['home' => false, 'links' => []];
+				$this->save();
 				}
 
-			// a cut-off between writing "made" down and making it: what is there then is somebody else's
-			if (!is_dir($this->work . '/new'))
-				{
-				$this->unlinkAll();
-				UpdateFiles::clear($home);
-				}
+			UpdateFiles::clear($this->work . '/new');
+			}
+		elseif ($home !== null && $this->s['made']['home'] === true)
+			{
+			$this->unlinkAll();
+			UpdateFiles::clear($home);
+			$this->wasMine = true;
 			}
 
 		$this->s['made'] = ['home' => false, 'links' => []];
 
 		return $this->leave();
+		}
+
+	/** The folder this setup made, when Stop could not take all of it away; null when it is gone. */
+	public function remains(): ?string
+		{
+		return $this->s['home'] !== null && $this->wasMine && is_dir($this->s['home']) ? basename($this->s['home']) : null;
+		}
+
+	/** Has the installer written its settings, so that the site may hold something? */
+	public function hasBegun(): bool
+		{
+		return $this->s['home'] !== null && $this->s['made']['home'] === true && !is_dir($this->work . '/new') && is_file($this->s['home'] . '/config/config.php');
 		}
 
 	/**
@@ -679,7 +777,15 @@ final class SetupRun
 		if ($this->s['phase'] !== 'gone')
 			{
 			$this->s['phase'] = 'gone';
-			$this->save();
+
+			try
+				{
+				$this->save();
+				}
+			catch (UpdateRefused)
+				{
+				// a full disk: what is written down already still says whose it is
+				}
 			}
 
 		@unlink($this->file);

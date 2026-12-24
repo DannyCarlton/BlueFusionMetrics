@@ -136,10 +136,17 @@ function bfm_second_half($code, $folder)
 
 	if (!is_file($path) || hash_file('sha256', $path) !== hash('sha256', $code))
 		{
-		if (@file_put_contents($path, $code) !== strlen($code))
+		// in one go, so that a request beside this one never reads half of it
+		$part = $path . '.' . getmypid();
+
+		if (@file_put_contents($part, $code) !== strlen($code) || !@rename($part, $path))
 			{
+			@unlink($part);
 			return null;
 			}
+
+		// should this folder be reachable by some address after all
+		@file_put_contents($folder . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n");
 		}
 
 	return $path;
@@ -164,7 +171,8 @@ if ($bfmWork === null)
 		{
 		$bfmTry = $bfmPlace . '/bfm-setup-work-' . substr(hash('sha256', __FILE__), 0, 12);
 
-		if (@mkdir($bfmTry, 0700))
+		// is_dir: another request may have made it a moment ago
+		if (@mkdir($bfmTry, 0700) || (is_dir($bfmTry) && !is_link($bfmTry) && is_writable($bfmTry)))
 			{
 			$bfmWork = $bfmTry;
 			break;
@@ -195,6 +203,9 @@ exit;
  * Where the private part may go: folders beside the web folder, best first, never one a browser may reach. A website
  * can sit in a folder of another one's web folder (public_html/school.example.com), so the outermost folder that is by
  * its name a web folder counts, not only this address's own.
+ *
+ * Hestia lets PHP write only in public_html and in a folder called private beside it, made for exactly this: so each
+ * place is also asked for its private folder, which is no web folder on any panel that makes one.
  */
 function bfm_places($here, $root)
 	{
@@ -209,7 +220,7 @@ function bfm_places($here, $root)
 	$parts = explode('/', $here);
 	$out   = array();
 	$web   = array('public_html', 'htdocs', 'httpdocs', 'wwwroot', 'www', 'html');
-	$sure  = array('public_html', 'htdocs', 'httpdocs', 'wwwroot');
+	$sure  = array('public_html', 'htdocs', 'httpdocs', 'wwwroot', 'html');
 
 	foreach ($parts as $i => $p)
 		{
@@ -222,7 +233,21 @@ function bfm_places($here, $root)
 	$out[] = dirname($root);
 	$good  = array();
 
+	$all = array();
+
 	foreach (array_unique($out) as $o)
+		{
+		// it may itself be shown at another address, and is then no place for anything private
+		if (bfm_is_website($o))
+			{
+			continue;
+			}
+
+		$all[] = $o;
+		$all[] = $o . '/private';
+		}
+
+	foreach ($all as $o)
 		{
 		$inside = array_intersect(array_map('strtolower', explode('/', $o)), $sure) !== array();
 
@@ -233,6 +258,35 @@ function bfm_places($here, $root)
 		}
 
 	return $good;
+	}
+
+/** Does this folder look like a website of its own, and not like the folder an account or a site keeps its web folder in? */
+function bfm_is_website($folder)
+	{
+	foreach (array('public_html', 'httpdocs', 'htdocs', 'wwwroot') as $f)
+		{
+		if (@is_dir($folder . '/' . $f))
+			{
+			return false;
+			}
+		}
+
+	// called example.com, with no web folder in it: it is one
+	if (strpos(basename($folder), '.') > 0 && !@is_dir($folder . '/html') && !@is_dir($folder . '/www'))
+		{
+		return true;
+		}
+
+	foreach (array('index.php', 'index.html', 'index.htm', 'wp-config.php') as $f)
+		{
+		if (@file_exists($folder . '/' . $f))
+			{
+			return true;
+			}
+		}
+
+	// some hosts keep an .htaccess in an account's home folder: these beside it say that it is one
+	return @file_exists($folder . '/.htaccess') && !@file_exists($folder . '/.bashrc') && !@file_exists($folder . '/.profile') && !@is_dir($folder . '/.ssh');
 	}
 
 function bfm_plain($path)

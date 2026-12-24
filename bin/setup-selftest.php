@@ -123,7 +123,8 @@ $check('built: it asks for what the installer insists on', str_contains($first, 
 
 preg_match('~^function bfm_places.*?^\t}\n~ms', $first, $a);
 preg_match('~^function bfm_plain.*?^\t}\n~ms', $first, $b);
-file_put_contents($tmp . '/places-code.php', "<?php\n" . ($a[0] ?? '') . ($b[0] ?? ''));
+preg_match('~^function bfm_is_website.*?^\t}\n~ms', $first, $w);
+file_put_contents($tmp . '/places-code.php', "<?php\n" . ($a[0] ?? '') . ($b[0] ?? '') . ($w[0] ?? ''));
 require $tmp . '/places-code.php';
 
 foreach ([
@@ -134,8 +135,11 @@ foreach ([
 	['/home/u/domains/x.com/public_html', '/home/u/domains/x.com/public_html', '/home/u/domains/x.com'],
 	['/home/d/web/x.com/public_html', '/home/d/web/x.com/public_html', '/home/d/web/x.com'],
 	['/home/u/public_html/a', '/elsewhere', '/home/u'],
-	] as $i => [$here, $root, $want])
+	['/home/d/web/y.com/public_html', '/home/d/web/y.com/public_html', '/home/d/web/y.com/private', '/home/d/web/y.com'],
+	] as $i => $case)
 	{
+	[$here, $root, $want] = $case;
+	$shut = $case[3] ?? null;        // Hestia: nothing may be written there but in private
 	$t = $tmp . '/p' . $i;
 
 	foreach ([$here, $root] as $d)
@@ -143,9 +147,46 @@ foreach ([
 		is_dir($t . $d) || mkdir($t . $d, 0700, true);
 		}
 
+	if ($shut !== null)
+		{
+		if (PHP_OS_FAMILY === 'Windows' || (function_exists('posix_geteuid') && posix_geteuid() === 0))
+			{
+			continue;        // no folder can be shut to this user
+			}
+
+		mkdir($t . $want, 0700);
+		chmod($t . $shut, 0500);
+		}
+
 	$got = bfm_places($t . $here, $t . $root);
+	$shut !== null && chmod($t . $shut, 0700);
 	$check("places: {$here}", ($got[0] ?? null) === $t . $want, $got);
 	$check("places: ... none of them inside a web folder", array_filter($got, static fn (string $p): bool => preg_match('~/(?:public_html|htdocs|httpdocs|wwwroot)(?:/|$)~', substr($p, strlen($t))) === 1) === [], $got);
+	}
+
+// review M1: a site inside another site's folder that no name gives away
+foreach ([
+	['/home/alice/example.com/school', ['/home/alice/example.com/index.php'], null],
+	['/srv/web/html/school.x.com', ['/srv/web/html/index.html'], '/srv/web'],
+	['/home/u/school.x.com', ['/home/u/.htaccess', '/home/u/public_html/index.php'], '/home/u'],
+	['/home/alice/example.com/school', ['/home/alice/example.com/readme.txt'], null],
+	['/home/u/a.com/www', ['/home/u/a.com/index.php'], null],
+	['/home/u/b.com/www', ['/home/u/b.com/notes.txt'], '/home/u/b.com'],
+	['/home/u/y.com', ['/home/u/.htaccess', '/home/u/.bashrc'], '/home/u'],
+	['/home/v/y.com', ['/home/v/.htaccess'], null],
+	] as $i => [$here, $files, $want])
+	{
+	$t = $tmp . '/q' . $i;
+	mkdir($t . $here, 0700, true);
+
+	foreach ($files as $f)
+		{
+		is_dir(dirname($t . $f)) || mkdir(dirname($t . $f), 0700, true);
+		file_put_contents($t . $f, '');
+		}
+
+	$got = bfm_places($t . $here, $t . $here);
+	$check("places: {$here}, inside another site: " . ($want ?? 'nowhere'), $got === ($want === null ? [] : [$t . $want]), $got);
 	}
 
 // ===========================================================================
@@ -244,7 +285,7 @@ $good = $zip();
 $n    = 0;
 
 /** A fresh made-up website with the setup file in it. $links: does the host follow a link? */
-$site = static function (string $sub = '', string $links = 'yes') use ($tmp, $web, $keys, $good, $notice, &$n): array
+$site = static function (string $sub = '', string $links = 'yes', bool $claimed = true) use ($tmp, $web, $keys, $good, $notice, &$n): array
 	{
 	$home = $tmp . '/s' . ++$n;
 	$here = $home . '/public_html' . $sub;
@@ -272,7 +313,17 @@ $site = static function (string $sub = '', string $links = 'yes') use ($tmp, $we
 		};
 	$make = static fn (): SetupRun => new SetupRun($here . '/bfm-setup-x.php', $work, $web, $keys, $ask);
 
-	return ['home' => $home, 'here' => $here, 'work' => $work, 'make' => $make];
+	$token = '';
+
+	if ($claimed)
+		{
+		$first = $make();
+		$first->lock();
+		$token = $first->claim();
+		unset($first);
+		}
+
+	return ['home' => $home, 'here' => $here, 'work' => $work, 'make' => $make, 'token' => $token];
 	};
 $go = static function (SetupRun $r, float $each = 5): void
 	{
@@ -290,7 +341,7 @@ $check('relative: up and down again', SetupRun::relative('/a/b/public_html', '/a
 // Run
 // ===========================================================================
 
-$s = $site();
+$s = $site('', 'yes', false);
 $r = $s['make']();
 $check('claim: nobody at first', !$r->isClaimed() && !$r->isMine('') && !$r->isMine(str_repeat('a', 64)));
 $r->lock();
@@ -410,6 +461,70 @@ $check('no links: a folder of the website is not offered', $refused(static fn ()
 $r->choose('address', '');
 $go($r);
 $check('no links: everything is put beside the web folder, nothing in it', $r->get('phase') === 'done' && is_file($s['home'] . '/bfm/public/index.php') && $there($s['here']) === ['bfm-setup-x.php', 'index.php'] && !$r->handsOver());
+
+// ---- what the security review of 12-24 found (SETUP-BUILDPLAN.md, Part 7)
+
+$s = $site('', 'refused');
+$mine = $s['token'];
+$s['make']()->tryLink();
+
+foreach (['', substr((string) file_get_contents($s['work'] . '/state.json'), 0, 40), '[]', 'null', '{"phase":"where"}', '{"phase":"where","claim":null}', '{"phase":"where","claim":"x"}'] as $i => $text)
+	{
+	file_put_contents($s['work'] . '/state.json', $text);
+	$l = $s['make']();
+	$check("L3: notes that cannot be read are nobody's, not free for anyone ({$i})", $l->isClaimed() && $l->get('phase') === 'lost' && !$l->isMine($mine) && !$l->isMine(str_repeat('0', 64)));
+	}
+
+$s = $site('', 'refused');
+$r = new SetupRun($s['here'] . '/bfm-setup-x.php', $s['work'], $web, $keys, static fn (string $p): array => [404, ''], '9.8.8');
+$r->tryLink();
+$r->choose('address', '');
+$check('L7: a release older than this setup is refused, however well signed', str_contains($refused(static fn () => $go($r)), 'older than this setup'));
+
+$s = $site('', 'refused');
+$r = $s['make']();
+$r->tryLink();
+$r->choose('address', '');
+$r->go(0);
+$r->go(0);
+$r->go(0);
+$check('L9: half unpacked', is_file($s['work'] . '/release.zip') && is_dir($s['work'] . '/new') && $r->get('phase') === 'unpack', $r->get('phase'));
+$r->stop();
+$check('L9: Stop there leaves nothing', $there($s['home']) === ['public_html'] && $there($s['here']) === ['index.php']);
+$check('L9: Stop makes room before it writes anything', preg_match("~function stop\\(\\).*?unlink\\(\\\$this->work \\. '/release\\.zip'\\).*?made'\\] = ~s", (string) file_get_contents($base . '/setup/SetupRun.php')) === 1);
+
+$s = $site('', 'refused');
+$r = $s['make']();
+$r->tryLink();
+$r->choose('address', '');
+$go($r);
+$code = $r->code();
+$modes = static fn (string $p): string => substr(sprintf('%o', fileperms($p)), -4);
+
+if (PHP_OS_FAMILY !== 'Windows')
+	{
+	$check('M2: the token, config and storage are closed to everyone else', $modes($s['home'] . '/bfm/storage/install-token.txt') === '0600' && $modes($s['home'] . '/bfm/storage') === '0700' && $modes($s['home'] . '/bfm/config') === '0700');
+	}
+
+file_put_contents($s['home'] . '/bfm/config/config.php', '<?php return [];');
+$check('N4: Stop on a begun site says so, and the setup can then go alone', str_contains($refused(static fn () => $r->stop()), 'left as it is') && $r->hasBegun() && $r->get('phase') === 'done' && $r->leave() && $there($s['home']) === ['bfm', 'public_html'] && $there($s['here']) === ['index.php']);
+
+if ($canLink)
+	{
+	$s = $site();
+	mkdir($s['work'] . '/try/public', 0700, true);
+	symlink('../bfm-setup-work-abc/try/public', $s['here'] . '/bfm-setup-try-' . substr('bfm-setup-work-abc', -12));
+	$r = $s['make']();
+	$check('L10: a trial cut off before does not make this host one that refuses links', $r->tryLink() === 'yes' && $there($s['here']) === ['bfm-setup-x.php', 'index.php'], $r->get('link'));
+
+	foreach (['a page there' => [[200, 404], true], 'a page there that moves on' => [[301, 404], true], 'nothing there' => [[404, 404], false], 'a website that answers any name' => [[200, 200], false], 'no answer' => [[0, 0], false]] as $what => [[$that, $any], $no])
+		{
+		$s = $site();
+		$s['make']()->tryLink();
+		$r = new SetupRun($s['here'] . '/bfm-setup-x.php', $s['work'], $web, $keys, static fn (string $p): array => [$p === 'blog/' ? $that : $any, '']);
+		$check("L6: {$what}", str_contains($refused(static fn () => $r->choose('folder', 'blog')), 'already has a page') === $no);
+		}
+	}
 
 // what it must refuse
 $big = str_repeat('y', 100);

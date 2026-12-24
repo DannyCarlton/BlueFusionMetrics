@@ -78,10 +78,11 @@ function e(?string $v): string
 if ($guard->isInstalled())
 	{
 	$dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+	$home = e($dir);
 	http_response_code(403);
 	render('Already installed', <<<HTML
         <p>This installation is complete and the installer is disabled.</p>
-        <p><a class="btn" href="{$dir}/">Go to the site</a></p>
+        <p><a class="btn" href="{$home}/">Go to the site</a></p>
         <p class="detail">To run the installer again, delete <code>config/installed.lock</code>
         on the server. Only do that if you intend to reinstall.</p>
     HTML);
@@ -436,7 +437,12 @@ function handlePost(
 			return 'mail';
 			}
 
-		$guard->lock();
+		if (!$guard->lock())
+			{
+			$errors[] = 'The installer could not lock itself: config/installed.lock could not be written. Let the web server write to the config folder, then press the button again.';
+			return 'mail';
+			}
+
 		unset($_SESSION['bfm_pending_config'], $_SESSION[BFM_INSTALL_SMTP_PASSWORD]);
 		$notices[] = 'config/config.php checked. Installer locked.';
 		return 'done';
@@ -580,7 +586,12 @@ function writeFinalConfig(
 		return 'mail';
 		}
 
-	$guard->lock();
+	if (!$guard->lock())
+		{
+		$errors[] = 'The installer could not lock itself: config/installed.lock could not be written. Let the web server write to the config folder, then press the button again.';
+		return 'mail';
+		}
+
 	unset($_SESSION['bfm_pending_config'], $_SESSION[BFM_INSTALL_SMTP_PASSWORD]);
 
 	$notices[] = $doneMessage;
@@ -678,7 +689,19 @@ function renderChecksStep(InstallGuard $guard, string $basePath, array $errors):
 			. $next;
 		}
 
-	render('Requirements', errorBlock($errors)
+	// Without public/.htaccess only the installer opens, and every page of the finished site is "not found". Only the
+	// browser can tell: an address that is no file comes back here when the file is read, and is a 404 when it is not.
+	$rewrite = '<div id="no-rewrite" hidden><ul class="errors"><li><strong>This web server does not read the site\'s .htaccess file.</strong>
+        The installer would run, but no other page of the site would open. Put this right first, then load this page again.<br>
+        On hosting, ask the help desk: &ldquo;Please allow .htaccess files with mod_rewrite for this address (AllowOverride All).&rdquo;<br>
+        On your own Apache server: AllowOverride All for the public folder, and a2enmod rewrite.</li></ul></div>
+        <script>
+        fetch("rewrite-check", {cache: "no-store"}).then(function (r) {
+          if (r.status === 404) { document.getElementById("no-rewrite").hidden = false; }
+        }).catch(function () {});
+        </script>';
+
+	render('Requirements', errorBlock($errors) . $rewrite
 		. '<table class="checks">' . $rows . '</table>' . $next);
 	}
 
@@ -777,6 +800,7 @@ function renderDatabaseStep(InstallGuard $guard, Installer $installer, string $b
                 <span class="detail">The database user you made, not your login for the control panel.</span></label>
             <label>Password <input type="password" name="password" autocomplete="new-password" data-password-toggle>
                 <span class="detail">' . ($passwordNote !== '' ? e($passwordNote) : 'The database user\'s password.') . '</span></label>
+            <p class="detail">Your site\'s address will be <strong id="site-address">' . $appUrl . '</strong>. Not right? Change it under More settings.</p>
             <details class="block"' . ($more ? ' open' : '') . '>
             <summary>More settings</summary>
             <p class="detail">Leave these as they are, unless your host told you otherwise.</p>
@@ -790,7 +814,19 @@ function renderDatabaseStep(InstallGuard $guard, Installer $installer, string $b
             </details>
             <button class="btn" type="submit">Test connection and continue</button>
         </form>
-        <p class="detail">The installer makes the tables in the database, not the database itself.</p>');
+        <p class="detail">The installer makes the tables in the database, not the database itself.</p>
+        <script>
+        (function () {
+          var field = document.querySelector("[name=app_url]"), shown = document.getElementById("site-address");
+          // Behind some proxies this server does not know that the page came by https. The browser does.
+          if (location.protocol === "https:" && field.value.indexOf("http://" + location.host) === 0) {
+            field.value = "https" + field.value.slice(4);
+          }
+          function show() { shown.textContent = field.value; }
+          field.addEventListener("input", show);
+          show();
+        })();
+        </script>');
 	}
 
 /**
@@ -1298,6 +1334,10 @@ function render(string $title, string $body): void
 	header('X-Robots-Tag: noindex, nofollow');
 	header('Referrer-Policy: no-referrer');
 	header('Cache-Control: no-store');
+	// from PHP too: not every host sends public/.htaccess's headers
+	header('X-Frame-Options: DENY');
+	header("Content-Security-Policy: frame-ancestors 'none'");
+	header('X-Content-Type-Options: nosniff');
 
 	echo '<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

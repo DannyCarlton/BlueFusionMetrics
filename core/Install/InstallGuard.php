@@ -50,13 +50,19 @@ final class InstallGuard
 		return is_file($this->basePath . self::LOCK_FILE);
 		}
 
-	public function lock(): void
+	/** False when the lock could not be written: then the token stays, and the installer is still open to its owner. */
+	public function lock(): bool
 		{
-		file_put_contents(
+		$ok = @file_put_contents(
 			$this->basePath . self::LOCK_FILE,
 			"Installed " . gmdate('c') . "\n"
 			. "Delete this file to permit the web installer to run again.\n"
 		);
+
+		if ($ok === false)
+			{
+			return false;
+			}
 
 		// The token has served its purpose; leaving it on disk is pointless risk.
 		$token = $this->basePath . self::TOKEN_FILE;
@@ -69,6 +75,8 @@ final class InstallGuard
 			{
 			setcookie($this->cookie(), '', ['expires' => 1] + $this->cookieRules());
 			}
+
+		return true;
 		}
 
 	// ----------------------------------------------------------------- token
@@ -83,7 +91,21 @@ final class InstallGuard
 		if (!is_file($path))
 			{
 			$token = bin2hex(random_bytes(24));
-			if (file_put_contents($path, $token . "\n") === false)
+
+			// Closed to everyone else on the host from its first byte: on a shared
+			// one another customer could be watching for it.
+			$mask = umask(0077);
+
+			try
+				{
+				$ok = file_put_contents($path, $token . "\n") !== false;
+				}
+			finally
+				{
+				umask($mask);
+				}
+
+			if (!$ok)
 				{
 				throw new \RuntimeException(
 					'Could not write ' . self::TOKEN_FILE . '. The storage directory '
