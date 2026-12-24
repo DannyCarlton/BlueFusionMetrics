@@ -26,7 +26,8 @@ use Bfm\Core\Update\WebReader;
  *            'address' (no link: the person gives the site an address of its own)
  *   name     the new folder's name; '' for the others
  *   home     where the private part goes, a folder that did not exist
- *   phase    start, where, notice, download, unpack, place, look, done
+ *   phase    start, where, notice, download, unpack, place, look, done, gone (finished or stopped, but this host
+ *            would not let the file delete itself)
  *   made     what was put outside the work folder, so that Stop can take away exactly that
  *
  * Nothing is unpacked that is not signed by BlueFusionMetrics' maker, and every file is held to the signed release's own
@@ -598,6 +599,12 @@ final class SetupRun
 		$this->save();
 		}
 
+	/** The installer has been gone through to its end (InstallGuard). */
+	public function isInstalled(): bool
+		{
+		return $this->s['home'] !== null && is_file($this->s['home'] . '/config/installed.lock');
+		}
+
 	/** Can the release that was put in place take its token from a button (1.3.0 on)? */
 	public function handsOver(): bool
 		{
@@ -637,8 +644,8 @@ final class SetupRun
 		$this->s['made']['links'] = [];
 		}
 
-	/** Takes away everything this setup made. Never a site that is installed already. */
-	public function stop(): void
+	/** Takes away everything this setup made. Never a site that is installed already. True when the file is gone too. */
+	public function stop(): bool
 		{
 		$home = $this->s['home'];
 
@@ -657,12 +664,32 @@ final class SetupRun
 				}
 			}
 
-		$this->leave();
+		$this->s['made'] = ['home' => false, 'links' => []];
+
+		return $this->leave();
 		}
 
-	/** The work folder and the setup file itself. */
+	/**
+	 * The setup file itself, and only then its work folder: cut off in between, it must never be there without its
+	 * notes, or it would be a new setup that anyone could claim. False when the host keeps the file: then the notes stay
+	 * too, and with them whose it is.
+	 */
 	public function leave(): bool
 		{
+		if ($this->s['phase'] !== 'gone')
+			{
+			$this->s['phase'] = 'gone';
+			$this->save();
+			}
+
+		@unlink($this->file);
+		clearstatcache();
+
+		if (file_exists($this->file))
+			{
+			return false;
+			}
+
 		if (is_resource($this->lock))
 			{
 			fclose($this->lock);
@@ -670,9 +697,7 @@ final class SetupRun
 			}
 
 		UpdateFiles::clear($this->work);
-		@unlink($this->file);
-		clearstatcache();
 
-		return !file_exists($this->file) && !is_dir($this->work);
+		return true;
 		}
 	}

@@ -20,16 +20,32 @@ Assume the person has never run a website. They can use a web browser, email and
 ## What to ask first
 
 - Which web host they use, and whether their control panel is cPanel (most are) or something else.
-- Whether they have the BlueFusionMetrics zip file on their computer (its name looks like bluefusionmetrics-1.2.1.zip). If not, it comes from https://bluefusionmetrics.com/download (the newest version's zip; the same files are on the project's GitHub Releases page).
+- Whether they have a website or web hosting already. If they have neither, they need web hosting first ("Before anything else" below), or someone else's BlueFusionMetrics site to be invited to: then there is nothing to install, only the link in the invitation email.
 - What they want to do now: install, set up email, make a backup, or move to a new version.
 
-## Installing (about an hour)
+## Before anything else: will their hosting do?
 
-Follow the guide's page "Installing" (help/install.md). In short, on cPanel:
+A question for their host's help desk, word for word: "Does my hosting include PHP 8.1 or newer and a MariaDB database?" If they are choosing a host, the same question goes to it before they pay. Do not recommend a particular host.
+
+## Installing the quick way: the one-file setup (try this first)
+
+It works on most shared hosting, next to a website that is there already, and changes nothing on that website.
+
+1. **Download.** They open https://bluefusionmetrics.com/setup and click Download the setup. The file has a name of its own each time (bfm-setup- and ten letters and numbers, then .php). That name is what keeps strangers out until the setup is done: they do not need to tell you all of it. They do not open the file on their computer.
+2. **Upload it into the website's own folder.** On cPanel: Files > File Manager, public_html on the left, Upload, Select File, wait for the green bar at 100%. On Plesk the folder is httpdocs; on others public_html, htdocs or www. If they have several websites there, it is the folder of the right one.
+3. **Open it.** Step 3 of the download page takes their website's address and opens the right page. Page not found: the file is in another folder than the one the website shows, or it is not the last one they downloaded.
+4. **The setup's pages.** Start; then **Where should it go?**, a short name such as school (small letters, numbers and dashes): the site will be at theirwebsite.com/school. Go on; a bar; then **It is in place**. If it says first that the host has to change something, the page has the message to send the help desk. If it says **Your site needs an address of its own**, it goes on, and at the end shows the one step to do in the control panel.
+5. **Go on** opens the installer at its **Database** page. In that browser it asks for no token, for a day. The page shows how to make the database, with their control panel's steps open. Go on below at "The installer", from **Database**.
+
+If the setup cannot work on their host, or they want to do it all themselves, use the way by hand.
+
+## Installing by hand (about an hour)
+
+They need the zip on their computer, from https://bluefusionmetrics.com/download (the newest version's zip, its name looks like bluefusionmetrics-1.2.1.zip). The same steps with a picture each are at https://bluefusionmetrics.com/install/by-hand. Follow the guide's page "Installing" (help/install.md). In short, on cPanel:
 
 1. **Upload and unpack.** Control panel > Files > File Manager. It often opens inside public_html (where an existing website lives): they click the house icon, or the line "/ (/home/theirname)" at the top of the folder list on the left, so that the list shows public_html as one folder among others (etc, mail, tmp). In the home folder (never inside public_html): Upload the zip, select it, Extract (the path box shows a small house, their home folder, and is empty after it: they leave it empty; some hosts show /home/theirname, the same place; if it says public_html, they delete that), Extract Files, then Close and Reload. Rename the new folder (bluefusionmetrics-1.2.1) to bfm. Delete the zip.
 2. **Give it an address.** Control panel > Domains > Domains (older cPanel: Subdomains) > Create A New Domain. A subdomain such as school.theirfamily.com. Untick "Share document root" if shown; Document Root: cPanel may have typed a folder name there: they delete all of it, then type bfm/public. Submit. Then Security > SSL/TLS Certificates > Status (older cPanel: Security > SSL/TLS Status): the new address should have a padlock; if not after an hour, Run AutoSSL if that button is there, or ask the host to turn on HTTPS for it. They can do step 3 while they wait, but not step 4 until the padlock shows.
-3. **Empty database.** Control panel > Databases > Database Wizard (older cPanel: **MySQL® Database Wizard**; not "MySQL® Databases", which is the one-at-a-time page). A database name (cPanel adds their cPanel user name in front in grey, like name_bfm), a user (before they click Password Generator, remind them the password stays with them; in its box they tick "I have copied this password in a safe place", then Use Password), ALL PRIVILEGES, Next Step (some hosts: Make Changes). They write down the full database name and user name, with the grey part in front.
+3. **Empty database.** Control panel > Databases > Database Wizard (older cPanel: **MySQL® Database Wizard**; not "MySQL® Databases", which is the one-at-a-time page). A database name (cPanel adds their cPanel user name in front in grey, like name_bfm), a user (before they click Password Generator, remind them the password stays with them; in its box they tick "I have copied this password in a safe place", then Use Password), ALL PRIVILEGES, Make Changes (not Next Step under it, unless it is the only button). They write down the full database name and user name, with the grey part in front.
 4. **The installer.** If they want mail from the first day, they have their mailbox's settings ready first ("Email" below): the installer asks on its last page. They open the new address in a browser (https://...). The pages are:
    - **Requirements**: ticks are fine, ! is worth reading, a cross must be fixed first (they send the line to their host's help desk, then reload the page when the host says it is done). Then Continue. Lines the person may ask about:
      - **PHP SAPI** (always a tick) mentions "php -v on the command line": a note for a technical helper; nothing to do.
@@ -42,7 +58,7 @@ Follow the guide's page "Installing" (help/install.md). In short, on cPanel:
    - **Administrator**: Account name (the site's name), Time zone (type a city), Your name, Login name (looks like an email address but needs no mailbox), Contact email (their real address, for password reset links), Password twice (at least 8 characters, not common, not made from their name). Create and continue.
    - **Mail and scheduled work**: see "Email" below, or Skip: set up mail later. They leave Certificate checking and Scheduled work as they are.
    - **Installed**: Go to the site, and log in.
-5. **Tidy up.** In File Manager, bfm/public/install.php: Delete. If mail is set up, they confirm their contact email, or no reset link can ever reach them: their name in the top bar > Contact address > Send confirmation link, then Confirm this address in the email and again on the page that opens. Then make a backup (below).
+5. **Tidy up** (both ways). In File Manager, bfm/public/install.php: Delete. If mail is set up, they confirm their contact email, or no reset link can ever reach them: their name in the top bar > Contact address > Send confirmation link, then Confirm this address in the email and again on the page that opens. Then make a backup (below).
 
 **Done looks like:** the new address opens the site, they can log in, and the top bar shows the site's name, Projects, Notifications, Access and Help.
 

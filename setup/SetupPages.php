@@ -117,9 +117,20 @@ final class SetupPages
 					$this->run->seen($do === 'works');
 					break;
 
+				case 'finish':
+					if ($this->run->get('phase') === 'done' && !$this->run->isInstalled())
+						{
+						$this->finish();
+
+						return;
+						}
+
+					break;
+
 				case 'stop':
-					$this->run->stop();
-					\bfm_page('Stopped', '<p>Everything the setup made is gone again, and your website is as it was. This file has deleted itself.</p><p>To try again, download the setup from <a href="https://bluefusionmetrics.com/setup">bluefusionmetrics.com/setup</a>.</p>');
+					$gone = $this->run->stop();
+					\bfm_page('Stopped', '<p>Everything the setup made is gone again, and your website is as it was.</p>' . ($gone ? '<p>This file has deleted itself.</p>' : $this->left())
+						. '<p>To try again, download the setup from <a href="https://bluefusionmetrics.com/setup">bluefusionmetrics.com/setup</a>.</p>');
 
 					return;
 				}
@@ -127,6 +138,14 @@ final class SetupPages
 		catch (UpdateRefused $e)
 			{
 			$this->refused($e->getMessage());
+
+			return;
+			}
+
+		if ($this->run->get('phase') === 'gone' || ($this->run->get('phase') === 'done' && $this->run->isInstalled()))
+			{
+			$gone = $this->run->leave();
+			\bfm_page('This setup is finished', '<p>' . ($gone ? 'It has deleted itself. There is nothing more to do here.' : 'There is nothing more to do here.') . '</p>' . ($gone ? '' : $this->left()));
 
 			return;
 			}
@@ -255,35 +274,62 @@ final class SetupPages
 			. $this->button('works', 'Yes, I see Requirements') . $this->button('worksnot', 'No, something else', 'quiet'));
 		}
 
+	private function left(): string
+		{
+		return '<p class="box mind">Your host did not let the setup delete its own file. Please delete <b>' . \bfm_e(basename($this->file)) . '</b> from your website.</p>';
+		}
+
+	/** The way in: the installer's token, sent by a button. */
+	private function handover(string $to, string $fields = ''): string
+		{
+		return '<form method="post"' . ($to === '' ? '' : ' action="' . \bfm_e($to) . '"') . '>' . $fields . '<input type="hidden" name="action" value="handover"><input type="hidden" name="token" value="' . \bfm_e($this->run->code()) . '"><button type="submit">Go on</button></form>';
+		}
+
+	/** This page can be loaded again as often as need be: the setup goes only when its button is pressed. */
 	private function done(): void
 		{
-		$code = $this->run->code();
-		$by   = $this->run->handsOver();
 		$own  = $this->run->get('way') === 'address';
 		$home = basename((string) $this->run->get('home'));
-		$gone = $this->run->leave();
-		$left = $gone ? '' : '<p class="box mind">The setup could not delete its own file. Please delete <b>' . \bfm_e(basename($this->file)) . '</b> from your website.</p>';
-		$key  = '<p>The installer asks for a <b>token</b>. This is it. Copy it now: this page cannot be opened again.</p><p class="box say" id="code">' . \bfm_e($code) . '</p><p><button type="button" class="quiet" id="copy" hidden>Copy the token</button></p>';
+		$at   = '<p class="box good">BlueFusionMetrics is on your website, at <b>' . \bfm_e(substr($this->installer(), 0, -11)) . '</b>.</p>';
+
+		if ($this->run->handsOver())
+			{
+			\bfm_page('It is in place', $at . '<p>Two things are left: an empty database, which you make in your host\'s control panel, and a login of your own. The next pages show you how.</p>'
+				. '<p>Go on in this browser: it is the only one that gets in without a code. The setup then deletes itself.</p>' . $this->handover('', $this->fields('finish')));
+
+			return;
+			}
+
+		$key  = '<p>The installer asks for a <b>token</b>. This is it:</p><p class="box say" id="code">' . \bfm_e($this->run->code()) . '</p><p><button type="button" class="quiet" id="copy" hidden>Copy the token</button></p>';
 		$copy = "var b=document.getElementById('copy'),c=document.getElementById('code');b.hidden=false;b.onclick=function(){var r=document.createRange(),s=getSelection(),ok=false;r.selectNodeContents(c);s.removeAllRanges();s.addRange(r);try{ok=document.execCommand('copy')}catch(e){}b.textContent=ok?'Copied':'Press Ctrl+C'};";
+		$end  = '<p>Have you put the token somewhere safe? Then you do not need this page any more:</p>' . $this->button('finish', 'Done: delete the setup', 'quiet');
 
 		if ($own)
 			{
-			\bfm_page('One step for you', '<p class="box good">BlueFusionMetrics is on your host, in the folder <b>' . \bfm_e($home) . '</b>.</p>' . $left . '<p>Now give it an address:</p><ol><li>In your host\'s control panel, click <b>Domains</b>, then <b>Create A New Domain</b>.</li><li>Type the address you want, such as <b>school.yourfamily.com</b>.</li><li>Untick <b>Share document root</b> if it is there. In <b>Document Root</b> type <b>' . \bfm_e($home) . '/public</b>.</li><li>Click <b>Submit</b>, and wait until the address opens with https://. That can take an hour.</li></ol>'
-				. '<p>No such page? Send your host\'s help desk this:</p><p class="box say">Please make the address school.yourfamily.com, with HTTPS, and set its document root to the folder ' . \bfm_e($home) . '/public in my home folder.</p><p>Then make a database, and open the new address: the installer starts by itself.</p>' . $key, $copy);
+			\bfm_page('One step for you', '<p class="box good">BlueFusionMetrics is on your host, in the folder <b>' . \bfm_e($home) . '</b>.</p><p>Now give it an address:</p><ol><li>In your host\'s control panel, click <b>Domains</b>, then <b>Create A New Domain</b>.</li><li>Type the address you want, such as <b>school.yourfamily.com</b>.</li><li>Untick <b>Share document root</b> if it is there. In <b>Document Root</b> type <b>' . \bfm_e($home) . '/public</b>.</li><li>Click <b>Submit</b>, and wait until the address opens with https://. That can take an hour.</li></ol><p><a href="https://bluefusionmetrics.com/install/by-hand/#part2" target="_blank" rel="noopener">See these steps with pictures</a>.</p>'
+				. '<p>No such page? Send your host\'s help desk this:</p><p class="box say">Please make the address school.yourfamily.com, with HTTPS, and set its document root to the folder ' . \bfm_e($home) . '/public in my home folder.</p><p>Then open the new address: the installer starts by itself, and shows you how to make the database.</p>' . $key . $end, $copy);
 
 			return;
 			}
 
-		if ($by)
+		\bfm_page('It is in place', $at . $key . '<p>Next, make a database in your host\'s control panel, and write down its name, its user and the password. Then:</p><p><a class="go" href="' . \bfm_e($this->installer()) . '" target="_blank" rel="noopener">Open the installer</a></p>' . $end, $copy);
+		}
+
+	/** The last button: the setup goes, and the browser is sent on with what it just posted (307), the token among it. */
+	private function finish(): void
+		{
+		$by   = $this->run->handsOver();
+		$to   = $this->installer();
+		$form = $by ? $this->handover($to) : '';
+		$gone = $this->run->leave();
+
+		if ($by && $gone)
 			{
-			\bfm_page('It is in place', '<p class="box good">BlueFusionMetrics is on your website, at <b>' . \bfm_e(substr($this->installer(), 0, -11)) . '</b>.</p>' . $left
-				. '<p>Two things are left: an empty database, which you make in your host\'s control panel, and a login of your own. The next pages show you how.</p><p>Go on now, in this browser: it is the only one that gets in without a code.</p>'
-				. '<form method="post" action="' . \bfm_e($this->installer()) . '"><input type="hidden" name="action" value="handover"><input type="hidden" name="token" value="' . \bfm_e($code) . '"><button type="submit">Go on</button></form>');
+			header('Location: ' . $to, true, 307);
 
 			return;
 			}
 
-		\bfm_page('It is in place', '<p class="box good">BlueFusionMetrics is on your website, at <b>' . \bfm_e(substr($this->installer(), 0, -11)) . '</b>.</p>' . $left . $key
-			. '<p>Next, make a database in your host\'s control panel, and write down its name, its user and the password. Then:</p><p><a class="go" href="' . \bfm_e($this->installer()) . '" target="_blank" rel="noopener">Open the installer</a></p>', $copy);
+		\bfm_page($gone ? 'The setup is gone' : 'One file is left', ($gone ? '<p>It has deleted itself. You can close this page.</p>' : $this->left()) . $form);
 		}
 	}

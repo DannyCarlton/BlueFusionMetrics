@@ -1,6 +1,12 @@
 # Installing BlueFusionMetrics
 
-The short version. Each step is explained in the guide, in the help folder; the topics are listed at the end. What the server needs is in [README.md](README.md).
+The short version, for someone who knows servers. Each step is explained in the guide, in the help folder; the topics are listed at the end. What the server needs is in [README.md](README.md).
+
+## The quick way
+
+On shared hosting, or any Apache where PHP may write beside the web folder and follow a symbolic link, the one-file setup does steps 1 and 2 below: https://bluefusionmetrics.com/setup. Upload it into the web folder and open it. It takes the newest release only with its maker's signature, puts it beside the web folder, links its public folder into the site and opens the installer; then it deletes itself. Its source is the folder setup in the repository. It needs AllowOverride All and Options FollowSymLinks or SymLinksIfOwnerMatch on the web folder; where the server refuses either, it says so and leaves one step, the document root.
+
+On a server you run yourself, the steps by hand give you the most say over who owns the files:
 
 ## 1. Put the files in place
 
@@ -64,9 +70,9 @@ The installer makes the tables, with the best character set the server offers.
 
 Open the site's address in a browser. It goes to the installer:
 
-1. **Requirements**: put right anything marked with a cross, then reload.
-2. **Confirm you control this server**: open storage/install-token.txt on the server and paste its value.
-3. **Database**: the details from step 3.
+1. **Requirements**: put right anything marked with a cross, then reload. A ! says what it means.
+2. **Confirm you control this server**: open storage/install-token.txt on the server and paste its value. (The one-file setup hands it over itself.)
+3. **Database**: the name, user and password from step 3. Host (localhost), Port and Site address are under More settings.
 4. **Create tables**.
 5. **Administrator**: the site's name and time zone, and your own login. You become the site's Owner.
 6. **Mail and scheduled work**: how the site sends mail, and how its background work runs. Mail can be skipped and set up later.

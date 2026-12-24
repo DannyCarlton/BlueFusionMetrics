@@ -332,6 +332,15 @@ if ($canLink)
 	$check('handover: this release takes it from a button', $r->handsOver());
 	file_put_contents($s['home'] . '/bfm/public/install.php', "<?php // an older installer\n");
 	$check('handover: an older one does not', !$r->handsOver());
+	$check('done: loaded again it is still there, whose it is too', $s['make']()->get('phase') === 'done' && $s['make']()->isMine($token) && is_file($s['here'] . '/bfm-setup-x.php') && !$r->isInstalled());
+
+	if (PHP_OS_FAMILY !== 'Windows' && function_exists('posix_geteuid') && posix_geteuid() !== 0)
+		{
+		chmod($s['here'], 0500);
+		$check('leave: a host that keeps the file: the notes stay, so nobody else can claim it', !$r->leave() && $s['make']()->get('phase') === 'gone' && $s['make']()->isMine($token) && !$s['make']()->isMine(str_repeat('a', 64)));
+		chmod($s['here'], 0700);
+		}
+
 	$check('leave: the setup and its folder are gone, the site stays', $r->leave() && $there($s['here']) === ['blog', 'index.php', 'school'] && $there($s['home']) === ['bfm', 'public_html'], $there($s['home']));
 
 	// a second one beside it: another folder

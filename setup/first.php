@@ -175,7 +175,7 @@ if ($bfmWork === null)
 if ($bfmWork === null)
 	{
 	bfm_page('This has to be set up by hand here', '<p>Your host does not let a website keep files outside its web folder. BlueFusionMetrics holds passwords and private files, so this setup does not put them inside it.</p>'
-		. '<p>It can still be set up on your host, by hand. The steps are at <a href="https://bluefusionmetrics.com/install">bluefusionmetrics.com/install</a>.</p><p>Nothing has been changed on your website. You can delete this file from it.</p>');
+		. '<p>It can still be set up on your host, by hand. The steps are at <a href="https://bluefusionmetrics.com/install/by-hand/">bluefusionmetrics.com/install/by-hand</a>.</p><p>Nothing has been changed on your website. You can delete this file from it.</p>');
 	exit;
 	}
 

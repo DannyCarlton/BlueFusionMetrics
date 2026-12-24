@@ -1,16 +1,25 @@
 # Start here: putting the site on the web
 
-Before anyone can use BlueFusionMetrics, it has to be put on the web. You do this once. It takes about an hour, and these pages walk you through it.
+Before anyone can use BlueFusionMetrics, it has to be put on the web. You do this once. There are two ways: the setup does most of it for you, or you do it all by hand.
 
 ## What you need first
 
 - **A web host.** A web host is a company you pay to keep a website on the internet, such as the company that runs your family's or your group's website now. The host gives you a **control panel**: the page where you log in to manage your website. Many hosts use a control panel called **cPanel**. You need the name and password you use to log in to it.
 - **The right kind of hosting.** Most hosts have it, but it is worth asking first. You can send your host's help desk this question, word for word: "Does my hosting include PHP 8.1 or newer and a MariaDB database?" If they say yes, you are ready. If they say no, ask them to add the two things the question names to your plan, or to move you to a plan that has both. If they offer only MySQL (another kind of database, the place where a website keeps what it stores), ask for MariaDB anyway: BlueFusionMetrics has not been tested with MySQL.
-- **The BlueFusionMetrics download** on your computer. It is one zip {=file}, a single {=file} that holds many others. Get it from https://bluefusionmetrics.com/download: click the newest version's zip, and your browser saves it in your Downloads {=folder}.
+
+## The quick way: the setup
+
+For most people this is the one to take. You upload one small {=file} into your website's {=folder} and open it in your web browser. It asks where the site should go, such as yourfamily.com/school, then downloads BlueFusionMetrics and puts it in place. The website you have now stays as it is.
+
+Go to https://bluefusionmetrics.com/setup and follow the three steps there. Then come back here for step 2 below.
+
+If the setup says that it cannot do this on your host, or if you would rather do everything yourself, take the way by hand: [Installing](help:install) shows every step. For that you also need the BlueFusionMetrics download, one zip {=file} (a single {=file} that holds many others), from https://bluefusionmetrics.com/download: click the newest version's zip, and your browser saves it in your Downloads {=folder}.
+
+Not sure what fits you? https://bluefusionmetrics.com/install asks what you have, and shows the way.
 
 ## The steps, in order
 
-1. **[Install the site](help:install).** You copy the site onto your host, make an empty database (the place where the site keeps everything it stores), and then answer a few questions in your web browser.
+1. **Install the site**, with the setup or [by hand](help:install). Either way you make an empty database (the place where the site keeps everything it stores) and answer a few questions in your web browser.
 2. **[Set up email](help:mail-setup).** The site sends email for things like "I forgot my password". The installer asks for your host's mail settings on its last page, or you can skip that and do it later. To have email working from the first day, get those settings ready before you open the installer: [Sending mail](help:mail-setup) says where to find them.
 3. **[Make sure you have backups](help:backups).** A backup is a saved copy of everything, in case something goes wrong. Do this before anyone starts relying on the site.
 
@@ -26,7 +35,7 @@ Everything else is done inside the site itself, by clicking **Access** in the to
 
 ## Getting help from an AI assistant
 
-If you use a chat assistant such as ChatGPT, Claude or Gemini, it can walk you through these pages one step at a time. The download has two {=files} for it, in a {=folder} called ai-help:
+If you use a chat assistant such as ChatGPT, Claude or Gemini, it can walk you through these pages one step at a time. The download (https://bluefusionmetrics.com/download) has two {=files} for it, in a {=folder} called ai-help:
 
 - **SETUP-HELPER.md** tells the assistant how to help you: one step at a time, waiting for you, asking what your screen shows instead of guessing.
 - **START-PROMPT.txt** holds a few lines to start the conversation.

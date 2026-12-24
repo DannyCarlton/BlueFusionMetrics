@@ -167,7 +167,8 @@ final class DatabaseHelp
 			'cpanel' => '<li>Open cPanel in another browser tab. Under <strong>Databases</strong>, click <strong>Database Wizard</strong>. (Older cPanel calls it <strong>MySQL Database Wizard</strong>.)</li>'
 				. "<li>Type a short name, such as bfm, and click <strong>Next Step</strong>. cPanel puts your account's name in front, so its whole name is {$as}.</li>"
 				. "<li>Type a user name, such as bfm. It gets the same front part. Click <strong>Password Generator</strong>. {$copy}, tick <strong>I have copied this password in a safe place</strong>, and click <strong>Use Password</strong>. Then click <strong>Create User</strong>.</li>"
-				. '<li>Tick <strong>ALL PRIVILEGES</strong>, and click the button under the list (<strong>Next Step</strong> or <strong>Make Changes</strong>).</li>',
+				. '<li>Tick <strong>ALL PRIVILEGES</strong>, and click <strong>Make Changes</strong> under the list. (Not <strong>Next Step</strong>, unless it is the only button there.)</li>'
+				. '<li><a href="https://bluefusionmetrics.com/install/by-hand/#part3" target="_blank" rel="noopener">See these steps with pictures</a>, if you like.</li>',
 			'plesk' => '<li>Open Plesk in another browser tab. Click <strong>Databases</strong>, then <strong>Add Database</strong>.</li>'
 				. '<li>In <strong>Database name</strong>, type a short name, such as bfm. If Plesk has put something in front already, leave it: it is part of the name.</li>'
 				. "<li>Tick <strong>Create a database user</strong> if it is not ticked. Type a user name, such as bfm, and a new password twice, or let Plesk make one. {$copy}.</li>"

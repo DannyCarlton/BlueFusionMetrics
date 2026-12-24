@@ -1,6 +1,8 @@
 # Installing
 
-This page walks you through putting BlueFusionMetrics on your web host (the company that keeps your website on the internet), one step at a time. When you finish, the site is running at its own web address and you can log in as its Owner, the person in charge of the site. Plan on about an hour. If you have not read it yet, start with [Start here: putting the site on the web](help:install-start).
+This page walks you through putting BlueFusionMetrics on your web host (the company that keeps your website on the internet), one step at a time. When you finish, the site is running at its own web address and you can log in as its Owner, the person in charge of the site. Plan on about an hour.
+
+**There is a quicker way.** At https://bluefusionmetrics.com/setup you get one small {=file} that does steps 1 and 2 for you and opens the installer. This page is the way by hand, for a host where the setup cannot do it, or if you would rather do every step yourself. [Start here: putting the site on the web](help:install-start) has both ways. The way by hand is also at https://bluefusionmetrics.com/install/by-hand, with a picture for each step.
 
 The steps below use **cPanel**, the control panel (the page where you manage your website) that most web hosts give you. If your host's control panel looks different, each step says what to ask your host's help desk.
 
@@ -39,7 +41,7 @@ The site keeps everything it stores (people, {projects}, {items}, settings) in a
 1. In the control panel, under **Databases**, click **Database Wizard**. (On older cPanel it is called **MySQL® Database Wizard**. Not **MySQL® Databases**: that page does the same things one at a time.)
 2. **Step 1: Create A Database.** Type a short name, such as bfm. cPanel adds your cPanel user name in front, so the full name becomes something like yourname_bfm. Click **Next Step**.
 3. **Step 2: Create Database Users.** Type a user name, such as bfm (it also gets your cPanel user name in front). Click **Password Generator**. Copy the password it shows into a note you keep safe (never into a chat or an email): the installer asks for it in step 5. Tick **I have copied this password in a safe place**, click **Use Password**, then **Create User**.
-4. **Step 3: Add User to the Database.** Tick **ALL PRIVILEGES** at the top. Click **Next Step** (some hosts: **Make Changes**).
+4. **Step 3: Add User to the Database.** Tick **ALL PRIVILEGES** at the top. Click **Make Changes** under the list, not **Next Step** (unless that is the only button there).
 5. Write down the three things you will need, exactly as cPanel shows them: the full database name (like yourname_bfm), the full user name (like yourname_bfm), and that password.
 
 If your host has no **Database Wizard**, ask the help desk: "Please make an empty MariaDB database and a user with all privileges on it, and tell me the database name, user name and host."
