@@ -1,6 +1,6 @@
 # Upgrading
 
-Since version 1.2.0 the site installs a new version itself, when its Owner clicks one button: see [Updates](help:updates). This page shows how to do it by hand, which is needed only to move a site on 1.0.0 or 1.1.0 to 1.2.0 (once), or when the Updates page says the site cannot install a version by itself.
+Since version 1.2.0 the site installs a new version itself, when its Owner clicks one button: see [Updates](help:updates). This page shows how to do it by hand, which is needed only to move a site on 1.0.0 or 1.1.0 to the newest version (once), or when the Updates page says the site cannot install a version by itself.
 
 This page shows how to move the site to a new version of BlueFusionMetrics by hand. Nothing you made in the site is lost: you copy your own {=files} into the new version, and the site then updates its database (where everything the site stores is kept) without emptying it. Plan on about 45 minutes, at a quiet time.
 
@@ -19,7 +19,7 @@ These steps use cPanel, the most common control panel (the page where you manage
 
 1. In the control panel, open the **{=File} Manager** and go to your home {=folder}, where the bfm {=folder} is. If it opens inside public_html instead, click the house icon at the top left.
 2. Click **Upload**, choose the new zip {=file}, and wait until it is done. Back in the {=File} Manager, click **Reload**.
-3. Select the new zip {=file}, click **Extract**, then **Extract {=Files}**. A new {=folder} appears, such as bluefusionmetrics-1.2.0. Rename it to bfm-new (select it, click **Rename**).
+3. Select the new zip {=file}, click **Extract**, then **Extract {=Files}**, then **Close** and **Reload**. A new {=folder} appears, such as bluefusionmetrics-1.2.1. Rename it to bfm-new (select it, click **Rename**).
 
 ## Step 2: Copy your own {=files} into the new version
 

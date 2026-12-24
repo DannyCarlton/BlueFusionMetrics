@@ -8,8 +8,8 @@ The steps below use **cPanel**, the control panel (the page where you manage you
 
 1. Log in to your host's control panel.
 2. Under **{=Files}**, click **{=File} Manager**. A new browser tab opens, showing the {=folders} on your host. You want your home {=folder}, the top {=folder} of your hosting space: in it, public_html is one {=folder} among others (such as etc, mail and tmp). The {=File} Manager often opens inside public_html instead (the box at the top says /public_html, and you see your existing website's {=files}). If so, click the house icon at the top left, or the line / (/home/yourname) at the top of the list on the left. Stay in the home {=folder}.
-3. Click **Upload** at the top. Choose the BlueFusionMetrics zip {=file} from your computer (its name looks like bluefusionmetrics-1.2.0.zip). Wait until the bar says it is done, then go back to the {=File} Manager tab.
-4. Click **Reload**. Click the zip {=file} once to select it, then click **Extract** at the top. The box that opens says where the {=files} go: it should be your home {=folder}, which ends with your cPanel user name (the name you log in to cPanel with), for example /home/yourname. If it ends with /public_html, delete /public_html from the box. Click **Extract {=Files}**. A new {=folder} appears, named like the zip without .zip (for example bluefusionmetrics-1.2.0).
+3. Click **Upload** at the top. Choose the BlueFusionMetrics zip {=file} from your computer (its name looks like bluefusionmetrics-1.2.1.zip). Wait until the bar says it is done, then go back to the {=File} Manager tab.
+4. Click **Reload**. Click the zip {=file} once to select it, then click **Extract** at the top. The box that opens asks where the {=files} go. The small house in it stands for your home {=folder}, so leave the space after the house empty (some hosts show /home/yourname there: that is the same place). If it says public_html, delete that. Click **Extract {=Files}**. A list of what was unpacked opens: click **Close**, then **Reload**. A new {=folder} appears, named like the zip without .zip (for example bluefusionmetrics-1.2.1).
 5. Give that {=folder} a short name that never changes: click it once, click **Rename**, type bfm, and click **Rename {=File}**. These pages call it the bfm {=folder} from now on. (When a new version comes out, the short name lets you swap it in without changing anything else; see [Upgrading](help:upgrading).)
 6. You may now delete the zip {=file}: select it and click **Delete**.
 
@@ -74,7 +74,8 @@ You are now the site's Owner. Next, look through **Access** in the top bar (see 
 ## Step 6: Tidy up
 
 1. In the {=File} Manager, open the bfm {=folder}, then the public {=folder} inside it, click install.php once, and click **Delete**. The installer is locked already, but a {=file} that is gone cannot be opened by anyone.
-2. Set up [Backups](help:backups) before anyone starts relying on the site.
+2. Confirm your contact email. Until you do, the site cannot send you the link for a forgotten password. Log in to your site, click your name in the top bar, then **Contact address**, then **Send confirmation link**. Open the email it sends you and click **Confirm this address**, there and on the page that opens. If you skipped mail in the installer, do this after you set it up (see [Sending mail](help:mail-setup)).
+3. Set up [Backups](help:backups) before anyone starts relying on the site.
 
 ## If something goes wrong
 

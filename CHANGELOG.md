@@ -1,12 +1,16 @@
 # Changes
 
-## 1.2.1
+## 1.2.1 (December 2026)
+
+Small fixes only. The database does not change.
 
 **Fixed**
 - Looking for updates on a Windows server whose PHP settings name no list of trusted certificates: the site now uses
   Windows' own list. Before, it said it could not make sure it was really talking to bluefusionmetrics.com.
 - Looking for updates on a server with a name server (DNS) that never answers: it no longer takes too long.
 - A site with either problem cannot fetch this version by itself: put it in by hand, as the Help page Upgrading shows.
+- The Help page Installing left out one step: confirm your contact email, or the site cannot send you the link for a
+  forgotten password. If yours says Not confirmed, click your name in the top bar, then Contact address.
 
 ## 1.2.0 (December 2026)
 

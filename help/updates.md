@@ -2,7 +2,7 @@
 
 Now and then a new version of BlueFusionMetrics comes out, with fixes and new things. The site finds out about a new version by itself, and installs it when you click one button. This page explains **Access** > **Updates**, where that happens. Only the site's Owner sees it, and not while acting for someone. (An installation set up by a technical helper to run several separate sites, called accounts, shows it only to the first account's Owner. An ordinary site has one account: you can ignore this.)
 
-A site on version 1.0.0 or 1.1.0 cannot do this yet: it moves to 1.2.0 by hand, once, as [Upgrading](help:upgrading) shows. From 1.2.0 on, this page does the work.
+A site on version 1.0.0 or 1.1.0 cannot do this yet: it moves to the newest version by hand, once, as [Upgrading](help:upgrading) shows. From 1.2.0 on, this page does the work.
 
 ## How you hear about a new version
 

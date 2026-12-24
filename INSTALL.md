@@ -82,7 +82,7 @@ If the installer cannot write config/config.php, it shows the text to put there 
 
 ## 6. New versions
 
-From 1.2.0 the site finds new versions and installs them itself, from Access > Updates ([help/updates.md](help/updates.md)): signed, backed up first, put back if the new version does not start. For that the web server's user must be able to write the whole package. Set up as in step 1, it cannot, and the Updates page says so: then each new version goes in by hand ([help/upgrading.md](help/upgrading.md)), as a site on 1.0.0 or 1.1.0 moves to 1.2.0 once.
+From 1.2.0 the site finds new versions and installs them itself, from Access > Updates ([help/updates.md](help/updates.md)): signed, backed up first, put back if the new version does not start. For that the web server's user must be able to write the whole package. Set up as in step 1, it cannot, and the Updates page says so: then each new version goes in by hand ([help/upgrading.md](help/upgrading.md)), as a site on 1.0.0 or 1.1.0 moves to the newest version once.
 
 Nothing of the updater runs as root, not even with sudo: run as root, it would run PHP the web server's user may change (config/config.php, the pages it draws in storage), and a break-in as that user would become root. Where one user owns the whole package and the web server runs as that user, bin/update.php does from the command line what the Updates page does, run as that user: php bin/update.php says what there is; --install installs it; --back goes back to the version before; --continue carries on an update that was cut off.
 
