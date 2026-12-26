@@ -452,7 +452,7 @@ $look    = static function () use ($checker): string
 $check('never looked: nothing known, nothing offered, no folder made', $checker->offered() === null && !$checker->isNewest() && $checker->lastCheck() === ['at' => null, 'good' => null, 'problem' => null] && !is_dir($spot));
 $web->gives = $sign($good, $one);
 $check('a newer one: found', $look() === 'BlueFusionMetrics 1.2.1 is ready.');
-$check('asked the one fixed address, 64 KB, 10 seconds', $web->with === ['https://bluefusionmetrics.com/download/update/', 65536, 10]);
+$check('asked the one fixed address, 64 KB, 20 seconds', $web->with === ['https://bluefusionmetrics.com/download/update/', 65536, 20]);
 $check('and offered, read again from the file', $checker->offered()?->version === '1.2.1' && $checker->lastCheck() === ['at' => $now, 'good' => $now, 'problem' => null]);
 $check("the folder has its .htaccess, and no half-written file", is_file($spot . '/.htaccess') && count(glob($spot . '/*')) === 2);
 $check('a site already on it is offered nothing', (new UpdateChecker($web, $store, $keys, '1.2.1'))->offered() === null);

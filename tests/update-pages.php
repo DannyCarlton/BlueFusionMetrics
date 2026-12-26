@@ -163,7 +163,12 @@ require_once $basePath . '/core/pages/admin.php';
 		$web->gives = $sign($good, $one);
 		$r = updates_check($req('POST', '/admin/updates/check'), $O);
 		$check('Check now: back to the page with its message', $r->status === 303 && str_ends_with((string) $r->header('Location'), '/admin/updates?done=looked'), (string) $r->header('Location'));
+		$r = updates_check(new Request('POST', '/admin/updates/check', [], [], ['REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => '192.0.2.10', 'HTTP_USER_AGENT' => 'update-selftest',
+			'HTTP_ACCEPT' => 'application/json'], [], $appUrl), $O);
+		$check('Check now by the page\'s script: told where to go', $r->status === 200 && json_decode($r->body(), true) === ['ok' => true, 'redirect' => '/admin/updates?done=looked'], $r->body());
 		$b = $page($O, 'looked');
+		$check('Check now says it is looking, and when that is slow', str_contains($b, 'data-send-form data-sending="Looking for a new version..."') && str_contains($b, 'data-sending-slow="This is taking longer than usual.')
+			&& str_contains($b, 'js/form-send.js') && str_contains($b, 'data-send-error hidden'));
 		$check('the newer one: its number, day, what changed as HTML, a small update', str_contains($b, 'BlueFusionMetrics 1.2.1 is ready') && str_contains($b, 'Released Jan 4, 2027')
 			&& str_contains($b, '<strong>Fixed</strong>') && str_contains($b, 'A small update') && str_contains($b, 'there is a newer version'));
 		$check('this site can install it: the form, with a password', str_contains($b, 'Install 1.2.1') && str_contains($b, 'name="current_password"') && !str_contains($b, 'cannot use it yet') && !str_contains($b, 'cannot install it by itself'));

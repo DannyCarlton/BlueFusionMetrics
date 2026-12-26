@@ -24,6 +24,9 @@ final class HttpsReader implements WebReader
 	public const AGENT = 'BlueFusionMetrics';
 	public const HOPS  = 5;
 
+	/** Seconds one connection may take to be made, within the time given for the whole. It was 6 up to 1.3.0: a slow moment ended a look early. */
+	public const CONNECT = 20;
+
 	/** A name on its own is that host only; one starting with a dot, any host under it. */
 	public const HOSTS = ['bluefusionmetrics.com', 'www.bluefusionmetrics.com', 'github.com', '.githubusercontent.com'];
 
@@ -206,7 +209,7 @@ final class HttpsReader implements WebReader
 			CURLOPT_SSL_VERIFYHOST    => 2,
 			CURLOPT_USERAGENT         => self::AGENT,
 			CURLOPT_NOSIGNAL          => true,
-			CURLOPT_CONNECTTIMEOUT_MS => (int) ceil(min($left, 6) * 1000),
+			CURLOPT_CONNECTTIMEOUT_MS => (int) ceil(min($left, self::CONNECT) * 1000),
 			CURLOPT_TIMEOUT_MS        => (int) ceil($left * 1000),
 			CURLOPT_HEADERFUNCTION    => static function ($ch, string $line) use (&$next): int
 				{
@@ -303,7 +306,7 @@ final class HttpsReader implements WebReader
 
 		try
 			{
-			$in = stream_socket_client('ssl://' . $host . ':' . (int) ($url['port'] ?? 443), $errno, $error, min($left, 6), STREAM_CLIENT_CONNECT, $ctx);
+			$in = stream_socket_client('ssl://' . $host . ':' . (int) ($url['port'] ?? 443), $errno, $error, min($left, self::CONNECT), STREAM_CLIENT_CONNECT, $ctx);
 
 			if ($in === false)
 				{
@@ -311,8 +314,8 @@ final class HttpsReader implements WebReader
 
 				throw match (true)
 					{
+					stripos($why, 'timed out') !== false => self::slow(),        // first: PHP says "SSL: ... timed out" when the server is slow to begin
 					str_contains($why, 'certificate') || str_contains($why, 'SSL') => self::certificate(),
-					stripos($why, 'timed out') !== false => self::slow(),
 					default => self::unreachable(),
 					};
 				}

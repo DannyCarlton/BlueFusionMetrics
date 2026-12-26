@@ -11,7 +11,9 @@
  *   </div>
  *
  * On submit the form is posted in the background, the button is disabled
- * and the data-sending text shows under the form. The server does the work
+ * and the data-sending text shows under the form, beside a turning ring.
+ * With data-sending-slow="..." on the form, that text takes its place when
+ * there is no answer after ten seconds (SLOW_MS). The server does the work
  * (and sends the mail) in that same request and answers JSON:
  *
  *   {ok: true, message}           the area is replaced by the message
@@ -34,6 +36,7 @@
 
   var RELOAD = "Something went wrong. Reload the page and try again.";
   var OFFLINE = "Could not reach the site. Check your connection and try again.";
+  var SLOW_MS = 10000;
 
   if (typeof window.fetch !== "function" || typeof window.URLSearchParams !== "function"
     || typeof window.FormData !== "function") {
@@ -63,6 +66,29 @@
     var errorBox = area.querySelector("[data-send-error]");
     var button = form.querySelector('button[type="submit"]');
     var pending = null;
+    var slowTimer = null;
+
+    /* The line under the form: a ring that turns, and what is going on. */
+    function showPending() {
+      var ring = document.createElement("span");
+      var words = document.createElement("span");
+      var slow = form.getAttribute("data-sending-slow");
+
+      ring.className = "spinner-border spinner-border-sm";
+      ring.setAttribute("aria-hidden", "true");
+      words.textContent = form.getAttribute("data-sending") || "Sending...";
+      pending = document.createElement("p");
+      pending.className = "form-sending";
+      pending.setAttribute("role", "status");
+      pending.appendChild(ring);
+      pending.appendChild(document.createTextNode(" "));
+      pending.appendChild(words);
+      form.parentNode.insertBefore(pending, form.nextSibling);
+
+      if (slow) {
+        slowTimer = window.setTimeout(function () { words.textContent = slow; }, SLOW_MS);
+      }
+    }
 
     function showError(message) {
       if (errorBox) {
@@ -78,6 +104,7 @@
     }
 
     function done() {
+      window.clearTimeout(slowTimer);
       if (pending && pending.parentNode) { pending.parentNode.removeChild(pending); }
       pending = null;
       if (button) { button.disabled = false; }
@@ -97,11 +124,7 @@
       if (errorBox) { errorBox.hidden = true; }
       if (button) { button.disabled = true; }
 
-      pending = document.createElement("p");
-      pending.className = "form-sending";
-      pending.setAttribute("role", "status");
-      pending.textContent = form.getAttribute("data-sending") || "Sending...";
-      form.parentNode.insertBefore(pending, form.nextSibling);
+      showPending();
 
       fetch(form.getAttribute("action") || window.location.pathname, {
         method: "POST",
@@ -123,6 +146,7 @@
         }
 
         if (data.ok === true) {
+          window.clearTimeout(slowTimer);
           // The area may be the form itself, with the "Sending..." line
           // beside it rather than inside: remove that first.
           if (pending && pending.parentNode) { pending.parentNode.removeChild(pending); }

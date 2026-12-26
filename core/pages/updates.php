@@ -9,7 +9,8 @@ declare(strict_types=1);
  *   GET  /admin/updates         the version in use, the newer one if there   updates_index
  *                               is one, what changed, whether this site
  *                               can take it, and the switch
- *   POST /admin/updates/check   Check now                                    updates_check
+ *   POST /admin/updates/check   Check now; sent by form-send.js, which      updates_check
+ *                               asks for JSON and shows that it waits
  *   POST /admin/updates/install the Owner's password: begins the update      updates_install
  *                               (UPD Part 4); from then on every request
  *                               goes to UpdateScreen until it is done
@@ -159,8 +160,18 @@ if (!function_exists('updates_check'))
 	{
 	function updates_check(Request $request, Deps $deps): Response
 		{
+		// A slow look takes UpdateChecker::SECONDS, and on Windows PHP counts the waiting too. Where there is no limit, none is set.
+		if ((int) ini_get('max_execution_time') > 0)
+			{
+			@set_time_limit(60);
+			}
+
 		// A look that failed needs no message of its own: the page shows why.
-		return Response::redirect('/admin/updates' . ($deps->updates()->checkNow() ? '?done=looked' : ''));
+		$to = '/admin/updates' . ($deps->updates()->checkNow() ? '?done=looked' : '');
+
+		return str_contains((string) $request->header('Accept'), 'application/json')
+			? Response::json(['ok' => true, 'redirect' => $to])
+			: Response::redirect($to);
 		}
 	}
 

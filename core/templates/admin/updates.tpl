@@ -18,10 +18,15 @@
        $isAuto   whether small fixes are installed by themselves (Part 6)
        $looked   when it last looked, or null for never; $good when it last
                  got an answer; $problem why the last look failed, or null
-     Install posts the Owner's own password (UPD Part 4). --}}
+     Install posts the Owner's own password (UPD Part 4). Check now is sent
+     by form-send.js: a slow answer shows as one. --}}
 @extends('layout')
 
 @section('title', 'Updates')
+
+@section('scripts')
+<script src="{{ bfm_asset($base, 'js/form-send.js') }}" defer></script>
+@endsection
 
 @section('content')
 <main class="boot account">
@@ -68,12 +73,15 @@
 		<dt>Last looked</dt>
 		<dd>{{ $looked ?? 'Not yet' }}</dd>
 	</dl>
-	<form method="post" action="{{ $base }}/admin/updates/check">
+	<div data-send-area>
+	<p class="alert alert-danger" role="alert" data-send-error hidden></p>
+	<form method="post" action="{{ $base }}/admin/updates/check" data-send-form data-sending="Looking for a new version..." data-sending-slow="This is taking longer than usual. Still looking...">
 		@csrf
 		<p class="form-actions">
 			<button type="submit" class="btn btn-secondary btn-sm">@icon('arrow-repeat')Check now</button>
 		</p>
 	</form>
+	</div>
 
 	@if ($new !== null)
 	<section class="mt-4" aria-labelledby="new-version">

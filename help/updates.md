@@ -8,7 +8,7 @@ A site on version 1.0.0 or 1.1.0 cannot do this yet: it moves to the newest vers
 
 Once a day the site asks bluefusionmetrics.com whether there is a newer version. It sends nothing about the site or the people in it. When there is one, a box at the top of the {Projects} page says, for example, **BlueFusionMetrics 1.2.1 is ready.** Click **See what is new** to open the Updates page. Only the Owner sees the box.
 
-To ask at once, click **Check now** on the Updates page.
+To ask at once, click **Check now** on the Updates page. The answer usually comes in a second or two. After ten seconds the page says **This is taking longer than usual**, and the site goes on trying for ten more.
 
 ## What the Updates page shows
 

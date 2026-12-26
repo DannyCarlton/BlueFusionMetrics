@@ -18,7 +18,8 @@ final class UpdateChecker
 	/** A folder, so it works on a host without address rewriting; it passes on to the newest release's update.json. */
 	public const ADDRESS = 'https://bluefusionmetrics.com/download/update/';
 
-	public const SECONDS = 10;
+	/** The most a look takes. Check now's page says at 10 that it is taking longer than usual (form-send.js); the daily look has less, its sweep's time. */
+	public const SECONDS = 20;
 
 	/** @param ?\Closure():int $clock a test's */
 	public function __construct(
