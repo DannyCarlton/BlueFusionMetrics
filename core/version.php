@@ -11,9 +11,10 @@ declare(strict_types=1);
  *   1.2.0   2026-12: the site finds and installs its own updates (UPD)
  *   1.2.1   2026-12: the update check on servers with no certificate list or a dead name server
  *   1.3.0   2026-12: the one-file setup (setup/)
+ *   1.3.1   2026-12: the update check waits longer for a slow answer, and says so
  *
  * A module's module.json names the oldest core it runs on in its "core"
  * field; ModuleRegistry compares it with this. Read through
  * bfm_core_version() (core/bootstrap.php), never required directly.
  */
-return '1.3.0';
+return '1.3.1';

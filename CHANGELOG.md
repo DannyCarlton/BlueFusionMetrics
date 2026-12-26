@@ -1,5 +1,17 @@
 # Changes
 
+## 1.3.1 (December 2026)
+
+Small fixes only. The database does not change.
+
+**Fixed**
+- Check now, on the Updates page, waits up to twenty seconds for a slow answer. While it waits, the page shows that it is
+  working, and after ten seconds it says that this is taking longer than usual. Before, it could give up after six
+  seconds, with no sign that it was still trying.
+- On a server whose PHP lacks the curl extension, a slow answer was called a problem with trusted certificates. The page
+  now says that the server took too long to answer.
+- The one-file setup waits longer for a slow answer, too.
+
 ## 1.3.0 (December 2026)
 
 Mostly for new sites: installing BlueFusionMetrics is now much shorter. A site that runs already gains little, and can
