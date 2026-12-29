@@ -8,5 +8,6 @@
 	"needs": "0.14.0",
 	"styles": ["vendor/bootstrap/bootstrap.min.css", "vendor/bootstrap/bootstrap-device-dark.css", "css/tokens.css", "css/app.css", "css/password-field.css", "css/tour.css"],
 	"scripts": ["js/password-field.js"],
-	"dark": true
+	"dark": true,
+	"arrangement": "top"
 }

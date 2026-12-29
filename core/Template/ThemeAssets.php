@@ -6,7 +6,8 @@ namespace Bfm\Core\Template;
 /**
  * The stylesheets and scripts every page loads (M3 Part 1, Q6 A): the
  * default theme's, then the active theme's when it is another, each in its
- * theme.json's order. layout.tpl prints the two lists ($themeStyles,
+ * theme.json's order; between the two, the one arrangement the active theme
+ * asks for and print.css (LOOK Part 2; shared()). layout.tpl prints the two lists ($themeStyles,
  * $themeScripts, shared by core/services.php), so no layout names a theme's
  * folder by address (template-check rule 11).
  *
@@ -38,6 +39,9 @@ namespace Bfm\Core\Template;
 final class ThemeAssets
 	{
 	public const DEFAULT_THEME = 'default';
+
+	/** What a page looks like printed: after the arrangement's sheet, whose bars and columns it takes away. */
+	public const PRINT_SHEET = 'css/print.css';
 
 	/** @var array{styles:list<string>, scripts:list<string>}|null paths from the install's root */
 	private ?array $lists = null;
@@ -100,12 +104,13 @@ final class ThemeAssets
 				}
 			}
 
+		$last       = $themes[count($themes) - 1];
 		$out        = ['styles' => [], 'scripts' => []];
-		$this->dark = $themes[count($themes) - 1]->dark;
+		$this->dark = $last->dark;
 
 		foreach ($themes as $m)
 			{
-			foreach ($m->styles as $path)
+			foreach ($m->name === self::DEFAULT_THEME ? self::shared($m, $last->arrangement) : $m->styles as $path)
 				{
 				$out['styles'][] = 'themes/' . $m->name . '/' . $path;
 				}
@@ -117,6 +122,20 @@ final class ThemeAssets
 			}
 
 		return $this->lists = $out;
+		}
+
+	/**
+	 * The default theme's stylesheets as every page loads them (LOOK Part 2,
+	 * 2026-12-29), paths under public/themes/default/: its theme.json's own (the
+	 * settings and the parts every arrangement shares), then the sheet of the
+	 * arrangement the theme in use asks for, then print.css. One arrangement
+	 * a page, so no theme has to undo another's.
+	 *
+	 * @return list<string>
+	 */
+	public static function shared(ThemeManifest $default, string $arrangement): array
+		{
+		return array_merge($default->styles, ['css/arrange-' . $arrangement . '.css', self::PRINT_SHEET]);
 		}
 
 	/**

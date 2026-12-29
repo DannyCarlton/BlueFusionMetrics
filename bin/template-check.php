@@ -92,7 +92,8 @@ if (PHP_SAPI !== 'cli')   // E2 6b finding 2: every bin tool is the command line
  *  12. Every theme has a sound theme.json. (M3 Part 1, Q5 A) Each folder in
  *                              themes/ holds a theme.json that
  *                              core/Template/ThemeManifest reads without a
- *                              fault: its fields, and every file it names
+ *                              fault: its fields (its arrangement one core
+ *                              has), and every file it names
  *                              inside public/themes/<name>/. themes/default/
  *                              holds no templates folder: the default theme's
  *                              templates are core/templates (M3 Part 2).

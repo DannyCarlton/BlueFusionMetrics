@@ -114,11 +114,12 @@ final class ThemeCheck
 	public static function settingsFaults(string $basePath, ThemeManifest $m, ?ThemeManifest $default): array
 		{
 		$basePath = rtrim(str_replace('\\', '/', $basePath), '/');
-		$sheetsOf = static function (ThemeManifest $t) use ($basePath): array
+		$sheetsOf = static function (ThemeManifest $t) use ($basePath, $m): array
 			{
+			// The default's as a page loads them: with the arrangement $m asks for (LOOK Part 2).
 			return array_map(
 				static fn (string $p): string => (string) @file_get_contents($basePath . '/public/themes/' . $t->name . '/' . $p),
-				$t->styles,
+				$t->name === ThemeAssets::DEFAULT_THEME ? ThemeAssets::shared($t, $m->arrangement) : $t->styles,
 				);
 			};
 

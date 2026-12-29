@@ -368,7 +368,9 @@ try
 	$defaultJson = (string) file_get_contents($base . '/themes/default/theme.json');
 	$twrite('themes/default/theme.json', $defaultJson);
 	$defaultData = json_decode($defaultJson, true);
-	foreach (array_merge($defaultData['styles'] ?? [], $defaultData['scripts'] ?? []) as $f)
+	// LOOK Part 2: and the two core adds to them, the arrangement's sheet and print.css.
+	$arranged = array_merge($defaultData['styles'] ?? [], ['css/arrange-top.css', 'css/print.css']);
+	foreach (array_merge($arranged, $defaultData['scripts'] ?? []) as $f)
 		{
 		$twrite('public/themes/default/' . $f, '/* ' . $f . ' */');
 		}
@@ -388,9 +390,13 @@ try
 		&& ($styles[1] ?? '') === 'vendor/bootstrap/bootstrap-device-dark.css'
 		&& $at('css/tokens.css') === 2 && $at('css/app.css') > 2, implode(', ', $styles));
 	$check('the default theme says it has a dark block', $real['manifest'] !== null && $real['manifest']->dark === true);
+	$noSheet = array_values(array_filter(ThemeManifest::ARRANGEMENTS, static fn (string $a): bool => !is_file($base . '/public/themes/default/css/arrange-' . $a . '.css')));
+	$check('the default theme is arranged "top"; core has a sheet for every arrangement, and print.css', $real['manifest'] !== null
+		&& $real['manifest']->arrangement === 'top' && $noSheet === [] && is_file($base . '/public/themes/default/' . ThemeAssets::PRINT_SHEET), implode(', ', $noSheet));
 
 	$zq = ThemeManifest::load($troot, 'zqcolors', $coreVersion);
 	$check('the test theme zqcolors reads without a fault', $zq['manifest'] !== null, implode(' | ', $zq['faults']));
+	$check('a theme that names no arrangement gets "top"', $zq['manifest'] !== null && $zq['manifest']->arrangement === 'top');
 	$check('the test theme has no templates of its own', !is_dir($base . '/tests/themes/zqcolors/templates'));
 
 	// Refusals: each case changes a sound theme.json one way; the fault named.
@@ -440,6 +446,9 @@ try
 		'a file named twice'        => [['styles' => ['css/colors.css', 'css/colors.css']] + $good, 'names css/colors.css twice'],
 		'dark as text'              => [['dark' => 'yes'] + $good, '`dark` must be true or false'],
 		'an SVG picture'            => [['picture' => 'picture.svg'] + $good, '`picture` must be a path'],
+		'an unknown arrangement'    => [['arrangement' => 'upside-down'] + $good, '`arrangement` must be one of the arrangements this version has: "top"'],
+		'an arrangement not text'   => [['arrangement' => ['top']] + $good, '`arrangement` must be one of'],
+		'no arrangement, as null'   => [['arrangement' => null] + $good, '`arrangement` must be one of'],
 		];
 
 	foreach ($cases as $label => [$data, $phrase])
@@ -486,15 +495,15 @@ try
 	$unmark = static fn (array $l): array => array_map(static fn (string $u): string => (string) preg_replace('~\?v=[0-9a-f]{8}\z~', '', $u), $l);
 	$aMarked = (new ThemeAssets($troot, 'zqcolors', $coreVersion, $warn))->urls('/sub');
 	$a = ['styles' => $unmark($aMarked['styles']), 'scripts' => $unmark($aMarked['scripts'])];
-	$want = array_map(static fn (string $f): string => '/sub/themes/default/' . $f, $defaultData['styles']);
+	$want = array_map(static fn (string $f): string => '/sub/themes/default/' . $f, $arranged);
 	$want[] = '/sub/themes/zqcolors/css/colors.css';
-	$check('order: the default theme\'s stylesheets, then the active theme\'s', $a['styles'] === $want, json_encode($a['styles']));
+	$check('order: the default theme\'s stylesheets, the arrangement\'s, print.css, then the active theme\'s', $a['styles'] === $want, json_encode($a['styles']));
 	$check('order: scripts the same way (the test theme has none)',
 		$a['scripts'] === array_map(static fn (string $f): string => '/sub/themes/default/' . $f, $defaultData['scripts']), json_encode($a['scripts']));
 	$check('order: no warning for a sound theme', $warned === []);
 
 	$d = (new ThemeAssets($troot, 'default', $coreVersion, $warn))->urls('');
-	$check('order: the default theme active, its files once', $unmark($d['styles']) === array_map(static fn (string $f): string => '/themes/default/' . $f, $defaultData['styles']),
+	$check('order: the default theme active, its files once', $unmark($d['styles']) === array_map(static fn (string $f): string => '/themes/default/' . $f, $arranged),
 		json_encode($d['styles']));
 
 	// The marks themselves (U1 Part 0a).
@@ -593,7 +602,7 @@ try
 
 	$dcss   = $base . '/public/themes/default/css/';
 	$dSheets = [];
-	foreach ($real['manifest'] !== null ? $real['manifest']->styles : [] as $f)
+	foreach ($real['manifest'] !== null ? ThemeAssets::shared($real['manifest'], 'top') : [] as $f)
 		{
 		$dSheets[] = (string) file_get_contents($base . '/public/themes/default/' . $f);
 		}
@@ -639,7 +648,7 @@ try
 		implode(' | ', $f));
 	$b = ThemeTokens::blocks($zqCss);
 	$check('the test theme sets only what it changes, in all three blocks', count($b['light']) === 4 && $b['dark'] === $b['device'], json_encode($b));
-	foreach (['tokens.css', 'app.css', 'password-field.css', 'tooltip.css'] as $file)
+	foreach (['tokens.css', 'app.css', 'arrange-top.css', 'print.css', 'password-field.css', 'tooltip.css'] as $file)
 		{
 		$stray = ThemeTokens::strayColors((string) file_get_contents($dcss . $file));
 		$check('no color outside the settings in ' . $file, $stray === [], implode(', ', $stray));
@@ -685,8 +694,8 @@ try
 	$check('the test theme, on top of the default, styles them too', $u === [], implode(', ', $u));
 
 	$appCss = (string) file_get_contents($dcss . 'app.css');
-	$notFed = array_values(array_intersect(ModuleClasses::FED, ModuleClasses::unstyled([$appCss])));
-	$check('app.css feeds every listed class Bootstrap would draw in its own colors', $notFed === [], implode(', ', $notFed));
+	$notFed = array_values(array_intersect(ModuleClasses::FED, ModuleClasses::unstyled([$appCss, (string) file_get_contents($dcss . 'print.css')])));
+	$check('app.css (print.css for no-print) feeds every listed class Bootstrap would draw in its own colors', $notFed === [], implode(', ', $notFed));
 	$check('every fed class is a listed class', array_diff(ModuleClasses::FED, array_keys(ModuleClasses::NAMES)) === []);
 
 	$bad = [];
@@ -729,7 +738,7 @@ try
 
 	// The real default theme (its theme.json and stylesheets), the test theme, and variants of it.
 	$cwrite('themes/default/theme.json', $defaultJson);
-	foreach (array_merge($defaultData['styles'] ?? [], $defaultData['scripts'] ?? []) as $f)
+	foreach (array_merge($arranged, $defaultData['scripts'] ?? []) as $f)
 		{
 		$cwrite('public/themes/default/' . $f, (string) file_get_contents($base . '/public/themes/default/' . $f));
 		}
@@ -942,19 +951,19 @@ try
 	$check('layout with a logo: the picture before the site\'s name, from the install\'s folder, alt="" (the name follows), its size given',
 		str_contains($html, '<a class="site-name navbar-brand" href="/sub/"><img class="site-logo" src="/sub/look/logo/0123456789abcdef" alt="" width="300" height="80">Site</a>'),
 		substr((string) strstr($html, '<header'), 0, 400));
-	$check('layout with a logo: the bar marked has-logo (app.css prints it)', str_contains($html, '<header class="site-bar navbar navbar-expand-md has-logo">'));
+	$check('layout with a logo: the bar marked has-logo (print.css prints it)', str_contains($html, '<header class="site-bar navbar navbar-expand-md has-logo">'));
 	$html = $withLogo(null);
 	$check('layout without one: the name alone, no mark', str_contains($html, '<a class="site-name navbar-brand" href="/sub/">Site</a>')
 		&& str_contains($html, '<header class="site-bar navbar navbar-expand-md">') && !str_contains($html, 'site-logo'));
 	$le->share('siteLogo', static fn (): ?array => null);
 
-	$printCss = (string) strstr($appCss, '@media print');
-	$check('app.css: a printed page keeps the bar with a logo (the logo and the name), and leaves off the rest of it',
+	$printCss = (string) strstr((string) file_get_contents($dcss . 'print.css'), '@media print');
+	$check('print.css: a printed page keeps the bar with a logo (the logo and the name), and leaves off the rest of it',
 		preg_match('~\.site-bar\.has-logo\s*\{[^}]*display:\s*flex\s*!important~', $printCss) === 1
 		&& preg_match('~\.site-bar\.has-logo > :not\(\.site-name\)\s*\{[^}]*display:\s*none\s*!important~', $printCss) === 1);
-	$check('app.css: printed black on white in Dark too (M3 Part 6d): the print block\'s settings outweigh Dark\'s and a theme\'s blocks',
+	$check('print.css: printed black on white in Dark too (M3 Part 6d): the print block\'s settings outweigh Dark\'s and a theme\'s blocks',
 		preg_match('~html:root,\s*html:root\[data-bs-theme\],\s*html:root:not\(\[data-bs-theme="light"\]\)\s*\{[^}]*--bfm-ink-muted:\s*#333~', $printCss) === 1);
-	$check('app.css: printed headings drop the heading bars by the bars\' own selectors (M3 Part 6d)',
+	$check('print.css: printed headings drop the heading bars by the bars\' own selectors (M3 Part 6d)',
 		preg_match('~main\.boot > section > h2:first-child:not\(\.visually-hidden\),[^{]*\{[^}]*background:\s*#fff~', $printCss) === 1);
 
 

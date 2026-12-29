@@ -5,7 +5,8 @@
 
      Themes' files (M3 Part 1, Q6 A): $themeStyles and $themeScripts are the
      default theme's stylesheets and scripts, then the active theme's, in each
-     theme.json's order (core/Template/ThemeAssets). No layout names a theme's
+     theme.json's order, and between them the arrangement the active theme asks
+     for and print.css (LOOK Part 2; core/Template/ThemeAssets). No layout names a theme's
      folder by address (template-check rule 11): a colors-only theme is a
      theme.json and a stylesheet, loaded after the default's. bfm_asset()
      gives core's own scripts (switcher.js, notifications.js, cron.js),
@@ -16,7 +17,7 @@
      name from the General tab, in the top bar), $siteLogo (M3 Part 6b, Q8 A:
      the logo chosen on Access > Look, or null: ['src', 'width', 'height'];
      drawn before the name, which stays, so the picture is decoration to a
-     screen reader, alt=""; the bar carries "has-logo" so app.css prints the
+     screen reader, alt=""; the bar carries "has-logo" so print.css prints the
      logo and the name at the top of a printed page), $currentUser, the logged-in
      user or null. Logged in: name and a "Log out" button (a POST form, so a
      link on another site cannot log anyone out). Logged out: a "Log in" link.
@@ -91,7 +92,7 @@
      Bootstrap's script. Logged in, everything after the site's name sits
      in a <details>: below 768 pixels its summary is a Menu button that
      opens the rest as a panel under the bar (no script needed); from 768
-     up the summary is hidden and app.css draws the details' content open
+     up the summary is hidden and arrange-top.css draws the details' content open
      (::details-content), so the bar reads in one row as before. The
      unread count is printed twice: on the Menu button, for a phone, and
      beside Notifications; notifications.js keeps both. Logged out, the

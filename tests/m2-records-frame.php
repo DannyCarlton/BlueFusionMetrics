@@ -638,15 +638,15 @@ if ($mode !== 'main')
 						$check('totals: Days walks each child\'s own days (1.13.0): Abe 2 in date order, Bea 1, 3 in all', substr_count($abe, 'href="./day/') === 2
 							&& substr_count($bea, 'href="./day/') === 1 && $inOrder === $sorted && !in_array(false, $inOrder, true), json_encode($ad[1]));
 
-						// Step 8c2: the core print stylesheet, in the default theme's app.css, which every page links (M3 Part 1: through theme.json's styles).
-						$css   = (string) file_get_contents($basePath . '/public/themes/default/css/app.css');
+						// Step 8c2: the core print stylesheet, print.css since LOOK Part 2, which every page links (ThemeAssets::shared()).
+						$css   = (string) file_get_contents($basePath . '/public/themes/default/css/print.css');
 						$print = (string) substr($css, (int) strpos($css, '@media print'));
 						$hide  = (string) strstr((string) strstr($print, '.site-bar,'), '}', true);
-						$check('totals: app.css prints a page\'s content alone: the site bar, the acting banner, the tabs, forms, buttons and the one-press'
+						$check('totals: print.css prints a page\'s content alone: the site bar, the acting banner, the tabs, forms, buttons and the one-press'
 							. ' part hidden; tables bordered; linked by the layout', str_contains($css, '@media print')
 							&& array_filter(['.site-bar', '.acting-banner', '.nav-underline', 'form', 'button', '.module-add-members', 'display: none'],
 							static fn (string $s): bool => !str_contains($hide, $s)) === [] && str_contains($print, 'border: 1px solid #000')
-							&& in_array('css/app.css', (array) (json_decode((string) file_get_contents($basePath . '/themes/default/theme.json'), true)['styles'] ?? []), true),
+							&& in_array('css/print.css', \Bfm\Core\Template\ThemeAssets::shared(\Bfm\Core\Template\ThemeManifest::load($basePath, 'default', bfm_core_version())['manifest'], 'top'), true),
 							substr($hide, 0, 300));
 						}
 					else

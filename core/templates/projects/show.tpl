@@ -102,7 +102,7 @@
 	@endif
 
 	{{-- The look (M3 Part 5b, Danny 11-30 A): ProjectCamp's main column and side column. The side column is two
-	     parts so a phone shows Status and Details first, then the main column, then the rest (app.css's .page-cols
+	     parts so a phone shows Status and Details first, then the main column, then the rest (arrange-top.css's .page-cols
 	     grid places them; from 992 pixels up both parts form one column on the right). --}}
 	<div class="page-cols">
 	<div class="page-side page-side-top">

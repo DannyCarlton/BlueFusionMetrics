@@ -21,7 +21,10 @@ namespace Bfm\Core\Template;
  *     "styles":      ["css/tokens.css"],        stylesheets, in the order they load (at least one)
  *     "scripts":     ["js/x.js"],               optional: scripts every page loads, in order
  *     "dark":        true,                      whether its settings have a dark block (Part 3)
- *     "picture":     "picture.png"              optional: a PNG, JPEG or WebP for the Look tab
+ *     "picture":     "picture.png",             optional: a PNG, JPEG or WebP for the Look tab
+ *     "arrangement": "top"                      optional: where the menu is and how a page is laid out,
+ *                                               one of ARRANGEMENTS (LOOK Part 2); "top" when left out,
+ *                                               so a theme made before 1.4.0 looks as it did
  *   }
  *
  * Every file named lies inside public/themes/<name>/: a path is lower-case
@@ -37,7 +40,14 @@ final class ThemeManifest
 	{
 	public const FILE = 'theme.json';
 
-	public const FIELDS = ['name', 'title', 'version', 'description', 'author', 'licence', 'needs', 'styles', 'scripts', 'dark', 'picture'];
+	public const FIELDS = ['name', 'title', 'version', 'description', 'author', 'licence', 'needs', 'styles', 'scripts', 'dark', 'picture', 'arrangement'];
+
+	/**
+	 * The arrangements core has (LOOK Part 2, 2026-12-29), the first the one a
+	 * theme gets that names none. Each is one stylesheet of core's,
+	 * public/themes/default/css/arrange-<name>.css (ThemeAssets).
+	 */
+	public const ARRANGEMENTS = ['top'];
 
 	/** Three whole numbers, as module.json's versions (ModuleManifest::VERSION). */
 	public const VERSION = '/\A(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\z/';
@@ -69,6 +79,7 @@ final class ThemeManifest
 		public readonly array $scripts,
 		public readonly bool $dark,
 		public readonly ?string $picture,
+		public readonly string $arrangement,
 	)
 		{
 		}
@@ -268,6 +279,14 @@ final class ThemeManifest
 				}
 			}
 
+		// ------------------------------------------------------- arrangement
+		$arrangement = array_key_exists('arrangement', $data) ? $data['arrangement'] : self::ARRANGEMENTS[0];
+
+		if (!is_string($arrangement) || !in_array($arrangement, self::ARRANGEMENTS, true))
+			{
+			$faults[] = '`arrangement` must be one of the arrangements this version has: "' . implode('", "', self::ARRANGEMENTS) . '".';
+			}
+
 		if ($faults !== [])
 			{
 			return ['manifest' => null, 'faults' => $faults];
@@ -285,6 +304,7 @@ final class ThemeManifest
 			$lists['scripts'],
 			$dark,
 			is_string($picture) ? $picture : null,
+			(string) $arrangement,
 		), 'faults' => []];
 		}
 

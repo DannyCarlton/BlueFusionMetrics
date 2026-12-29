@@ -1,0 +1,179 @@
+/* Every page as it is printed, whatever the theme or the arrangement (LOOK Part 2, 2026-12-29; out of app.css, unchanged).
+   Loads after the arrangement's sheet, whose bars and columns it takes away. */
+
+/* Printing (M2 Part 8 step 8c2, P8-Q4 A and "Done either way"): any page
+   prints as its content alone, so a family can print a transcript or a year
+   summary from the browser. The site bar, the "Acting for" banner, the
+   project's tabs, every form and button, the one-press part and notices are
+   left off; the page is black on white whatever the screen's colors (the
+   dark scheme included), one page wide, with no card frame; a table gets
+   borders on every cell and keeps each row on one page. Nothing here is
+   drawn on screen. */
+@media print
+	{
+	/* Black on white whatever the look the person chose (M3 Part 6d): Dark's
+	   and Same as my device's blocks (tokens.css, a theme's, the accent's)
+	   name :root with [data-bs-theme], so a plain :root lost to them and a
+	   printed page kept Dark's pale gray for muted text (a transcript's
+	   table heads, 2.3 to 1 on paper), and a theme's own :root, loaded
+	   after this file, would win too. html:root outweighs them all. */
+	html:root,
+	html:root[data-bs-theme],
+	html:root:not([data-bs-theme="light"])
+		{
+		--bfm-bg: #fff;
+		--bfm-surface: #fff;
+		--bfm-ink: #000;
+		--bfm-ink-muted: #333;
+		--bfm-line: #000;
+		}
+
+	body
+		{
+		padding: 0;
+		color: #000;
+		background: #fff;
+		font-size: 11pt;
+		}
+
+	.site-bar,
+	.acting-banner,
+	.nav-underline,
+	form,
+	button,
+	.module-add-members,
+	.module-import,
+	.alert-success,
+	.alert-danger,
+	.follow-box,
+	.no-print
+		{
+		display: none !important;
+		}
+
+	/* The logo and the site's name head a printed page (M3 Part 6b: a
+	   transcript names its school, M2 decision 17), when there is a logo;
+	   the rest of the bar is left off. */
+	.site-bar.has-logo
+		{
+		display: flex !important;
+		margin: 0 0 0.75rem;
+		padding: 0 0 0.5rem;
+		background: #fff;
+		border: 0;
+		border-bottom: 1px solid #000;
+		}
+
+	.site-bar.has-logo > :not(.site-name)
+		{
+		display: none !important;
+		}
+
+	.site-bar.has-logo > .site-name
+		{
+		color: #000;
+		font-size: 14pt;
+		}
+
+	.site-logo
+		{
+		height: 1.5cm;
+		max-width: 7cm;
+		padding: 0;
+		background: none;
+		}
+
+	main.boot
+		{
+		max-width: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		box-shadow: none;
+		background: #fff;
+		}
+
+	/* The look's bars and columns (M3 Part 5b): plain headings, one column.
+	   The heading bars' own selectors are named too (M3 Part 6d): they
+	   outweigh main.boot h2, so a printed transcript's year kept its bar,
+	   near black in Dark when the browser prints backgrounds. */
+	main.boot > :is(h1, .project-head):first-child,
+	main.boot > h2:not(.visually-hidden),
+	main.boot > section > h2:first-child:not(.visually-hidden),
+	.page-main > h2:not(.visually-hidden),
+	.page-main > section > h2:first-child:not(.visually-hidden),
+	main.boot h2,
+	main.boot .items-head,
+	.page-side,
+	.page-side h2
+		{
+		margin-left: 0;
+		margin-right: 0;
+		padding-left: 0;
+		padding-right: 0;
+		background: #fff;
+		border: 0;
+		}
+
+	.page-cols
+		{
+		display: block;
+		}
+
+	/* The Access area's menu (M3 Part 5c): left off; its content full width. */
+	.access-menu
+		{
+		display: none !important;
+		}
+
+	.access-cols
+		{
+		display: block;
+		}
+
+	main.boot > .access-cols:last-child
+		{
+		margin-bottom: 0;
+		}
+
+	a,
+	a:visited
+		{
+		color: #000;
+		text-decoration: none;
+		}
+
+	table
+		{
+		width: 100%;
+		border-collapse: collapse;
+		}
+
+	/* A table that scrolls inside its box on screen is printed whole (M3
+	   Part 7b: a module's transcript). */
+	.table-responsive
+		{
+		overflow: visible;
+		}
+
+	table th,
+	table td
+		{
+		border: 1px solid #000;
+		padding: 0.2rem 0.4rem;
+		color: #000;
+		background: #fff;
+		}
+
+	tr,
+	li
+		{
+		break-inside: avoid;
+		}
+
+	h2,
+	h3
+		{
+		break-after: avoid;
+		}
+	}

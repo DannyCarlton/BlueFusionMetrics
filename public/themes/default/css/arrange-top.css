@@ -1,0 +1,879 @@
+/* The "top" arrangement (LOOK Part 2, 2026-12-29): where things sit when the menu is a bar along the top: the top bar,
+   the page's frame, its title and heading bars, the side column, the Access area's menu. A theme whose theme.json says
+   "arrangement": "top", or names none, gets this sheet; a page loads one arrangement, never two (ThemeAssets). It loads
+   after the default theme's own sheets (tokens.css the settings, app.css the parts every arrangement shares) and
+   before print.css and the active theme's. Moved out of app.css unchanged. No color is written here. */
+
+body
+	{
+	padding: 0 1.25rem 2.5rem;
+	}
+
+/* The page's box (M3 Part 5b, Danny 11-30 A): ProjectCamp's frame, up to
+   --bfm-frame-width across, white on the page's tint, with ProjectCamp's
+   20px padding scaled (--bfm-box-pad). Its heading bars are in "the look"
+   block at the end of the screen rules. */
+main.boot {
+    box-sizing: border-box;
+    max-width: var(--bfm-frame-width);
+    margin: 0 auto;
+    background: var(--bfm-surface);
+    border: 1px solid var(--bfm-line);
+    border-radius: var(--bfm-radius-sm);
+    box-shadow: var(--bfm-shadow-1);
+    padding: var(--bfm-box-pad);
+    /* A word longer than its line (a module's folder path on the Remove page)
+       breaks rather than running off a phone's screen; tables and other
+       sized-to-content parts are not narrowed by it (M3 Part 5's closing check). */
+    overflow-wrap: break-word;
+}
+
+/* The login and its kin: ProjectCamp's own small box, centered (M3 Part 5b). */
+main.auth
+	{
+	max-width: calc(var(--bfm-column-width) + 2 * var(--bfm-box-pad) + 2px);
+	}
+
+main.auth h1
+	{
+	margin-bottom: 1.25rem;
+	}
+
+.choices legend
+	{
+	padding: 0;
+	margin: 0 0 0.4rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+	}
+
+/* ---- the top bar (M3 Part 4b): Bootstrap's navbar, no script --------- */
+
+/* Bootstrap's navbar, told the theme's settings through its own variables.
+   Logged in, everything after the site's name is in <details
+   class="site-menu">: below 768 pixels its summary is the Menu button and
+   the rest opens as a panel under the bar; from 768 up the summary is
+   hidden and the content is drawn open (::details-content), one row as
+   before Part 4b. A browser without ::details-content keeps the Menu
+   button at every width (the @supports rules at the end of this block). */
+.site-bar
+	{
+	--bs-navbar-padding-y: 0.65rem;
+	--bs-navbar-color: var(--bfm-bar-link);
+	--bs-navbar-hover-color: var(--bfm-bar-link-hover);
+	--bs-navbar-active-color: var(--bfm-bar-link-hover);
+	--bs-navbar-brand-color: var(--bfm-bar-ink);
+	--bs-navbar-brand-hover-color: var(--bfm-bar-ink);
+	--bs-navbar-brand-font-size: 1em;
+	--bs-navbar-brand-padding-y: 0.25rem;
+	--bs-navbar-brand-margin-end: 0;
+	--bs-navbar-nav-link-padding-x: 0;
+	--bs-navbar-toggler-padding-y: 0.3rem;
+	--bs-navbar-toggler-padding-x: 0.7rem;
+	--bs-navbar-toggler-font-size: 1em;
+	--bs-navbar-toggler-border-color: var(--bfm-bar-muted);
+	--bs-navbar-toggler-border-radius: var(--bfm-radius-sm);
+	position: relative;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	/* Across the whole window in the bar's own color (M3 Part 5a, Danny
+	   11-30: the blue bar), its contents lined up with the page's box
+	   (--bfm-frame-width since Part 5b). The negative margins undo body's
+	   1.25rem side padding; a percentage in padding is of body's content
+	   width, the window less 2.5rem, hence the 1.25rem added back. */
+	max-width: none;
+	margin: 0 -1.25rem 1.5rem;
+	padding-left: max(1.25rem, calc((100% - var(--bfm-frame-width)) / 2 + 1.25rem));
+	padding-right: max(1.25rem, calc((100% - var(--bfm-frame-width)) / 2 + 1.25rem));
+	background: var(--bfm-bar-bg);
+	border-bottom: 3px solid var(--bfm-bar-line);
+	font-size: 0.92rem;
+	}
+
+/* The focus outline in the bar: in its text color, so it shows on any bar. */
+.site-bar > .site-name:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-bar-ink);
+	outline-offset: 2px;
+	}
+
+/* The unread count keeps its own colors; a thin ring in the bar's text color
+   keeps it apart from a bar near its red. */
+.site-bar .notify-count
+	{
+	box-shadow: 0 0 0 1.5px var(--bfm-bar-ink);
+	}
+
+/* The site's name, chosen on the General tab, may be long: it wraps
+   rather than pushing the Menu button off a phone's screen. */
+.site-name
+	{
+	flex: 0 1 auto;
+	min-width: 0;
+	font-weight: 600;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	}
+
+/* The account's logo (M3 Part 6b, Q8 A), chosen on Access > Look: before
+   the site's name, as high as the bar's text needs. It sits on a small
+   patch of the bar's text color, so a dark logo drawn on a see-through
+   background still shows on the bar; a phone keeps room for the Menu
+   button (at most 45% of the window wide). */
+.site-bar.has-logo > .site-name
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	}
+
+.site-logo
+	{
+	flex: 0 0 auto;
+	width: auto;
+	height: 2rem;
+	max-width: min(10rem, 45vw);
+	object-fit: contain;
+	padding: 0.15rem 0.3rem;
+	background: var(--bfm-bar-ink);
+	border-radius: var(--bfm-radius-sm);
+	}
+
+/* Below 768 the logo and the name share the row with the Menu button: the
+   name wraps beside the logo instead of pushing the button to a row of its
+   own. */
+@media (max-width: 767.98px)
+	{
+	.site-bar.has-logo > .site-name
+		{
+		flex: 1 1 0;
+		}
+	}
+
+.site-menu
+	{
+	margin-left: auto;
+	}
+
+.site-menu > summary
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	list-style: none;
+	color: var(--bfm-bar-ink);
+	}
+
+.site-menu > summary::-webkit-details-marker
+	{
+	display: none;
+	}
+
+.site-menu > summary:focus
+	{
+	box-shadow: none;
+	}
+
+.site-menu > summary:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-bar-ink);
+	outline-offset: 2px;
+	}
+
+.site-menu[open] > summary
+	{
+	border-color: var(--bfm-bar-ink);
+	}
+
+/* The opened panel, under the bar and across it: a box on the page, so
+   its links take the page's colors, not the bar's. */
+.site-menu-body
+	{
+	--bs-navbar-color: var(--bfm-link);
+	--bs-navbar-hover-color: var(--bfm-link-hover);
+	--bs-navbar-active-color: var(--bfm-link-hover);
+	position: absolute;
+	z-index: 30;
+	top: calc(100% + 0.35rem);
+	left: 0;
+	right: 0;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius);
+	background: var(--bfm-surface);
+	box-shadow: var(--bfm-shadow-2);
+	}
+
+.site-menu-body .site-search
+	{
+	max-width: none;
+	margin-bottom: 0.5rem;
+	}
+
+/* The links. Bootstrap's nav-link carries no underline; a pointer over one
+   underlines it. The switcher's button and Log out look the same. */
+.site-user
+	{
+	--bs-nav-link-padding-y: 0.5rem;
+	align-items: stretch;
+	}
+
+.site-bar .btn-link
+	{
+	display: block;
+	padding: var(--bs-nav-link-padding-y) var(--bs-nav-link-padding-x);
+	color: var(--bs-nav-link-color);
+	text-align: left;
+	text-decoration: none;
+	}
+
+.site-bar .nav-link:hover,
+.site-bar .btn-link:hover
+	{
+	color: var(--bs-nav-link-hover-color);
+	text-decoration: underline;
+	}
+
+.site-bar .nav-link:focus-visible,
+.site-bar .btn-link:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: 2px;
+	box-shadow: none;
+	}
+
+.site-user-name
+	{
+	--bs-nav-link-color: var(--bfm-ink-muted);
+	}
+
+.site-logout
+	{
+	margin: 0;
+	}
+
+/* In the phone's panel the switcher's list opens in place, full width. */
+.site-menu-body .switcher-panel
+	{
+	position: static;
+	width: auto;
+	margin: 0.25rem 0 0.5rem;
+	box-shadow: none;
+	}
+
+@supports selector(::details-content)
+	{
+	@media (min-width: 768px)
+		{
+		/* The details, its content box and the panel step aside: the
+		   search box and the links are the bar's own row items, as
+		   before Part 4b. */
+		.site-bar .site-menu,
+		.site-bar .site-menu-body
+			{
+			display: contents !important;   /* over Bootstrap's .navbar-expand-md .navbar-collapse */
+			}
+
+		.site-menu::details-content
+			{
+			display: contents;
+			content-visibility: visible;
+			}
+
+		.site-menu-body .site-search
+			{
+			max-width: 18rem;
+			margin-bottom: 0;
+			}
+
+		/* In the bar's own row: the bar's colors. */
+		.site-bar .site-menu-body
+			{
+			--bs-navbar-color: var(--bfm-bar-link);
+			--bs-navbar-hover-color: var(--bfm-bar-link-hover);
+			--bs-navbar-active-color: var(--bfm-bar-link-hover);
+			}
+
+		.site-bar .site-user-name
+			{
+			--bs-nav-link-color: var(--bfm-bar-muted);
+			}
+
+		.site-bar .nav-link:focus-visible,
+		.site-bar .btn-link:focus-visible
+			{
+			outline-color: var(--bfm-bar-ink);
+			}
+
+		.site-user
+			{
+			--bs-nav-link-padding-y: 0.25rem;
+			align-items: center;
+			column-gap: 0.75rem;
+			}
+
+		.site-menu-body .switcher-panel
+			{
+			position: absolute;
+			width: min(22rem, 90vw);
+			margin: 0;
+			box-shadow: var(--bfm-shadow-2);
+			}
+
+		.site-menu > summary .notify-count
+			{
+			display: none;
+			}
+		}
+	}
+
+/* Without ::details-content the Menu button stays at every width
+   (Bootstrap hides a navbar-toggler from 768 up). */
+@supports not selector(::details-content)
+	{
+	.site-bar .site-menu > summary
+		{
+		display: inline-flex;
+		}
+
+	.site-bar .site-menu-body
+		{
+		display: block !important;   /* over Bootstrap's .navbar-expand-md .navbar-collapse */
+		}
+	}
+
+/* Logged out: "Log in" alone, beside the name. */
+.site-bar > .site-user
+	{
+	--bs-nav-link-padding-y: 0.25rem;
+	}
+
+/* The top bar's Search button sits in a row that shrinks it: its icon and
+   word stay on one line. */
+.site-search button
+	{
+	flex: none;
+	white-space: nowrap;
+	}
+
+/* ---- the look (M3 Part 5b: ProjectCamp's layout and proportions) ------- */
+
+/* Danny 11-30 (all A): every page in the frame; heading bars in ProjectCamp's
+   shape, solid, in the page's pale tint with dark bold text and a line under
+   each; ProjectCamp's proportions scaled from its 13px text to 16px; a project's
+   overview and the Projects home in a main column and a side column. Only
+   the look changes: every element, id and class the pages had is still there. */
+
+/* The page's title bar: the box's first heading (or a project's head, path
+   and kind with it) across the top of the box, flush with its edges. */
+main.boot > h1:first-child,
+main.boot > .project-head:first-child
+	{
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: var(--bfm-head-bar-height);
+	margin: calc(-1 * var(--bfm-box-pad)) calc(-1 * var(--bfm-box-pad)) 0;
+	padding: 0.6rem var(--bfm-box-pad);
+	background: var(--bfm-surface-sunk);
+	border-bottom: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm) var(--bfm-radius-sm) 0 0;
+	}
+
+main.boot > h1:first-child,
+main.boot > .project-head:first-child h1
+	{
+	font-size: var(--bfm-head-bar-size);
+	line-height: var(--bfm-line-height-tight);
+	overflow-wrap: anywhere;
+	}
+
+main.boot > .project-head:first-child h1
+	{
+	margin: 0;
+	}
+
+main.boot > .project-head:first-child .path
+	{
+	margin: 0 0 0.15rem;
+	}
+
+main.boot > .project-head:first-child .sub
+	{
+	margin: 0.1rem 0 0;
+	}
+
+/* What follows the title bar starts the box's padding below it; a tabs bar a
+   little closer, as ProjectCamp's tabs sit on its title bar. */
+main.boot > :is(h1, .project-head):first-child + *
+	{
+	margin-top: var(--bfm-box-pad);
+	}
+
+main.boot > :is(h1, .project-head):first-child + .nav-underline
+	{
+	margin-top: 0.75rem;
+	}
+
+/* Columns straight under the title bar (the Projects home: no tabs between)
+   start at the title bar's foot, so the main column's first bar meets it
+   (M3 Part 5's closing check, 11-30). */
+main.boot > :is(h1, .project-head):first-child + .page-cols
+	{
+	margin-top: 0;
+	}
+
+@media (min-width: 992px)
+	{
+	main.boot > :is(h1, .project-head):first-child + .page-cols > .page-main > h2:first-child,
+	main.boot > :is(h1, .project-head):first-child + .page-cols > .page-main > section:first-child > h2:first-child
+		{
+		border-top: 0;
+		}
+	}
+
+/* Section heading bars: a part of the page named by its heading, across the
+   box from edge to edge. A heading straight in the box, or first in a section
+   straight in the box or in the main column; the items' head, which holds its
+   view links beside the heading as ProjectCamp's bars hold theirs. */
+main.boot > h2:not(.visually-hidden),
+main.boot > section > h2:first-child:not(.visually-hidden),
+.page-main > h2:not(.visually-hidden),
+.page-main > section > h2:first-child:not(.visually-hidden),
+main.boot .items-head
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
+	min-height: var(--bfm-head-bar-height);
+	margin: var(--bfm-box-pad) calc(-1 * var(--bfm-box-pad));
+	padding: 0.5rem var(--bfm-box-pad);
+	background: var(--bfm-surface-sunk);
+	border-top: 1px solid var(--bfm-line);
+	border-bottom: 1px solid var(--bfm-line);
+	font-size: var(--bfm-head-bar-size);
+	line-height: var(--bfm-line-height-tight);
+	overflow-wrap: anywhere;
+	}
+
+main.boot .items-head
+	{
+	justify-content: space-between;
+	font-size: var(--bfm-text-base);
+	}
+
+main.boot .items-head h2
+	{
+	margin: 0;
+	font-size: var(--bfm-head-bar-size);
+	}
+
+/* A bar right under the title bar or the tabs needs no second line on top. */
+main.boot > :is(h1, .project-head):first-child + h2,
+main.boot > .nav-underline + h2
+	{
+	border-top: 0;
+	}
+
+/* Forms and long text keep to a readable width inside the wide box: a form,
+   a description or comment, and a paragraph or facts list straight in the
+   box or its sections. Lists, tables and the item list use the box's width. */
+main.boot form,
+main.boot .description,
+main.boot > :is(p, dl):not(.alert),
+main.boot > section > :is(p, dl):not(.alert)
+	{
+	max-width: var(--bfm-page-width);
+	}
+
+/* The two columns (a project's overview, the Projects home). A phone (and a
+   window under 992 pixels) shows the side column's top part, the main
+   column, then the side column's rest; wider, the side column runs down the
+   right of the box in the page's pale tint, its parts one under the other,
+   as ProjectCamp's. */
+.page-cols
+	{
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-areas: "top" "main" "rest";
+	margin-top: var(--bfm-box-pad);
+	}
+
+.page-side-top  { grid-area: top; }
+.page-main      { grid-area: main; min-width: 0; }
+.page-side-rest { grid-area: rest; }
+
+.page-side
+	{
+	margin: 0 calc(-1 * var(--bfm-box-pad));
+	padding: 0 var(--bfm-box-pad) var(--bfm-box-pad);
+	background: var(--bfm-surface-sunk);
+	border-top: 1px solid var(--bfm-line);
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+.page-side-rest
+	{
+	margin-top: var(--bfm-box-pad);
+	}
+
+/* The last part of the box reaches its foot, as the side column does. */
+main.boot > .page-cols:last-child
+	{
+	margin-bottom: calc(-1 * var(--bfm-box-pad));
+	}
+
+main.boot > .page-cols:last-child > .page-side-rest
+	{
+	border-bottom: 0;
+	border-radius: 0 0 var(--bfm-radius-sm) var(--bfm-radius-sm);
+	}
+
+.page-side-top:not(:has(> h2:first-child))
+	{
+	padding-top: var(--bfm-box-pad);
+	}
+
+/* The side column's own bars: ProjectCamp's smaller ones, a shade darker
+   than the column. */
+main.boot .page-side > h2,
+main.boot .page-side > section > h2:first-child
+	{
+	display: flex;
+	align-items: center;
+	min-height: var(--bfm-side-bar-height);
+	margin: var(--bfm-box-pad) calc(-1 * var(--bfm-box-pad)) 0.75rem;
+	padding: 0.3rem var(--bfm-box-pad);
+	background: var(--bfm-bg);
+	border-top: 1px solid var(--bfm-line);
+	border-bottom: 1px solid var(--bfm-line);
+	font-size: var(--bfm-side-bar-size);
+	line-height: var(--bfm-line-height-tight);
+	overflow-wrap: anywhere;
+	}
+
+main.boot .page-side > h2:first-child,
+main.boot .page-side > section:first-child > h2:first-child
+	{
+	margin-top: 0;
+	border-top: 0;
+	}
+
+/* In the side column: facts one under the other, buttons as ProjectCamp's
+   full-width ones, the short lists without their indent. */
+.page-side dl
+	{
+	grid-template-columns: fit-content(50%) minmax(0, 1fr);
+	margin-bottom: 0;
+	}
+
+.page-side .button-row,
+.page-side .projects-actions
+	{
+	display: grid;
+	gap: 0.4rem;
+	margin: 0.75rem 0 0;
+	}
+
+.page-side .button-row .btn,
+.page-side .projects-actions .btn
+	{
+	display: block;
+	width: 100%;
+	}
+
+.page-side .ptree,
+.page-side ul.plain
+	{
+	margin-bottom: 0;
+	}
+
+.page-side .inline-form,
+.page-side .kind-filter
+	{
+	margin-top: 0.75rem;
+	}
+
+.page-side .follow-box
+	{
+	margin: 0;
+	}
+
+/* The main column's first part sits right under the tabs. */
+.page-main > :first-child:not(h2, section)
+	{
+	margin-top: 0;
+	}
+
+@media (min-width: 992px)
+	{
+	.page-cols
+		{
+		grid-template-columns: minmax(0, 1fr) var(--bfm-side-width);
+		grid-template-rows: auto 1fr;
+		grid-template-areas: "main top" "main rest";
+		column-gap: var(--bfm-box-pad);
+		margin-top: var(--bfm-box-pad);
+		}
+
+	/* The side column: one strip from under the tabs to the box's foot,
+	   flush with the box's right edge, a line on its left. */
+	.page-side
+		{
+		margin: 0 calc(-1 * var(--bfm-box-pad)) 0 0;
+		border-top: 0;
+		border-bottom: 0;
+		border-left: 1px solid var(--bfm-line);
+		}
+
+	.page-side-rest
+		{
+		margin-top: 0;
+		padding-top: 0;
+		}
+
+	main.boot .page-side-rest > h2:first-child,
+	main.boot .page-side-rest > section:first-child > h2:first-child
+		{
+		margin-top: 0;
+		border-top: 1px solid var(--bfm-line);
+		}
+
+	/* The main column's first bar is level with the side column's top. */
+	main.boot .page-main > h2:first-child,
+	main.boot .page-main > section:first-child > h2:first-child,
+	main.boot .page-main > section:first-child > .items-head:first-child
+		{
+		margin-top: 0;
+		}
+
+	/* A main-column bar stops at the side column's line. */
+	.page-main > h2:not(.visually-hidden),
+	.page-main > section > h2:first-child:not(.visually-hidden),
+	.page-main .items-head
+		{
+		margin-right: calc(-1 * var(--bfm-box-pad));
+		}
+
+	main.boot > .page-cols:last-child > .page-side-rest
+		{
+		border-radius: 0 0 var(--bfm-radius-sm) 0;
+		}
+	}
+
+/* ---- the Access area's side menu (M3 Part 5c, Q12 A; C8 decision 45) -- */
+
+/* admin/nav.tpl: <nav class="access-menu"> holds <details
+   class="access-menu-fold">, its summary the Menu button, its body three
+   groups of links. Each Access page wraps the menu and its own content in
+   .access-cols, the content in .page-main.access-main (so its h2 are heading
+   bars, as in a project's main column). Below 992 pixels (and in a browser
+   without ::details-content) the menu is a band under the title bar with
+   the Menu button; from 992 it is a column down the box's left side, drawn
+   open, in the page's pale tint as the side column of Part 5b. */
+main.boot > h1:first-child + .access-cols
+	{
+	margin-top: 0;
+	}
+
+.access-cols
+	{
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	}
+
+main.boot > .access-cols:last-child
+	{
+	margin-bottom: calc(-1 * var(--bfm-box-pad));
+	}
+
+.access-main
+	{
+	grid-area: auto;   /* not .page-main's "main": this grid names no areas */
+	padding-bottom: var(--bfm-box-pad);
+	}
+
+/* The content's first bar sits right under the menu (beside it from 992
+   pixels, flush under the title bar), with no second line on top. */
+main.boot .access-main > h2:first-child
+	{
+	margin-top: 0;
+	border-top: 0;
+	}
+
+/* Whatever comes first in the content (a notice, a paragraph) starts the
+   box's padding below the menu; a heading bar sets its own. */
+.access-main > :first-child:not(h2, section)
+	{
+	margin-top: var(--bfm-box-pad);
+	}
+
+.access-main > :is(p, dl):not(.alert),
+.access-main > section > :is(p, dl):not(.alert)
+	{
+	max-width: var(--bfm-page-width);
+	}
+
+.access-menu
+	{
+	margin: 0 calc(-1 * var(--bfm-box-pad));
+	padding: 0.75rem var(--bfm-box-pad);
+	background: var(--bfm-surface-sunk);
+	border-bottom: 1px solid var(--bfm-line);
+	}
+
+/* The Menu button: it names the page shown, so on a phone the button says
+   where you are; a small chevron turns when the menu is open. */
+.access-menu-fold > summary
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	max-width: 100%;
+	list-style: none;
+	text-align: left;
+	white-space: normal;
+	}
+
+.access-menu-fold > summary::-webkit-details-marker
+	{
+	display: none;
+	}
+
+.access-menu-fold > summary::after
+	{
+	content: "";
+	flex: none;
+	width: 0.45rem;
+	height: 0.45rem;
+	margin: -0.2rem 0.15rem 0 0.1rem;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+	}
+
+.access-menu-fold[open] > summary::after
+	{
+	margin-top: 0.25rem;
+	transform: rotate(-135deg);
+	}
+
+.access-menu-here
+	{
+	font-weight: 600;
+	overflow-wrap: anywhere;
+	}
+
+.access-menu-body
+	{
+	padding-top: 0.75rem;
+	}
+
+/* A group's name: one of the side column's smaller bars. */
+.access-group-name
+	{
+	display: flex;
+	align-items: center;
+	min-height: var(--bfm-side-bar-height);
+	margin: 0 calc(-1 * var(--bfm-box-pad));
+	padding: 0.3rem var(--bfm-box-pad);
+	background: var(--bfm-bg);
+	border-top: 1px solid var(--bfm-line);
+	border-bottom: 1px solid var(--bfm-line);
+	color: var(--bfm-ink);
+	font-size: var(--bfm-side-bar-size);
+	font-weight: 600;
+	line-height: var(--bfm-line-height-tight);
+	}
+
+/* The links, one a line across the column; the current one on the box's
+   white with a mark at the column's edge, in the page's text color. */
+.access-group
+	{
+	--bs-nav-link-padding-x: 0;
+	--bs-nav-link-padding-y: 0.4rem;
+	--bs-nav-link-color: var(--bfm-link);
+	--bs-nav-link-hover-color: var(--bfm-link-hover);
+	margin: 0 0 0.5rem;
+	padding: 0.25rem 0 0;
+	list-style: none;
+	}
+
+.access-group .nav-link
+	{
+	margin: 0 calc(-1 * var(--bfm-box-pad));
+	padding-left: calc(var(--bfm-box-pad) - 3px);
+	padding-right: var(--bfm-box-pad);
+	border-left: 3px solid transparent;
+	overflow-wrap: anywhere;
+	}
+
+.access-group .nav-link:hover:not(.active)
+	{
+	text-decoration: underline;
+	}
+
+.access-group .nav-link.active
+	{
+	color: var(--bfm-ink);
+	font-weight: 600;
+	background: var(--bfm-surface);
+	border-left-color: var(--bfm-link);
+	}
+
+.access-group .nav-link:focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: calc(-1 * var(--bfm-focus-width) - 1px);
+	box-shadow: none;
+	}
+
+@supports selector(::details-content)
+	{
+	@media (min-width: 992px)
+		{
+		.access-cols
+			{
+			grid-template-columns: var(--bfm-side-width) minmax(0, 1fr);
+			column-gap: var(--bfm-box-pad);
+			}
+
+		/* One strip from under the title bar to the box's foot, flush with
+		   the box's left edge, a line on its right. */
+		.access-menu
+			{
+			margin: 0 0 0 calc(-1 * var(--bfm-box-pad));
+			padding: 0 var(--bfm-box-pad) var(--bfm-box-pad);
+			border-bottom: 0;
+			border-right: 1px solid var(--bfm-line);
+			}
+
+		main.boot > .access-cols:last-child > .access-menu
+			{
+			border-radius: 0 0 0 var(--bfm-radius-sm);
+			}
+
+		.access-menu-fold > summary
+			{
+			display: none;
+			}
+
+		.access-menu-fold::details-content
+			{
+			display: block;
+			content-visibility: visible;
+			}
+
+		.access-menu-body
+			{
+			padding-top: 0;
+			}
+
+		.access-menu-body > .access-group-name:first-child
+			{
+			border-top: 0;
+			}
+		}
+	}
