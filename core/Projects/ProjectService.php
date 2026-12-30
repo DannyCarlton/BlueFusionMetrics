@@ -823,6 +823,46 @@ final class ProjectService
 		}
 
 	/**
+	 * For the side menu (LOOK Part 3): the projects the person opened last,
+	 * newest first, at most ProjectVisitStore::RECENT, leaving out any they
+	 * can no longer see and any archived. On every page of that arrangement:
+	 * one small query beside the tree the permission check already holds.
+	 *
+	 * @return list<array{id:int, name:string, color:?string}>
+	 */
+	public function openedLast(): array
+		{
+		$subject = $this->subjectId();
+		$recent  = $subject === null ? [] : $this->visits->recent($subject, 50);
+
+		if ($recent === [])
+			{
+			return [];
+			}
+
+		$tree = $this->engine->projects();
+		$set  = array_flip($this->visibleIds());
+		$out  = [];
+
+		foreach ($recent as $id)
+			{
+			if (!isset($set[$id], $tree[$id]) || ProjectTree::firstWith($tree, $id, 'archivedAt') !== null)
+				{
+				continue;
+				}
+
+			$out[] = ['id' => $id, 'name' => (string) $tree[$id]['name'], 'color' => $tree[$id]['color']];
+
+			if (count($out) === ProjectVisitStore::RECENT)
+				{
+				break;
+				}
+			}
+
+		return $out;
+		}
+
+	/**
 	 * Ready-made sets for the create and setup forms; a sub-project's form
 	 * starts from its parent's own names and labels.
 	 *

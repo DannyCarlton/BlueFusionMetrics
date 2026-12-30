@@ -15,7 +15,7 @@
 
 @section('content')
 <main class="boot account">
-	<h1>{{ $bin['name'] }}</h1>
+	@include('title', ['titleIcon' => 'trash', 'titleWords' => $bin['name']])
 
 	@if ($error !== null)
 	<div class="alert alert-danger" role="alert"><p>{{ $error }}</p></div>

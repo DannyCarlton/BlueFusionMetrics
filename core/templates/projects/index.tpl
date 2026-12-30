@@ -42,7 +42,7 @@
 
 @section('content')
 <main class="boot account has-side">
-	<h1>{{ bfm_label('project', true) }}</h1>
+	@include('title', ['titleIcon' => 'kanban', 'titleWords' => bfm_label('project', true), 'titleRight' => 'projects/actions'])
 
 	@if ($notice !== null)
 	<p class="alert alert-success" role="status">{{ $notice }}</p>
@@ -74,17 +74,11 @@
 	     overview. The side column's top part (the New buttons, Archived, Bin, the Kind filter) comes first on a
 	     phone; its rest (Recent activity) after the main column. --}}
 	<div class="page-cols">
+	@if (($arrangement ?? 'top') !== 'side' || $kinds !== [])
 	<div class="page-side page-side-top">
-		<p class="projects-actions">
-			@if ($canCreate && ($emptyStart ?? null) === null)
-			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new" data-tour="new-project">@icon('plus-lg')New {{ bfm_label('project', false, true) }}</a>
-			@foreach ($kinds as $k)
-			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/new?kind={{ $k['name'] }}">@icon('plus-lg')New {{ $k['label'] }}</a>
-			@endforeach
-			@endif
-			<a href="{{ $base }}/projects/archived">Archived ({{ $archivedCount }})</a>
-			<a href="{{ $base }}/projects/bin">Bin ({{ $binCount }})</a>
-		</p>
+		@if (($arrangement ?? 'top') !== 'side')
+		@include('projects/actions')
+		@endif
 
 		@if ($kinds !== [])
 		<form method="get" action="{{ $base }}/projects" class="d-flex flex-wrap align-items-center gap-2 kind-filter">
@@ -100,6 +94,7 @@
 		</form>
 		@endif
 	</div>
+	@endif
 
 	<div class="page-main">
 		@if ($due !== null && ($emptyStart ?? null) === null)

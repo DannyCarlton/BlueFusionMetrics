@@ -20,12 +20,12 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Access</h1>
+	@include('admin/title')
 	<div class="access-cols">
 	@include('admin/nav')
 	<div class="page-main access-main">
 
-	<h2>{{ bfm_label('file', true) }}</h2>
+	<h2 class="said-above">{{ bfm_label('file', true) }}</h2>
 
 	@if ($notice !== null)
 	<p class="alert alert-success" role="status">{{ $notice }}</p>

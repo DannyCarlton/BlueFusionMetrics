@@ -32,7 +32,7 @@
 
 @section('content')
 <main class="boot account search-page">
-	<h1>Search</h1>
+	@include('title', ['titleIcon' => 'search', 'titleWords' => 'Search'])
 
 	<form method="get" action="{{ $base }}/search" class="search-form" role="search">
 		<div class="mb-3 search-q">

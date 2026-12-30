@@ -20,12 +20,12 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Access</h1>
+	@include('admin/title')
 	<div class="access-cols">
 	@include('admin/nav')
 	<div class="page-main access-main">
 
-	<h2>Mail</h2>
+	<h2 class="said-above">Mail</h2>
 	<p class="sub">The mail this site sent or tried to send in the last {{ $keptDays }} days. Times are in {{ $zone }}. The mail server is set in config.php (see "Set on the server" on the <a href="{{ $base }}/admin/settings">General</a> tab).</p>
 
 	@if (!$mailOn)

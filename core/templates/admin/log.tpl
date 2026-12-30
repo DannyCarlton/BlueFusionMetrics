@@ -18,12 +18,12 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Access</h1>
+	@include('admin/title')
 	<div class="access-cols">
 	@include('admin/nav')
 	<div class="page-main access-main">
 
-	<h2>Site log</h2>
+	<h2 class="said-above">Site log</h2>
 	<p class="sub">Every change on the site, newest first. Opening this page is not recorded. Lines about any {{ bfm_label('project', false, true) }} you have not joined leave out what was changed; join it to see more (its {{ bfm_label('member', true, true) }} are shown that you joined).</p>
 
 	<form method="get" action="{{ $base }}/admin/log" class="feed-filters">

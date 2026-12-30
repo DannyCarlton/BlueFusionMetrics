@@ -1,0 +1,1095 @@
+/* The "side" arrangement (LOOK Part 3, 2026-12-29): where things sit when the menu is down the left: the header, the
+   menu, the page's title above its box, the box and its heading bars, the side column. A theme whose theme.json says
+   "arrangement": "side" gets this sheet; a page loads one arrangement, never two (ThemeAssets). It loads after the
+   default theme's own sheets (tokens.css the settings, app.css the parts every arrangement shares) and before print.css
+   and the active theme's. The markup is core/templates/frame-side.tpl and title.tpl. No color is written here. */
+
+/* The sizes and the lettering this arrangement is drawn for, in place of tokens.css's; a theme may set its own, as any
+   setting. Poppins is stored with the site (vendor/poppins, SIL Open Font License); a letter it lacks comes from the
+   device's own font. */
+:root
+	{
+	--bfm-font-head: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--bfm-frame-width: 100rem;
+	--bfm-h1: 1.75rem;
+	--bfm-h2: 1.1875rem;
+	--bfm-box-pad: 1.25rem;
+	--bfm-head-bar-height: 2.875rem;
+	--bfm-head-bar-size: 1.0625rem;
+	--bfm-side-bar-height: 2.25rem;
+	--bfm-side-bar-size: 0.9375rem;
+
+	/* Not settings: this sheet's own measures. */
+	--side-head: 4rem;
+	--side-gap: 1.25rem;
+	scroll-padding-top: calc(var(--side-head) + 1rem);   /* a link into the page stops clear of the header */
+	}
+
+@media (max-width: 767.98px)
+	{
+	:root
+		{
+		--bfm-h1: 1.375rem;
+		--bfm-box-pad: 1rem;
+		--side-head: 3.5rem;
+		}
+	}
+
+@font-face
+	{
+	font-family: "Poppins";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url("../vendor/poppins/poppins-latin-ext-500-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Poppins";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url("../vendor/poppins/poppins-latin-500-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+@font-face
+	{
+	font-family: "Poppins";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/poppins/poppins-latin-ext-600-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Poppins";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/poppins/poppins-latin-600-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+body
+	{
+	margin: 0;
+	padding: 0;
+	}
+
+h1,
+h2,
+h3,
+h4,
+.btn,
+.nav-underline
+	{
+	font-family: var(--bfm-font-head);
+	}
+
+h1,
+h2,
+h3,
+h4
+	{
+	font-weight: 600;
+	}
+
+.btn,
+.nav-underline .nav-link
+	{
+	font-weight: 500;
+	}
+
+.nav-underline .nav-link.active
+	{
+	font-weight: 500;   /* the mark says which; a bolder word would push the others along */
+	}
+
+/* ---- skip the menu ---------------------------------------------------- */
+
+.skip-link
+	{
+	position: absolute;
+	z-index: 40;
+	top: 0.5rem;
+	left: 0.5rem;
+	padding: 0.5rem 1rem;
+	border-radius: var(--bfm-radius);
+	background: var(--bfm-surface);
+	color: var(--bfm-link);
+	font-family: var(--bfm-font-head);
+	font-weight: 500;
+	}
+
+.skip-link:not(:focus)
+	{
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	}
+
+.site-page:focus
+	{
+	outline: none;   /* only Skip the menu puts the focus here */
+	}
+
+/* ---- the header ------------------------------------------------------- */
+
+.site-bar
+	{
+	position: sticky;
+	z-index: 20;
+	top: 0;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	height: var(--side-head);
+	padding: 0 1rem;
+	background: var(--bfm-bar-bg);
+	color: var(--bfm-bar-ink);
+	font-family: var(--bfm-font-head);
+	font-size: 0.875rem;
+	font-weight: 500;
+	}
+
+/* Where the accent meets the mark: the one ornament. */
+.site-bar::after
+	{
+	content: "";
+	position: absolute;
+	inset: auto 0 0;
+	height: 3px;
+	background: linear-gradient(90deg, var(--bfm-accent) 58%, var(--bfm-mark));
+	pointer-events: none;
+	}
+
+.site-bar a,
+.site-bar button,
+.site-menu > summary
+	{
+	color: var(--bfm-bar-link);
+	font: inherit;
+	text-decoration: none;
+	}
+
+.site-bar a:hover,
+.site-bar button:hover,
+.site-menu > summary:hover
+	{
+	color: var(--bfm-bar-link-hover);
+	}
+
+.site-bar :is(a, button, summary):focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-bar-ink);
+	outline-offset: 2px;
+	}
+
+/* The site's name, chosen on the General tab, may be long: two lines, then cut short. */
+.site-bar .site-name
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-width: 0;
+	color: var(--bfm-bar-ink);
+	font-size: 1.0625rem;
+	font-weight: 600;
+	line-height: 1.2;
+	}
+
+.site-name-words
+	{
+	display: -webkit-box;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	}
+
+/* The account's logo, on a small patch of the header's text color, so a dark one drawn on a see-through background
+   still shows. */
+.site-logo
+	{
+	flex: 0 0 auto;
+	width: auto;
+	height: 2.25rem;
+	max-width: 6.5rem;
+	object-fit: contain;
+	padding: 0.15rem 0.3rem;
+	border-radius: var(--bfm-radius-sm);
+	background: var(--bfm-bar-ink);
+	}
+
+.site-bar .notify-count
+	{
+	background: var(--bfm-count-bg);
+	color: var(--bfm-count-ink);
+	}
+
+.site-bar .menu-switch
+	{
+	display: none;
+	padding: 0.35rem 0.7rem;
+	border: 1px solid var(--bfm-bar-muted);
+	border-radius: var(--bfm-radius);
+	background: none;
+	white-space: nowrap;
+	}
+
+.site-menu > summary
+	{
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.4rem 0.8rem;
+	border: 1px solid var(--bfm-bar-muted);
+	border-radius: var(--bfm-radius);
+	color: var(--bfm-bar-ink);
+	white-space: nowrap;
+	list-style: none;
+	cursor: pointer;
+	}
+
+.site-menu > summary::-webkit-details-marker
+	{
+	display: none;
+	}
+
+/* A narrow window: all of it opens under the header, in the menu's colors, and scrolls by itself when it is taller
+   than the window. */
+.site-menu-body
+	{
+	position: absolute;
+	top: 100%;
+	left: 0;
+	right: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	max-height: calc(100vh - var(--side-head));
+	max-height: calc(100dvh - var(--side-head));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 1rem 0.75rem;
+	background: var(--bfm-menu-bg);
+	box-shadow: var(--bfm-shadow-3);
+	}
+
+.site-bar .site-search
+	{
+	position: relative;
+	flex: none;
+	max-width: none;
+	margin: 0 0.25rem;
+	}
+
+.site-bar .site-search input[type="search"]
+	{
+	width: 100%;
+	height: 2.5rem;
+	padding: 0 0.9rem 0 2.6rem;
+	border: 1px solid var(--bfm-line-strong);
+	border-radius: var(--bfm-radius);
+	font-family: var(--bfm-font);
+	font-size: 0.9375rem;
+	font-weight: 400;
+	}
+
+.site-bar .site-search input[type="search"]::placeholder
+	{
+	color: var(--bfm-ink-muted);
+	opacity: 1;
+	}
+
+/* The Search button is the box's magnifying glass, its word kept for a screen reader; Enter does the same. */
+.site-bar .site-search button
+	{
+	position: absolute;
+	inset: 1px auto 1px 1px;
+	display: grid;
+	place-items: center;
+	width: 2.4rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--bfm-radius);
+	background: none;
+	color: var(--bfm-ink-muted);
+	}
+
+.site-bar .site-search button:hover
+	{
+	color: var(--bfm-link);
+	}
+
+.site-bar .site-search button:focus-visible
+	{
+	outline-color: var(--bfm-focus);
+	outline-offset: -3px;
+	}
+
+.site-search button .bi
+	{
+	margin: 0;
+	}
+
+.site-search button span
+	{
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	}
+
+.side-user
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1.25rem;
+	padding: 0 0.75rem;
+	}
+
+.side-user a
+	{
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+	padding: 0.45rem 0;
+	}
+
+/* A visitor's Help and Log in, beside the name. */
+.site-bar > .side-user
+	{
+	flex: none;
+	flex-wrap: nowrap;
+	padding: 0;
+	}
+
+.site-menu-body .side-user a
+	{
+	color: var(--bfm-menu-link);
+	}
+
+.site-menu-body .side-user a:hover
+	{
+	color: var(--bfm-menu-link-hover);
+	}
+
+.site-user-name span
+	{
+	overflow: hidden;
+	max-width: 14rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	}
+
+/* ---- the menu --------------------------------------------------------- */
+
+.side-menu
+	{
+	display: flex;
+	flex-direction: column;
+	color: var(--bfm-menu-link);
+	}
+
+.side-menu ul
+	{
+	display: block;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	}
+
+.side-menu .access-group-name
+	{
+	margin: 0;
+	padding: 1.1rem 0.75rem 0.35rem;
+	color: var(--bfm-menu-muted);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1.4;
+	}
+
+.side-menu :is(a, button)
+	{
+	display: flex;
+	align-items: center;
+	width: 100%;
+	padding: 0.42rem 0.75rem;
+	border: 0;
+	border-left: 3px solid transparent;
+	border-radius: 0 var(--bfm-radius) var(--bfm-radius) 0;
+	background: none;
+	color: var(--bfm-menu-link);
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.45;
+	text-align: left;
+	}
+
+.side-menu :is(a, button):hover
+	{
+	background: var(--bfm-menu-here);
+	color: var(--bfm-menu-link-hover);
+	}
+
+.side-menu a[aria-current]
+	{
+	border-left-color: var(--bfm-mark);
+	background: var(--bfm-menu-here);
+	color: var(--bfm-menu-ink);
+	}
+
+.side-menu :is(a, button):focus-visible
+	{
+	outline-color: var(--bfm-menu-ink);
+	outline-offset: -2px;
+	}
+
+.side-menu .bi
+	{
+	width: 1.05rem;
+	height: 1.05rem;
+	margin: 0 0.7rem 0 0;
+	}
+
+.side-menu a > span:last-child
+	{
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	}
+
+/* A project's color, ringed so a dark one still shows on the menu; one with no color shows the ring alone. */
+.side-menu .pcolor
+	{
+	flex: none;
+	width: 0.8rem;
+	height: 0.8rem;
+	margin: 0 0.8rem 0 0.1rem;
+	box-shadow: 0 0 0 1.5px var(--bfm-menu-ink);
+	}
+
+.side-menu ul:has(+ .side-foot)
+	{
+	margin-bottom: 1rem;
+	}
+
+.side-menu .side-foot
+	{
+	margin-top: 0;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--bfm-menu-line);
+	}
+
+.side-menu .site-logout
+	{
+	margin: 0;
+	}
+
+/* A wide window: the details, its content and the panel step aside, so the search box and the person's links are the
+   header's own, and the menu stands down the left of the window. */
+@supports selector(::details-content)
+	{
+	@media (min-width: 992px)
+		{
+		.has-menu .site-bar
+			{
+			display: grid;
+			grid-template-columns: calc(var(--bfm-menu-width) - 1.25rem) auto minmax(8rem, 1fr) auto;
+			gap: 1.25rem;
+			padding: 0 1.5rem 0 1.25rem;
+			}
+
+		.site-menu,
+		.site-menu-body
+			{
+			display: contents;
+			}
+
+		.site-menu::details-content
+			{
+			display: contents;
+			content-visibility: visible;
+			}
+
+		.site-menu > summary
+			{
+			display: none;
+			}
+
+		.site-bar .menu-switch
+			{
+			display: block;
+			}
+
+		.site-bar .site-search
+			{
+			justify-self: center;
+			width: 100%;
+			max-width: 34rem;
+			margin: 0;
+			}
+
+		.side-user
+			{
+			flex-wrap: nowrap;
+			padding: 0;
+			}
+
+		.site-menu-body .side-user a
+			{
+			color: var(--bfm-bar-link);
+			}
+
+		.site-menu-body .side-user a:hover
+			{
+			color: var(--bfm-bar-link-hover);
+			}
+
+		.side-menu
+			{
+			position: fixed;
+			top: var(--side-head);
+			bottom: 0;
+			left: 0;
+			box-sizing: border-box;
+			width: var(--bfm-menu-width);
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 1rem 0.75rem;
+			background: var(--bfm-menu-bg);
+			}
+
+		.side-menu .side-foot
+			{
+			margin-top: auto;
+			}
+
+		.has-menu .site-page
+			{
+			padding-left: calc(var(--bfm-menu-width) + 1.75rem);
+			}
+
+		.menu-hidden .side-menu
+			{
+			display: none;
+			}
+
+		.menu-hidden .site-page
+			{
+			padding-left: 1.75rem;
+			}
+		}
+	}
+
+/* Hide menu needs a script: not drawn where scripts are off. */
+@media (scripting: none)
+	{
+	.site-bar .menu-switch
+		{
+		visibility: hidden;
+		}
+	}
+
+/* ---- the page --------------------------------------------------------- */
+
+.site-page
+	{
+	padding: 1.5rem 1.75rem 3rem;
+	}
+
+@media (max-width: 767.98px)
+	{
+	.site-page
+		{
+		padding: 1.1rem 0.9rem 2rem;
+		}
+	}
+
+/* The page's box. Its title (and tabs) are drawn above it, on the page's own color. */
+main.boot
+	{
+	box-sizing: border-box;
+	max-width: var(--bfm-frame-width);
+	margin: 0 auto;
+	padding: var(--bfm-box-pad);
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-lg);
+	background: var(--bfm-surface);
+	overflow-wrap: break-word;
+	}
+
+/* The login and its kin: a small box, centered. */
+main.auth
+	{
+	max-width: calc(var(--bfm-column-width) + 2 * var(--bfm-box-pad) + 2px);
+	}
+
+main.auth h1
+	{
+	margin-bottom: 1.25rem;
+	}
+
+.choices legend
+	{
+	margin: 0 0 0.4rem;
+	padding: 0;
+	font-size: 0.9rem;
+	font-weight: 600;
+	}
+
+/* ---- the title -------------------------------------------------------- */
+
+/* The title covers the top of the box, edges included, in the page's color, and its ::after draws the box's rounded top
+   under it: so every page has its title above its box with no page's markup changed. With tabs, the tabs end the title
+   and draw that rounded top. What comes next starts inside the box; a heading bar or columns are drawn over the rounded
+   top, taking its corners. */
+main.boot > :is(.page-title, .project-head):first-child
+	{
+	margin: calc(-1 * var(--bfm-box-pad) - 1px) calc(-1 * var(--bfm-box-pad) - 1px) 0;
+	background: var(--bfm-bg);
+	}
+
+main.boot > :is(.page-title, .project-head):first-child::after,
+main.boot > :is(.page-title, .project-head):first-child + .nav-underline::after
+	{
+	content: "";
+	display: block;
+	box-sizing: border-box;
+	height: var(--bfm-radius-lg);
+	margin-top: var(--side-gap);
+	border: solid var(--bfm-line);
+	border-width: 1px 1px 0;
+	border-radius: var(--bfm-radius-lg) var(--bfm-radius-lg) 0 0;
+	background: var(--bfm-surface);
+	}
+
+main.boot > :is(.page-title, .project-head):first-child:has(+ .nav-underline)::after
+	{
+	content: none;
+	}
+
+:is(.page-title, .project-head) .path
+	{
+	margin: 0 0 0.45rem;
+	color: var(--bfm-ink-muted);
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+	}
+
+main.boot > :is(.page-title, .project-head) h1
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.85rem;
+	margin: 0;
+	font-size: var(--bfm-h1);
+	letter-spacing: -0.01em;
+	overflow-wrap: anywhere;
+	}
+
+.title-words
+	{
+	min-width: 0;
+	}
+
+/* The Projects page's buttons and links, at the right of its title. */
+.page-title:has(.projects-actions)
+	{
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 1.5rem;
+	}
+
+.page-title:has(.projects-actions)::after
+	{
+	grid-column: 1 / -1;
+	}
+
+.page-title .projects-actions
+	{
+	justify-content: flex-end;
+	margin: 0;
+	}
+
+@media (max-width: 767.98px)
+	{
+	.page-title:has(.projects-actions)
+		{
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 0.75rem;
+		}
+
+	.page-title .projects-actions
+		{
+		justify-content: flex-start;
+		}
+	}
+
+.project-head .sub
+	{
+	margin: 0.35rem 0 0;
+	}
+
+.title-tile
+	{
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 2.875rem;
+	height: 2.875rem;
+	border-radius: 50%;
+	color: var(--bfm-surface);
+	font-size: 1.3rem;
+	}
+
+.title-tile:not([class*="pcolor-"])
+	{
+	background: var(--bfm-accent);
+	color: var(--bfm-accent-ink);
+	}
+
+.title-tile .bi
+	{
+	margin: 0;
+	}
+
+@media (max-width: 767.98px)
+	{
+	.title-tile
+		{
+		width: 2.375rem;
+		height: 2.375rem;
+		font-size: 1.1rem;
+		}
+	}
+
+/* The tabs under the title: a line across the page at their foot, drawn as a background because the box's rounded top
+   follows inside the same element. */
+main.boot > :is(.page-title, .project-head):first-child + .nav-underline
+	{
+	--bs-nav-underline-gap: 0.25rem 1.6rem;
+	--bs-nav-underline-border-width: 3px;
+	margin: 0 calc(-1 * var(--bfm-box-pad) - 1px);
+	padding-top: 1rem;
+	border-bottom: 0;
+	background:
+		linear-gradient(var(--bfm-line-strong), var(--bfm-line-strong)) 0 calc(100% - var(--side-gap) - var(--bfm-radius-lg)) / 100% 1px no-repeat,
+		var(--bfm-bg);
+	font-size: 0.9375rem;
+	}
+
+main.boot > :is(.page-title, .project-head):first-child + .nav-underline::after
+	{
+	flex: 0 0 100%;
+	margin-top: calc(var(--side-gap) - 0.25rem);
+	}
+
+/* What follows starts the box's padding below its top. */
+main.boot > :is(.page-title, .project-head):first-child + :not(.nav-underline),
+main.boot > :is(.page-title, .project-head):first-child + .nav-underline + *
+	{
+	margin-top: calc(var(--bfm-box-pad) - var(--bfm-radius-lg));
+	}
+
+main.boot > :is(.page-title, .project-head):first-child + :is(.page-cols, .access-cols, h2:not(.visually-hidden), section:has(> h2:first-child:not(.visually-hidden))),
+main.boot > :is(.page-title, .project-head):first-child + .nav-underline + :is(.page-cols, .access-cols, h2:not(.visually-hidden), section:has(> h2:first-child:not(.visually-hidden)))
+	{
+	position: relative;   /* drawn over the rounded top, which a grid or a tabs row paints late */
+	margin-top: calc(-1 * var(--bfm-radius-lg));
+	}
+
+/* A name the title already says ("People", first on the People page). */
+.said-above
+	{
+	display: none !important;
+	}
+
+/* ---- heading bars ----------------------------------------------------- */
+
+main.boot > h2:not(.visually-hidden),
+main.boot > section > h2:first-child:not(.visually-hidden),
+.page-main > h2:not(.visually-hidden),
+.page-main > section > h2:first-child:not(.visually-hidden),
+main.boot .items-head
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
+	min-height: var(--bfm-head-bar-height);
+	margin: var(--bfm-box-pad) calc(-1 * var(--bfm-box-pad));
+	padding: 0.5rem var(--bfm-box-pad);
+	border: solid var(--bfm-line);
+	border-width: 1px 0;
+	background: var(--bfm-surface-sunk);
+	font-size: var(--bfm-head-bar-size);
+	line-height: var(--bfm-line-height-tight);
+	overflow-wrap: anywhere;
+	}
+
+main.boot .items-head
+	{
+	justify-content: space-between;
+	font-size: var(--bfm-text-base);
+	}
+
+main.boot .items-head h2
+	{
+	margin: 0;
+	font-size: var(--bfm-head-bar-size);
+	}
+
+main.boot > section > h2:first-child:not(.visually-hidden)
+	{
+	margin-top: 0;
+	}
+
+main.boot > section
+	{
+	margin-top: var(--bfm-box-pad);
+	}
+
+/* The bar that is the box's top takes its corners. */
+main.boot > :is(.page-title, .project-head):first-child + h2,
+main.boot > :is(.page-title, .project-head):first-child + .nav-underline + h2,
+main.boot > :is(.page-title, .project-head):first-child + section > h2:first-child,
+main.boot > :is(.page-title, .project-head):first-child + .nav-underline + section > h2:first-child,
+.access-main > h2:first-child
+	{
+	border-radius: var(--bfm-radius-lg) var(--bfm-radius-lg) 0 0;
+	}
+
+/* Forms and long text keep to a readable width inside the wide box; lists, tables and the item list use all of it. */
+main.boot form,
+main.boot .description,
+main.boot > :is(p, dl):not(.alert),
+main.boot > section > :is(p, dl):not(.alert),
+.access-main > :is(p, dl):not(.alert),
+.access-main > section > :is(p, dl):not(.alert)
+	{
+	max-width: var(--bfm-page-width);
+	}
+
+/* ---- the main and the side column ------------------------------------- */
+
+/* Under 1200 pixels: the side column's top part, the main column, then the side column's rest; wider, the side column
+   down the right of the box. The columns reach the box's edges; each keeps its own padding, so a heading bar, whose
+   margins undo it, crosses its own column. */
+.page-cols,
+.access-cols
+	{
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	margin: var(--bfm-box-pad) calc(-1 * var(--bfm-box-pad)) 0;
+	}
+
+.page-cols
+	{
+	grid-template-areas: "top" "main" "rest";
+	}
+
+.page-side-top  { grid-area: top; }
+.page-main      { grid-area: main; min-width: 0; }
+.page-side-rest { grid-area: rest; }
+.access-main    { grid-area: auto; }
+
+.page-main,
+.page-side
+	{
+	padding: var(--bfm-box-pad);
+	}
+
+.page-side
+	{
+	border: solid var(--bfm-line);
+	border-width: 1px 0;
+	background: var(--bfm-surface-sunk);
+	}
+
+.page-side-top
+	{
+	border-top: 0;
+	border-radius: var(--bfm-radius-lg) var(--bfm-radius-lg) 0 0;
+	}
+
+main.boot > :is(.page-cols, .access-cols):last-child
+	{
+	margin-bottom: calc(-1 * var(--bfm-box-pad));
+	}
+
+main.boot > .page-cols:last-child > .page-side-rest
+	{
+	border-bottom: 0;
+	border-radius: 0 0 var(--bfm-radius-lg) var(--bfm-radius-lg);
+	}
+
+/* First in a column: a heading bar is the column's top; anything else starts at the padding. */
+.page-main > h2:first-child:not(.visually-hidden),
+.page-main > section:first-child > h2:first-child:not(.visually-hidden),
+.page-main > section:first-child > .items-head:first-child
+	{
+	margin-top: calc(-1 * var(--bfm-box-pad));
+	border-top: 0;
+	}
+
+.page-main > :first-child:not(h2, section),
+.page-main > .said-above:first-child + :not(h2, section)
+	{
+	margin-top: 0;
+	}
+
+.page-main > section:first-child,
+.page-side > section:first-child
+	{
+	margin-top: 0;
+	}
+
+/* The side column's own bars: smaller, a shade darker than the column. */
+main.boot .page-side > h2,
+main.boot .page-side > section > h2:first-child
+	{
+	display: flex;
+	align-items: center;
+	min-height: var(--bfm-side-bar-height);
+	margin: var(--bfm-box-pad) calc(-1 * var(--bfm-box-pad)) 0.75rem;
+	padding: 0.3rem var(--bfm-box-pad);
+	border: solid var(--bfm-line);
+	border-width: 1px 0;
+	background: var(--bfm-bg);
+	font-size: var(--bfm-side-bar-size);
+	line-height: var(--bfm-line-height-tight);
+	overflow-wrap: anywhere;
+	}
+
+main.boot .page-side > h2:first-child,
+main.boot .page-side > section:first-child > h2:first-child
+	{
+	margin-top: calc(-1 * var(--bfm-box-pad));
+	border-top: 0;
+	}
+
+main.boot .page-side-top > h2:first-child
+	{
+	border-radius: var(--bfm-radius-lg) var(--bfm-radius-lg) 0 0;
+	}
+
+/* In the side column: facts one under the other, buttons as ProjectCamp's
+   full-width ones, the short lists without their indent. */
+.page-side dl
+	{
+	grid-template-columns: fit-content(50%) minmax(0, 1fr);
+	margin-bottom: 0;
+	}
+
+.page-side .button-row,
+.page-side .projects-actions
+	{
+	display: grid;
+	gap: 0.4rem;
+	margin: 0.75rem 0 0;
+	}
+
+.page-side .button-row .btn,
+.page-side .projects-actions .btn
+	{
+	display: block;
+	width: 100%;
+	}
+
+.page-side .ptree,
+.page-side ul.plain
+	{
+	margin-bottom: 0;
+	}
+
+.page-side .inline-form,
+.page-side .kind-filter
+	{
+	margin-top: 0.75rem;
+	}
+
+.page-side .follow-box
+	{
+	margin: 0;
+	}
+
+@media (min-width: 1200px)
+	{
+	.page-cols
+		{
+		grid-template-columns: minmax(0, 1fr) var(--bfm-side-width);
+		grid-template-rows: auto 1fr;
+		grid-template-areas: "main top" "main rest";
+		}
+
+	.page-side
+		{
+		border-width: 0 0 0 1px;
+		}
+
+	.page-side-top
+		{
+		border-radius: 0 var(--bfm-radius-lg) 0 0;
+		}
+
+	main.boot .page-side-top > h2:first-child
+		{
+		border-radius: 0 var(--bfm-radius-lg) 0 0;
+		}
+
+	.page-side-rest
+		{
+		padding-top: 0;
+		}
+
+	main.boot .page-side-rest > h2:first-child,
+	main.boot .page-side-rest > section:first-child > h2:first-child
+		{
+		margin-top: 0;
+		border-top: 1px solid var(--bfm-line);
+		}
+
+	main.boot > .page-cols:last-child > .page-side-rest
+		{
+		border-radius: 0 0 var(--bfm-radius-lg) 0;
+		}
+
+	/* No top part (the Projects page, whose buttons are beside its title): the rest starts the column. */
+	main.boot > .page-cols:last-child:not(:has(> .page-side-top)) > .page-side-rest
+		{
+		border-radius: 0 var(--bfm-radius-lg) var(--bfm-radius-lg) 0;
+		}
+
+	main.boot .page-cols:not(:has(> .page-side-top)) > .page-side-rest > section:first-child > h2:first-child
+		{
+		border-top: 0;
+		border-radius: 0 var(--bfm-radius-lg) 0 0;
+		}
+
+	.page-main > h2:first-child:not(.visually-hidden),
+	.page-main > section:first-child > h2:first-child:not(.visually-hidden),
+	.page-main > section:first-child > .items-head:first-child
+		{
+		border-radius: var(--bfm-radius-lg) 0 0 0;
+		}
+
+	.access-main > h2:first-child:not(.visually-hidden)
+		{
+		border-radius: var(--bfm-radius-lg) var(--bfm-radius-lg) 0 0;
+		}
+	}

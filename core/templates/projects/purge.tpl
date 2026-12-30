@@ -9,7 +9,7 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Delete "{{ $bin['name'] }}" for good</h1>
+	@include('title', ['titleIcon' => 'x-octagon', 'titleWords' => 'Delete "' . $bin['name'] . '" for good'])
 
 	@if ($error !== null)
 	<div class="alert alert-danger" role="alert"><p>{{ $error }}</p></div>

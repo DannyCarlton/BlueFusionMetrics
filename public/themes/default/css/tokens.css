@@ -82,6 +82,20 @@
   --bfm-bar-line:       #1557c2;   /* the line under it */
   --bfm-bar-muted:      #d0def7;   /* your name in it */
 
+  /* --- the side menu, the mark and the count (LOOK Part 3) ----------- */
+  /* Read by the "side" arrangement only. A theme that leaves them out gets
+     these. */
+  --bfm-menu-bg:         #14284a;   /* the menu itself */
+  --bfm-menu-ink:        #ffffff;   /* the page you are on */
+  --bfm-menu-link:       #d3dff2;   /* its links */
+  --bfm-menu-link-hover: #ffffff;   /* a link under the pointer */
+  --bfm-menu-muted:      #a3b6d4;   /* a group's name ("Opened last") */
+  --bfm-menu-line:       #2a416a;   /* the line above its foot */
+  --bfm-menu-here:       #234074;   /* behind the page you are on, and under the pointer */
+  --bfm-mark:            #ff9326;   /* the mark beside the page you are on */
+  --bfm-count-bg:        #ff9326;   /* the count of unread notifications */
+  --bfm-count-ink:       #1d1000;
+
   /* --- project colors (C1 P-6 A) ------------------------------------- */
   /* Stored by name; shown as a mark beside the name, never as the name's
      text color. Every shade has at least 3:1 contrast against
@@ -109,6 +123,7 @@
 
   /* --- type (Q14 A: the device's own font) ---------------------------- */
   --bfm-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bfm-font-head: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;   /* titles, menu and buttons in the "side" arrangement */
   --bfm-font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
   --bfm-text-xs:   0.75rem;
   --bfm-text-sm:   0.8125rem;
@@ -127,6 +142,7 @@
      home) gives it ProjectCamp's share. Forms and long text keep to
      --bfm-page-width inside the frame, so a line stays readable. */
   --bfm-frame-width:  73.125rem; /* the page's box, at most */
+  --bfm-menu-width:   15.625rem; /* the side menu ("side" arrangement) */
   --bfm-side-width:   19.5rem;   /* the side column */
   --bfm-page-width:   44rem;     /* the longest a form or a line of text runs */
   --bfm-column-width: 24rem;     /* a narrow form (the login box) */
@@ -209,6 +225,18 @@
   --bfm-bar-line:       #123068;   /* the line under it */
   --bfm-bar-muted:      #b2c6ea;   /* your name in it */
 
+  /* --- the side menu, the mark and the count (LOOK Part 3) ----------- */
+  --bfm-menu-bg:         #0a1322;
+  --bfm-menu-ink:        #ffffff;
+  --bfm-menu-link:       #ccd9ee;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-muted:      #93a5c1;
+  --bfm-menu-line:       #223049;
+  --bfm-menu-here:       #1a2a45;
+  --bfm-mark:            #ff9a33;
+  --bfm-count-bg:        #ff9a33;
+  --bfm-count-ink:       #1d1000;
+
   --bfm-project-red:    #f26b6b;
   --bfm-project-orange: #ff8a3d;
   --bfm-project-amber:  #f0a92e;
@@ -275,6 +303,18 @@
     --bfm-bar-link-hover: #ffffff;   /* a link under the pointer */
     --bfm-bar-line:       #123068;   /* the line under it */
     --bfm-bar-muted:      #b2c6ea;   /* your name in it */
+
+    /* --- the side menu, the mark and the count (LOOK Part 3) ----------- */
+    --bfm-menu-bg:         #0a1322;
+    --bfm-menu-ink:        #ffffff;
+    --bfm-menu-link:       #ccd9ee;
+    --bfm-menu-link-hover: #ffffff;
+    --bfm-menu-muted:      #93a5c1;
+    --bfm-menu-line:       #223049;
+    --bfm-menu-here:       #1a2a45;
+    --bfm-mark:            #ff9a33;
+    --bfm-count-bg:        #ff9a33;
+    --bfm-count-ink:       #1d1000;
 
     --bfm-project-red:    #f26b6b;
     --bfm-project-orange: #ff8a3d;

@@ -50,12 +50,12 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Access</h1>
+	@include('admin/title')
 	<div class="access-cols">
 	@include('admin/nav')
 	<div class="page-main access-main">
 
-	<h2>Modules</h2>
+	<h2 class="said-above">Modules</h2>
 	<p class="sub">A module adds to the site only while it is on. Switching one off hides everything it adds and deletes nothing. This site runs BlueFusionMetrics {{ $core }}.</p>
 
 	@if (!($loads ?? true))

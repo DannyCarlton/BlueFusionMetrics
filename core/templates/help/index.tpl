@@ -14,7 +14,7 @@
 
 @section('content')
 <main class="boot account help-page">
-	<h1>Help</h1>
+	@include('title', ['titleIcon' => 'question-circle', 'titleWords' => 'Help'])
 
 	@if (!$visitor)
 	<form method="get" action="{{ $base }}/help" class="help-search" role="search">

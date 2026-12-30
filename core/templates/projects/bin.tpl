@@ -17,7 +17,7 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Bin</h1>
+	@include('title', ['titleIcon' => 'trash', 'titleWords' => 'Bin'])
 	<p class="sub">Deleted {{ bfm_label('project', true, true) }} stay here for {{ $days }} {{ $days === 1 ? 'day' : 'days' }}, with everything inside them, then are removed for good.</p>
 
 	@if ($notice !== null)

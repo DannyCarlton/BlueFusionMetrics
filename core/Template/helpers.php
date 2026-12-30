@@ -119,6 +119,41 @@ if (!function_exists('bfm_json'))
 		}
 	}
 
+if (!function_exists('bfm_access_tab'))
+	{
+	/**
+	 * An Access page's name and icon from its $tab, as the Access menu shows
+	 * them (admin/groups.tpl): for the Menu button there and for the page's
+	 * title in the "side" arrangement (LOOK Part 3).
+	 *
+	 * @return array{icon:string, words:string}
+	 */
+	function bfm_access_tab(string $tab, bool $canRoles): array
+		{
+		$tabs = [
+			'people'          => ['people', 'People'],
+			'roles'           => ['person-gear', 'Roles and Limits'],
+			'access'          => ['question-circle', $canRoles ? 'Who can do what' : 'What I can do'],
+			'projects'        => ['kanban', 'All ' . bfm_label('project', true, true)],
+			'settings'        => ['gear', 'General'],
+			'look'            => ['palette', 'Look'],
+			'logins'          => ['laptop', 'Logins'],
+			'files'           => ['file-earmark', bfm_label('file', true)],
+			'file-kinds'      => ['files', 'File kinds'], // word: kinds of computer file
+			'mail'            => ['envelope', 'Mail'],
+			'search'          => ['search', 'Search'],
+			'words'           => ['fonts', 'Words'],
+			'module-settings' => ['sliders', 'Module settings'],
+			'modules'         => ['puzzle', 'Modules'],
+			'updates'         => ['arrow-repeat', 'Updates'],
+			'log'             => ['journal-text', 'Site log'],
+			];
+		[$icon, $words] = $tabs[$tab] ?? ['shield-lock', 'Access'];
+
+		return ['icon' => $icon, 'words' => $words];
+		}
+	}
+
 // ---------------------------------------------------------------------------
 // The records a named point carries (M1 Part 6 step 14). @plugins hands a
 // point exactly the fields core/Modules/SheetHostBfm.php's VARIABLES lists,

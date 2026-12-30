@@ -45,9 +45,11 @@ final class ThemeManifest
 	/**
 	 * The arrangements core has (LOOK Part 2, 2026-12-29), the first the one a
 	 * theme gets that names none. Each is one stylesheet of core's,
-	 * public/themes/default/css/arrange-<name>.css (ThemeAssets).
+	 * public/themes/default/css/arrange-<name>.css (ThemeAssets), and its frame
+	 * in core/templates/layout.tpl: "top" a bar along the top, "side" a menu
+	 * down the left (LOOK Part 3, core/templates/frame-side.tpl).
 	 */
-	public const ARRANGEMENTS = ['top'];
+	public const ARRANGEMENTS = ['top', 'side'];
 
 	/** Three whole numbers, as module.json's versions (ModuleManifest::VERSION). */
 	public const VERSION = '/\A(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\z/';

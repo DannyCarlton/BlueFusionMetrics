@@ -52,6 +52,9 @@ final class ThemeAssets
 	/** Whether the theme whose styles load last has a dark look (its theme.json's "dark"). */
 	private bool $dark = false;
 
+	/** The arrangement of the theme whose styles load last (one of ThemeManifest::ARRANGEMENTS). */
+	private string $arrangement = ThemeManifest::ARRANGEMENTS[0];
+
 	/**
 	 * @param string|(\Closure(): string) $activeTheme the theme's name, or (M3 Part 6a) a closure asked on first use
 	 * @param (\Closure(string): void)|null $warn where a faulty active theme is reported
@@ -108,6 +111,8 @@ final class ThemeAssets
 		$out        = ['styles' => [], 'scripts' => []];
 		$this->dark = $last->dark;
 
+		$this->arrangement = $last->arrangement;
+
 		foreach ($themes as $m)
 			{
 			foreach ($m->name === self::DEFAULT_THEME ? self::shared($m, $last->arrangement) : $m->styles as $path)
@@ -149,6 +154,18 @@ final class ThemeAssets
 		$this->lists();
 
 		return $this->dark;
+		}
+
+	/**
+	 * The arrangement the page is drawn in (LOOK Part 3): the one whose sheet
+	 * lists() loads, so the frame layout.tpl writes and the sheet that places
+	 * it never disagree (a faulty active theme gives the default's of both).
+	 */
+	public function arrangement(): string
+		{
+		$this->lists();
+
+		return $this->arrangement;
 		}
 
 	/**

@@ -20,7 +20,7 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Access</h1>
+	@include('admin/title')
 	<div class="access-cols">
 	@include('admin/nav')
 	<div class="page-main access-main">

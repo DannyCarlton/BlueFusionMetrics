@@ -20,12 +20,12 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Access</h1>
+	@include('admin/title')
 	<div class="access-cols">
 	@include('admin/nav')
 	<div class="page-main access-main">
 
-	<h2>File kinds</h2> {{-- word: kinds of computer file --}}
+	<h2 class="said-above">File kinds</h2> {{-- word: kinds of computer file --}}
 	<p class="sub">Which kinds of file can be uploaded, by the ending of their name. Every file is also checked: its content must be what its ending says.</p> {{-- word: computer files --}}
 
 	@if ($notice !== null)

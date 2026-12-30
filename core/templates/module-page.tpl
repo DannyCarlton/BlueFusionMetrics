@@ -96,7 +96,7 @@
 	{!! $html !!} {{-- raw: drawn by the sheet engine, which escapes every value and allows only the page kind's tags --}}
 	@else
 	@if ($head === null)
-	<h1>{{ $title }}</h1>
+	@include('title', ['titleIcon' => 'puzzle', 'titleWords' => $title])
 	@else
 	<h2>{{ $title }}</h2>
 	@endif

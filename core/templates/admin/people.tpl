@@ -17,12 +17,12 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Access</h1>
+	@include('admin/title')
 	<div class="access-cols">
 	@include('admin/nav')
 	<div class="page-main access-main">
 
-	<h2>People</h2>
+	<h2 class="said-above">People</h2>
 	<p class="form-actions"><a class="btn btn-primary" href="{{ $base }}/admin/people/new" data-tour="add-person">@icon('plus-lg')Add a person</a></p>
 
 	<form method="get" action="{{ $base }}/admin/people" class="picker">

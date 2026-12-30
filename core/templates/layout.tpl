@@ -96,7 +96,15 @@
      (::details-content), so the bar reads in one row as before. The
      unread count is printed twice: on the Menu button, for a phone, and
      beside Notifications; notifications.js keeps both. Logged out, the
-     bar holds the name and "Log in" only, with no Menu. --}}
+     bar holds the name and "Log in" only, with no Menu.
+
+     Two frames (LOOK Part 3): the theme in use names its arrangement
+     ($arrangement, ThemeAssets). "top" draws the bar below; "side" draws
+     frame-side.tpl's header and menu at the left instead, and puts the page
+     in <div id="page"> (where Skip the menu leads). Everything else here
+     (the head, the "Acting for" banner, the page) is the same for both.
+     An engine made outside services.php draws "top". switcher.js belongs to
+     the bar's {Projects} button, menu.js to the side menu. --}}
 <!doctype html>
 @if ($currentUser !== null && $currentUser->look !== null)
 <html lang="en" data-bs-theme="{{ $currentUser->look }}">
@@ -117,7 +125,11 @@
 <script src="{{ $src }}" defer></script>
 @endforeach
 @if ($currentUser !== null)
+@if (($arrangement ?? 'top') === 'side')
+<script src="{{ bfm_asset($base, 'js/menu.js') }}" defer></script>
+@else
 <script src="{{ bfm_asset($base, 'js/switcher.js') }}" defer></script>
+@endif
 <script src="{{ bfm_asset($base, 'js/notifications.js') }}" data-count-url="{{ $base }}/notifications/count" defer></script>
 @if ($actingFor === null && ($tourOn ?? false))
 <script src="{{ bfm_asset($base, 'js/tour.js') }}" data-steps-url="{{ $base }}/tour/steps" data-close-url="{{ $base }}/tour/close" data-page="{{ $pageName ?? '' }}" defer></script>
@@ -127,6 +139,11 @@
 <script src="{{ bfm_asset($base, 'js/cron.js') }}" data-url="{{ $base }}/cron/run" defer></script>
 @endif
 </head>
+@if (($arrangement ?? 'top') === 'side')
+<body class="arranged-side{{ $currentUser !== null ? ' has-menu' : '' }}{{ ($sideMenu['hidden'] ?? false) ? ' menu-hidden' : '' }}">
+@include('frame-side')
+<div class="site-page" id="page" tabindex="-1">
+@else
 <body>
 <header class="site-bar navbar navbar-expand-md{{ $siteLogo !== null ? ' has-logo' : '' }}">
 	@if ($siteLogo !== null)
@@ -168,6 +185,7 @@
 	</nav>
 	@endif
 </header>
+@endif
 @if ($actingFor !== null)
 <div class="acting-banner" role="status">
 	<span>Acting for <strong>{{ $actingFor['name'] }}</strong></span>
@@ -178,5 +196,8 @@
 </div>
 @endif
 @yield('content')
+@if (($arrangement ?? 'top') === 'side')
+</div>
+@endif
 </body>
 </html>

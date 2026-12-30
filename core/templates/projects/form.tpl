@@ -44,7 +44,7 @@
 @section('content')
 <main class="boot account">
 	@if ($creating)
-	<h1>New {{ $kind !== null ? $kind['label'] : bfm_label('project', false, true) }}</h1>
+	@include('title', ['titleIcon' => 'plus-lg', 'titleWords' => 'New ' . ($kind !== null ? $kind['label'] : bfm_label('project', false, true))])
 	@if ($parent !== null)
 	<p class="sub">Inside "{{ $parent['path'] }}".</p>
 	@endif

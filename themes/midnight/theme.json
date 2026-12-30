@@ -1,0 +1,12 @@
+{
+	"name": "midnight",
+	"title": "Midnight",
+	"version": "1.0.0",
+	"description": "The menu down the left, menu and header in a navy close to black, on a plain light gray page. The strongest contrast between frame and page.",
+	"author": "Carlton Web Development",
+	"licence": "Apache-2.0",
+	"needs": "1.3.1",
+	"styles": ["css/midnight.css"],
+	"dark": true,
+	"arrangement": "side"
+}

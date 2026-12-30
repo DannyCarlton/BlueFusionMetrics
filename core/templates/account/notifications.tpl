@@ -26,7 +26,7 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Your account</h1>
+	@include('title', ['titleIcon' => 'person-circle', 'titleWords' => 'Your account'])
 	@include('account/nav')
 
 	@if ($notice !== null)

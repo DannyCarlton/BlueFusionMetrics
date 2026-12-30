@@ -788,6 +788,52 @@ return static function (array $config): \Closure
 
 				return $styles;
 				});
+			// LOOK Part 3: the arrangement the theme in use asks for ("top" or
+			// "side"), which layout.tpl draws its frame from; "top" on any fault.
+			$engine->share('arrangement', static function () use ($c): string
+				{
+				try
+					{
+					return $c->get(ThemeAssets::class)->arrangement();
+					}
+				catch (\Throwable)
+					{
+					return \Bfm\Core\Template\ThemeManifest::ARRANGEMENTS[0];
+					}
+				});
+
+			// LOOK Part 3: what the side menu shows beside its fixed links: the
+			// projects opened last, and whether the person hid the menu in this
+			// browser (menu.js keeps that in a cookie of its own, so the page
+			// is drawn right at once). Null in the "top" arrangement and for a
+			// visitor; an empty list on any fault: a menu must never break a page.
+			$engine->share('sideMenu', static function () use ($c): ?array
+				{
+				$session = $c->get(SessionContext::class);
+
+				try
+					{
+					if (!$session->isResolved() || $session->user() === null || $c->get(ThemeAssets::class)->arrangement() !== 'side')
+						{
+						return null;
+						}
+					}
+				catch (\Throwable)
+					{
+					return null;
+					}
+
+				try
+					{
+					$opened = $c->get(ProjectService::class)->openedLast();
+					}
+				catch (\Throwable)
+					{
+					$opened = [];
+					}
+
+				return ['opened' => $opened, 'hidden' => ($_COOKIE['bfm_menu'] ?? '') === 'hidden'];
+				});
 			$engine->share('themeScripts', static fn (): array => $c->get(ThemeAssets::class)->urls($base)['scripts']);
 			$engine->share('coreAssets', static fn (): string => ThemeAssets::coreAssets($base));
 

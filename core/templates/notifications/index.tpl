@@ -23,7 +23,7 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Notifications</h1>
+	@include('title', ['titleIcon' => 'bell', 'titleWords' => 'Notifications'])
 	<p class="sub">What you were told about, newest first. Opening something marks it read.
 		<a href="{{ $base }}/account/notifications">Email me about…</a></p>
 

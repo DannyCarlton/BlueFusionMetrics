@@ -1,0 +1,98 @@
+/*
+ * The Midnight theme (LOOK Part 3, 2026-12-29): colors only, on the "side"
+ * arrangement. Written by devstatus/scripts/look-p3-themes/gentheme.py from
+ * the sample page's colors (Danny 12-29); never edited by hand.
+ *
+ * Every setting it changes is in all three blocks, the two dark ones the
+ * same (ThemeTokens' light-only rule). Everything else is tokens.css's and
+ * arrange-side.css's.
+ */
+
+:root {
+  --bfm-bg: #f0f2f5;
+  --bfm-surface: #ffffff;
+  --bfm-surface-sunk: #f6f7f9;
+  --bfm-line: #dfe3e9;
+  --bfm-line-strong: #bcc4cf;
+  --bfm-accent: #1a5fd6;
+  --bfm-accent-ink: #ffffff;
+  --bfm-link: #1553bd;
+  --bfm-link-hover: #0d3c8f;
+  --bfm-focus: #1a5fd6;
+  --bfm-bar-bg: #0b1830;
+  --bfm-bar-ink: #ffffff;
+  --bfm-bar-link: #cfdaec;
+  --bfm-bar-link-hover: #ffffff;
+  --bfm-bar-line: #22324f;
+  --bfm-bar-muted: #a7b7d1;
+  --bfm-menu-bg: #0b1830;
+  --bfm-menu-ink: #ffffff;
+  --bfm-menu-link: #cfdaec;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-muted: #97a9c6;
+  --bfm-menu-line: #22324f;
+  --bfm-menu-here: #1b3259;
+  --bfm-mark: #ff9326;
+  --bfm-count-bg: #ff9326;
+  --bfm-count-ink: #1d1000;
+}
+
+:root[data-bs-theme="dark"] {
+  --bfm-bg: #0d1118;
+  --bfm-surface: #161c26;
+  --bfm-surface-sunk: #1d2532;
+  --bfm-line: #283243;
+  --bfm-line-strong: #3d4a5f;
+  --bfm-accent: #5a9bff;
+  --bfm-accent-ink: #09101b;
+  --bfm-link: #8cb9ff;
+  --bfm-link-hover: #b9d5ff;
+  --bfm-focus: #8cb9ff;
+  --bfm-bar-bg: #070c15;
+  --bfm-bar-ink: #ffffff;
+  --bfm-bar-link: #ccd9ee;
+  --bfm-bar-link-hover: #ffffff;
+  --bfm-bar-line: #1d2940;
+  --bfm-bar-muted: #a3b4ce;
+  --bfm-menu-bg: #070c15;
+  --bfm-menu-ink: #ffffff;
+  --bfm-menu-link: #ccd9ee;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-muted: #93a5c1;
+  --bfm-menu-line: #1d2940;
+  --bfm-menu-here: #17233a;
+  --bfm-mark: #ff9a33;
+  --bfm-count-bg: #ff9a33;
+  --bfm-count-ink: #1d1000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) {
+    --bfm-bg: #0d1118;
+    --bfm-surface: #161c26;
+    --bfm-surface-sunk: #1d2532;
+    --bfm-line: #283243;
+    --bfm-line-strong: #3d4a5f;
+    --bfm-accent: #5a9bff;
+    --bfm-accent-ink: #09101b;
+    --bfm-link: #8cb9ff;
+    --bfm-link-hover: #b9d5ff;
+    --bfm-focus: #8cb9ff;
+    --bfm-bar-bg: #070c15;
+    --bfm-bar-ink: #ffffff;
+    --bfm-bar-link: #ccd9ee;
+    --bfm-bar-link-hover: #ffffff;
+    --bfm-bar-line: #1d2940;
+    --bfm-bar-muted: #a3b4ce;
+    --bfm-menu-bg: #070c15;
+    --bfm-menu-ink: #ffffff;
+    --bfm-menu-link: #ccd9ee;
+    --bfm-menu-link-hover: #ffffff;
+    --bfm-menu-muted: #93a5c1;
+    --bfm-menu-line: #1d2940;
+    --bfm-menu-here: #17233a;
+    --bfm-mark: #ff9a33;
+    --bfm-count-bg: #ff9a33;
+    --bfm-count-ink: #1d1000;
+  }
+}

@@ -120,6 +120,56 @@
 		display: block;
 		}
 
+	/* The "side" arrangement (LOOK Part 3): its header and menu are the
+	   .site-bar above; the title is a plain heading, with no tile and no
+	   rounded box top under it, and the page needs no room for the menu. */
+	.skip-link,
+	.title-tile
+		{
+		display: none !important;
+		}
+
+	.site-page,
+	.has-menu .site-page
+		{
+		padding: 0;
+		}
+
+	.arranged-side .site-bar.has-logo
+		{
+		position: static;
+		height: auto;
+		}
+
+	.arranged-side .site-bar::after,
+	.arranged-side main.boot > :is(.page-title, .project-head):first-child::after
+		{
+		content: none;
+		}
+
+	.arranged-side main.boot > :is(.page-title, .project-head):first-child
+		{
+		margin: 0;
+		background: #fff;
+		}
+
+	/* What follows the title was drawn up over the box's rounded top. */
+	.arranged-side main.boot > :is(.page-title, .project-head):first-child ~ *
+		{
+		margin-top: 0.75rem !important;
+		}
+
+	.arranged-side :is(.page-main, .page-side)
+		{
+		padding: 0;
+		border: 0;
+		}
+
+	.arranged-side :is(.page-cols, .access-cols)
+		{
+		margin: 0;
+		}
+
 	/* The Access area's menu (M3 Part 5c): left off; its content full width. */
 	.access-menu
 		{

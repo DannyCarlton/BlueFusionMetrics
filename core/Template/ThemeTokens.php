@@ -50,6 +50,8 @@ final class ThemeTokens
 		'--bfm-bad', '--bfm-bad-ink', '--bfm-bad-soft', '--bfm-info', '--bfm-info-ink', '--bfm-info-soft',
 		'--bfm-note-bg', '--bfm-note-line', '--bfm-note-ink',
 		'--bfm-bar-bg', '--bfm-bar-ink', '--bfm-bar-link', '--bfm-bar-link-hover', '--bfm-bar-line', '--bfm-bar-muted',
+		'--bfm-menu-bg', '--bfm-menu-ink', '--bfm-menu-link', '--bfm-menu-link-hover', '--bfm-menu-muted', '--bfm-menu-line', '--bfm-menu-here',
+		'--bfm-mark', '--bfm-count-bg', '--bfm-count-ink',
 		'--bfm-project-red', '--bfm-project-orange', '--bfm-project-amber', '--bfm-project-yellow', '--bfm-project-lime',
 		'--bfm-project-green', '--bfm-project-teal', '--bfm-project-cyan', '--bfm-project-blue', '--bfm-project-indigo',
 		'--bfm-project-purple', '--bfm-project-gray',
@@ -60,10 +62,10 @@ final class ThemeTokens
 
 	/** Sizes, fonts and timing: in the light block (they do not change with dark). */
 	public const SIZES = [
-		'--bfm-font', '--bfm-font-mono',
+		'--bfm-font', '--bfm-font-head', '--bfm-font-mono',
 		'--bfm-text-xs', '--bfm-text-sm', '--bfm-text-base', '--bfm-text-lg', '--bfm-h1', '--bfm-h2', '--bfm-h3',
 		'--bfm-line-height', '--bfm-line-height-tight', '--bfm-focus-width',
-		'--bfm-frame-width', '--bfm-side-width', '--bfm-page-width', '--bfm-column-width',
+		'--bfm-frame-width', '--bfm-menu-width', '--bfm-side-width', '--bfm-page-width', '--bfm-column-width',
 		'--bfm-box-pad', '--bfm-head-bar-height', '--bfm-head-bar-size', '--bfm-side-bar-height', '--bfm-side-bar-size',
 		'--bfm-space-1', '--bfm-space-2', '--bfm-space-3', '--bfm-space-4', '--bfm-space-6',
 		'--bfm-radius-sm', '--bfm-radius', '--bfm-radius-lg',
@@ -116,6 +118,19 @@ final class ThemeTokens
 			{
 			$out[] = [$fg, '--bfm-bar-bg', $t];
 			}
+
+		// The side menu (LOOK Part 3): its words on its own color, and on the
+		// patch behind the page you are on and the link under the pointer;
+		// that page's mark, and the count of unread notifications.
+		foreach (['--bfm-menu-ink', '--bfm-menu-link', '--bfm-menu-link-hover'] as $fg)
+			{
+			$out[] = [$fg, '--bfm-menu-bg', $t];
+			$out[] = [$fg, '--bfm-menu-here', $t];
+			}
+
+		$out[] = ['--bfm-menu-muted', '--bfm-menu-bg', $t];
+		$out[] = ['--bfm-mark', '--bfm-menu-here', $m];
+		$out[] = ['--bfm-count-ink', '--bfm-count-bg', $t];
 
 		foreach (self::COLORS as $c)
 			{

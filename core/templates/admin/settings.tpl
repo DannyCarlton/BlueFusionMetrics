@@ -38,12 +38,12 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Access</h1>
+	@include('admin/title')
 	<div class="access-cols">
 	@include('admin/nav')
 	<div class="page-main access-main">
 
-	<h2>General</h2>
+	<h2 class="said-above">General</h2>
 	<p class="sub">Login lengths and the lockout are on the <a href="{{ $base }}/admin/settings/logins">Logins</a> tab; file sizes, links and kinds on <a href="{{ $base }}/admin/settings/files">{{ bfm_label('file', true) }}</a> and <a href="{{ $base }}/admin/settings/file-kinds">File kinds</a>.</p> {{-- word: computer file sizes and kinds --}}
 
 	@if ($notice !== null)

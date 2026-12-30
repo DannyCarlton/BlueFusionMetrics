@@ -648,7 +648,7 @@ try
 		implode(' | ', $f));
 	$b = ThemeTokens::blocks($zqCss);
 	$check('the test theme sets only what it changes, in all three blocks', count($b['light']) === 4 && $b['dark'] === $b['device'], json_encode($b));
-	foreach (['tokens.css', 'app.css', 'arrange-top.css', 'print.css', 'password-field.css', 'tooltip.css'] as $file)
+	foreach (['tokens.css', 'app.css', 'arrange-top.css', 'arrange-side.css', 'print.css', 'password-field.css', 'tooltip.css'] as $file)
 		{
 		$stray = ThemeTokens::strayColors((string) file_get_contents($dcss . $file));
 		$check('no color outside the settings in ' . $file, $stray === [], implode(', ', $stray));
@@ -965,6 +965,135 @@ try
 		preg_match('~html:root,\s*html:root\[data-bs-theme\],\s*html:root:not\(\[data-bs-theme="light"\]\)\s*\{[^}]*--bfm-ink-muted:\s*#333~', $printCss) === 1);
 	$check('print.css: printed headings drop the heading bars by the bars\' own selectors (M3 Part 6d)',
 		preg_match('~main\.boot > section > h2:first-child:not\(\.visually-hidden\),[^{]*\{[^}]*background:\s*#fff~', $printCss) === 1);
+
+
+	// ------------------------------------------------------------ the "side" arrangement
+	// LOOK Part 3: the menu down the left. The theme's one word picks the
+	// sheet and the frame together; the frame itself, drawn by the real
+	// layout for a person, a visitor and an Access page; the navy themes.
+	echo "The side arrangement (LOOK Part 3)\n";
+
+	$twrite('themes/zqside/theme.json', (string) json_encode(['name' => 'zqside', 'arrangement' => 'side'] + $good));
+	$twrite('public/themes/zqside/css/colors.css', '/* side */');
+	$sa = new ThemeAssets($troot, 'zqside', $coreVersion);
+	$l  = $sa->lists()['styles'];
+	$check('a side theme: arrange-side.css loads and arrange-top.css does not', in_array('themes/default/css/arrange-side.css', $l, true)
+		&& !in_array('themes/default/css/arrange-top.css', $l, true), json_encode($l));
+	$check('arrangement(): the active theme\'s; "top" for the default, for one that names none, and for a faulty one', $sa->arrangement() === 'side'
+		&& (new ThemeAssets($troot, 'default', $coreVersion))->arrangement() === 'top' && (new ThemeAssets($troot, 'zqcolors', $coreVersion))->arrangement() === 'top'
+		&& (new ThemeAssets($troot, 'nothere', $coreVersion))->arrangement() === 'top');
+
+	$sideSheets = [];
+	foreach ($real['manifest'] !== null ? ThemeAssets::shared($real['manifest'], 'side') : [] as $f)
+		{
+		$sideSheets[] = (string) file_get_contents($base . '/public/themes/default/' . $f);
+		}
+	$f = ThemeTokens::check($sideSheets, true);
+	$check('the side arrangement on the standard colors sets every setting and reads', $f === [], implode(' | ', $f));
+	$u = ModuleClasses::unstyled($sideSheets);
+	$check('the side arrangement styles every class a module\'s page may use', $u === [], implode(', ', $u));
+
+	foreach (['navy' => '#14284a', 'midnight' => '#0b1830', 'navy-blue' => '#16305f'] as $name => $menuBg)
+		{
+		$m   = ThemeManifest::load($base, $name, $coreVersion);
+		$own = $m['manifest'] === null ? [] : array_map(static fn (string $f): string => (string) file_get_contents($base . '/public/themes/' . $name . '/' . $f), $m['manifest']->styles);
+		$f   = ThemeTokens::check(array_merge($sideSheets, $own), true, count($sideSheets));
+		$b   = ThemeTokens::blocks($own[0] ?? '');
+		$check('the ' . $name . ' theme: colors only, menu at the left, the same settings in all three blocks, light and dark read', $m['manifest'] !== null
+			&& $m['manifest']->arrangement === 'side' && $m['manifest']->dark && count($own) === 1 && !is_dir($base . '/themes/' . $name . '/templates')
+			&& ($b['light']['--bfm-menu-bg'] ?? '') === $menuBg && array_keys($b['light']) === array_keys($b['dark']) && $b['dark'] === $b['device']
+			&& $f === [], implode(' | ', array_merge($m['faults'], $f)));
+		}
+
+	$tcase('a menu link too faint on the page you are on (LOOK Part 3)', ':root{--bfm-menu-link:#6f86ab}', '--bfm-menu-link #6f86ab on --bfm-menu-here');
+	$tcase('a count that cannot be read', ':root{--bfm-count-ink:#ffffff}', '--bfm-count-ink #ffffff on --bfm-count-bg');
+
+	// The frame, from the real templates.
+	$se = new Engine(new ThemeResolver($base, 'navy'), new Compiler(), $troot . '/cache');
+	$se->setFormSecretSource(static fn (): string => 'S', static fn (): ?string => null);
+	$se->setIconSprite('/sub/icons.svg');
+	$who = (object) ['look' => 'dark', 'displayName' => 'Ana <b>'];
+	$set = static function (array $over) use ($se, $shared, $who): void
+		{
+		foreach ($over + ['currentUser' => $who, 'arrangement' => 'side', 'notifyCount' => 3, 'pageName' => 'project', 'canRoles' => true, 'canPeople' => true,
+			'canSettings' => true, 'canLook' => true, 'canModules' => false, 'canModuleSettings' => false, 'canUpdates' => false, 'canLog' => false,
+			'searchBox' => ['project' => ['id' => 7, 'name' => 'Seven']],
+			'sideMenu' => ['opened' => [['id' => 7, 'name' => 'Seven', 'color' => 'teal'], ['id' => 8, 'name' => 'Eight & <i>', 'color' => null]], 'hidden' => false]] + $shared as $k => $v)
+			{
+			$se->share($k, static fn () => $v);
+			}
+		};
+	$words = static fn (string $h): string => trim((string) preg_replace('~\s+~', ' ', html_entity_decode(strip_tags($h))));
+	$menu  = static fn (string $h): string => (string) strstr((string) strstr($h, '<nav class="side-menu"'), '</nav>', true);
+	$draw  = static fn (string $tpl, array $data = []): string => $se->render($tpl, $data);
+
+	$set([]);
+	$html = $draw('title', ['titleIcon' => 'bell', 'titleWords' => 'A & B']);
+	$check('title: beside a tile in "side", with nothing above it unless given', str_contains($html, '<header class="page-title">') && str_contains($html, '#bell')
+		&& str_contains($html, 'A &amp; B</span></h1>') && !str_contains($html, 'class="path"'), $html);
+	$html = $draw('errors/error', ['status' => 404, 'reason' => 'Not Found', 'message' => 'm', 'reference' => '', 'detail' => []]);
+	$nav  = $menu($html);
+	$check('frame: the side header and menu in place of the top bar; the page inside #page', str_contains($html, '<body class="arranged-side has-menu">')
+		&& !str_contains($html, 'navbar') && !str_contains($html, 'switcher.js') && str_contains($html, 'js/menu.js')
+		&& strpos($html, 'id="page"') < strpos($html, '<main') && str_contains($html, 'href="#page"') && str_contains($html, 'data-bs-theme="dark"'));
+	$check('menu: {Projects}, the ones opened last in their order, then Access, Help and Log out',
+		preg_match('~\A\S+ Opened last Seven Eight & <i> Access Help Log out\z~', $words($nav)) === 1, $words($nav));
+	$check('menu: names escaped, colors by name, the one you are in marked', str_contains($nav, 'Eight &amp; &lt;i&gt;') && str_contains($nav, 'pcolor pcolor-teal')
+		&& substr_count($nav, 'aria-current') === 1 && str_contains($nav, 'href="/sub/projects/7" aria-current=page'), $nav);
+	$check('frame: the count twice, the name escaped, the search box searching the project, the tour\'s two marks, Log out a form with its secret',
+		substr_count($html, 'data-notify-count') === 2 && str_contains($html, 'Ana &lt;b&gt;') && str_contains($html, '<input type="hidden" name="project" value="7">')
+		&& str_contains($nav, 'data-tour="top-access"') && str_contains($nav, 'data-tour="help-link"')
+		&& preg_match('~<form method="post" action="/sub/logout"[^>]*>\s*<input type="hidden" name="_csrf" value="S">~', $nav) === 1);
+
+	$set(['pageName' => 'files']);
+	$check('menu: on a page inside a project it is marked as where you are, not as this page', str_contains($menu($draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []])),
+		'href="/sub/projects/7" aria-current=true'));
+	$set(['sideMenu' => ['opened' => [], 'hidden' => true], 'pageName' => 'home', 'searchBox' => ['project' => null]]);
+	$html = $draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []]);
+	$check('menu hidden by the person: the page is drawn so, the button says Show menu', str_contains($html, '<body class="arranged-side has-menu menu-hidden">')
+		&& preg_match('~data-menu-switch[^>]*aria-expanded="false">Show menu</button>~', $html) === 1);
+	$check('menu: nothing opened yet: no "Opened last"', !str_contains($html, 'Opened last') && str_contains($menu($html), 'href="/sub/projects" aria-current=page'));
+
+	$set(['currentUser' => null, 'sideMenu' => null, 'searchBox' => null, 'notifyCount' => 0]);
+	$html = $draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []]);
+	$check('frame for a visitor: the name, Help and Log in; no menu, no script of it', str_contains($html, '<body class="arranged-side">') && str_contains($html, 'href="/sub/login">Log in</a>')
+		&& !str_contains($html, 'side-menu') && !str_contains($html, 'menu.js') && !str_contains($html, 'skip-link'));
+
+	$set(['actingFor' => ['name' => 'Pip']]);
+	$html = $draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []]);
+	$check('frame: the "Acting for" banner is on the page', strpos($html, 'acting-banner') > strpos($html, 'id="page"') && str_contains($html, 'Acting for <strong>Pip</strong>'));
+
+	// An Access page: its groups are in the site's menu, its name is the title.
+	$set([]);
+	$twrite('themes/zqacc/templates/zqacc.tpl', "@extends('layout')\n@section('content')\n<main class=\"boot account\">\n@include('admin/title')\n<div class=\"access-cols\">\n@include('admin/nav')\n</div>\n</main>\n@endsection");
+	foreach (['layout', 'frame-side', 'title', 'admin/title', 'admin/nav', 'admin/groups'] as $t)
+		{
+		$twrite('core/templates/' . $t . '.tpl', (string) file_get_contents($base . '/core/templates/' . $t . '.tpl'));
+		}
+	$se   = new Engine(new ThemeResolver($troot, 'zqacc'), new Compiler(), $troot . '/cache');
+	$se->setFormSecretSource(static fn (): string => 'S', static fn (): ?string => null);
+	$se->setIconSprite('/sub/icons.svg');
+	$acc = static function (string $arrangement) use ($se, $shared, $who): string
+		{
+		foreach (['currentUser' => $who, 'arrangement' => $arrangement, 'pageName' => 'roles', 'canRoles' => true, 'canPeople' => true, 'canSettings' => false, 'canLook' => false,
+			'canModules' => false, 'canModuleSettings' => false, 'canUpdates' => false, 'canLog' => true, 'searchBox' => ['project' => null],
+			'sideMenu' => $arrangement === 'side' ? ['opened' => [['id' => 7, 'name' => 'Seven', 'color' => null]], 'hidden' => false] : null] + $shared as $k => $v)
+			{
+			$se->share($k, static fn () => $v);
+			}
+
+		return $se->render('zqacc', ['tab' => 'roles']);
+		};
+	$html = $acc('side');
+	$nav  = $menu($html);
+	$check('an Access page in "side": its groups in the site\'s menu in place of the ones opened last, the page\'s own marked', str_contains($nav, 'People and access')
+		&& str_contains($nav, 'Site log') && !str_contains($nav, 'Opened last') && !str_contains($nav, 'Seven') && substr_count($nav, 'aria-current=page') === 1
+		&& !str_contains((string) strstr($html, '<main'), 'access-menu'), $words($nav));
+	$check('an Access page in "side": its own name as the title, Access above it', $words((string) strstr((string) strstr($html, '<header class="page-title">'), '</header>', true)) === 'Access › Roles and Limits Roles and Limits',
+		$words((string) strstr($html, '<main')));
+	$html = $acc('top');
+	$check('the same page in "top": Access as the title and its own menu, as before', str_contains($html, '<h1>Access</h1>') && str_contains($html, '<nav class="access-menu" aria-label="Access">')
+		&& str_contains($html, '<span class="access-menu-here">Roles and Limits</span>') && str_contains($html, 'switcher.js') && !str_contains($html, 'page-title') && str_contains($html, "<body>\n"));
 
 
 	// ------------------------------------------------------------ the accent color

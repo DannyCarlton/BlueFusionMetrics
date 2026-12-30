@@ -521,6 +521,17 @@ try
 	$visits = (int) $q('SELECT COUNT(*) FROM project_visits WHERE account_id = :a AND user_id = :u AND project_id = :p', ['a' => $accountId, 'u' => $s1, 'p' => $projA])->fetchColumn();
 	$check('visits: one row however often it is opened', $visits === 1);
 	$check('visits: the switcher puts it first', ($as($s1)['projects']->switcher()[0]['id'] ?? 0) === $projA);
+	// The side menu's list (LOOK Part 3).
+	$opened = $as($s1)['projects']->openedLast();
+	$check('visits: opened last, newest first, with its name and color', ($opened[0]['id'] ?? 0) === $projA && array_keys($opened[0]) === ['id', 'name', 'color']
+		&& $opened[0]['name'] !== '' && count($opened) <= 10, json_encode($opened));
+	$q('INSERT INTO project_visits (account_id, user_id, project_id, visited_at) VALUES (:a, :u, :p, NOW() + INTERVAL 1 MINUTE)
+		ON DUPLICATE KEY UPDATE visited_at = VALUES(visited_at)', ['a' => $accountId, 'u' => $cl, 'p' => $draft]);
+	$check('visits: one the person can no longer see is left out of it', !in_array($draft, array_column($as($cl)['projects']->openedLast(), 'id'), true));
+	$q('UPDATE projects SET archived_at = NOW() WHERE account_id = :a AND id = :p', ['a' => $accountId, 'p' => $projA]);
+	$check('visits: an archived one is left out of it', !in_array($projA, array_column($as($s1)['projects']->openedLast(), 'id'), true));
+	$q('UPDATE projects SET archived_at = NULL WHERE account_id = :a AND id = :p', ['a' => $accountId, 'p' => $projA]);
+	$q('DELETE FROM project_visits WHERE account_id = :a AND user_id = :u', ['a' => $accountId, 'u' => $cl]);
 
 	// The tree helper.
 	$t = ['1' => ['id' => 1, 'parentId' => null, 'name' => 'A'], '2' => ['id' => 2, 'parentId' => 1, 'name' => 'B'], '3' => ['id' => 3, 'parentId' => 2, 'name' => 'C']];

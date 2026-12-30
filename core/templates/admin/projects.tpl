@@ -12,12 +12,12 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Access</h1>
+	@include('admin/title')
 	<div class="access-cols">
 	@include('admin/nav')
 	<div class="page-main access-main">
 
-	<h2>All {{ bfm_label('project', true, true) }}</h2>
+	<h2 class="said-above">All {{ bfm_label('project', true, true) }}</h2>
 
 	@if ($projects === [])
 	<p class="current-value">No {{ bfm_label('project', true, true) }} you can see yet.</p>

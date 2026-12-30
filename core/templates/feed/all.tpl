@@ -10,7 +10,7 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Activity</h1>
+	@include('title', ['titleIcon' => 'activity', 'titleWords' => 'Activity'])
 	<p class="sub">Changes in every {{ bfm_label('project', false, true) }} you can see. <a href="{{ $base }}/">Back to {{ bfm_label('project', true, true) }}</a></p>
 
 	@include('feed/filters')

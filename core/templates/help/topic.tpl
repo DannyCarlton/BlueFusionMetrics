@@ -12,7 +12,7 @@
 
 @section('content')
 <main class="boot account help-page help-topic">
-	<h1>{{ $t['title'] }}</h1>
+	@include('title', ['titleIcon' => 'question-circle', 'titleWords' => $t['title']])
 	<p class="help-trail"><a href="{{ $base }}/help">@icon('question-circle')Help</a> &rsaquo; <a href="{{ $t['group']['href'] }}">{{ $t['group']['title'] }}</a></p>
 
 	@if ($t['tour'] ?? false)

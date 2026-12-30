@@ -7,7 +7,7 @@
 
 @section('content')
 <main class="boot account">
-	<h1>Archived {{ bfm_label('project', true, true) }}</h1>
+	@include('title', ['titleIcon' => 'archive', 'titleWords' => 'Archived ' . bfm_label('project', true, true)])
 	<p class="sub">Archived {{ bfm_label('project', true, true) }} can be seen but not changed. Open one to unarchive it.</p>
 
 	@if ($rows === [])

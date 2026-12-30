@@ -7,6 +7,8 @@
                      'setup'
      The tabs follow $head['can']; each page checks again on the server.
      Details and Setup are hidden while archived: nothing can change then.
+     In the "side" arrangement (LOOK Part 3) the project's color is a round
+     tile with an icon before its name, in place of the small square.
      @plugins('project.tabs') (M1 Part 6 step 14): tabs modules add, after
      core's, on every page that has this header; $head['kind'] is the
      project's kind or null (M1 Part 13 step 23b: null too while the kind's
@@ -20,7 +22,9 @@
 	<p class="path">{{ $head['path'] }}</p>
 	@endif
 	<h1>
-		@if ($head['color'] !== null)
+		@if (($arrangement ?? 'top') === 'side')
+		<span class="title-tile{{ $head['color'] !== null ? ' pcolor-' . $head['color'] : '' }}">@icon('kanban')</span> {{-- icon: the name follows --}}
+		@elseif ($head['color'] !== null)
 		<span class="pcolor pcolor-{{ $head['color'] }}" title="{{ ucfirst($head['color']) }}" aria-hidden="true"></span>
 		@endif
 		{{ $head['name'] }}
