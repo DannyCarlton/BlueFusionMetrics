@@ -103,8 +103,9 @@
      frame-side.tpl's header and menu at the left instead, and puts the page
      in <div id="page"> (where Skip the menu leads). Everything else here
      (the head, the "Acting for" banner, the page) is the same for both.
-     An engine made outside services.php draws "top". switcher.js belongs to
-     the bar's {Projects} button, menu.js to the side menu. --}}
+     An engine made outside services.php draws "top". switcher.js works the
+     bar's {Projects} button and the side menu's "Find {projects}" line;
+     menu.js is the side menu's own. --}}
 <!doctype html>
 @if ($currentUser !== null && $currentUser->look !== null)
 <html lang="en" data-bs-theme="{{ $currentUser->look }}">
@@ -127,9 +128,8 @@
 @if ($currentUser !== null)
 @if (($arrangement ?? 'top') === 'side')
 <script src="{{ bfm_asset($base, 'js/menu.js') }}" defer></script>
-@else
-<script src="{{ bfm_asset($base, 'js/switcher.js') }}" defer></script>
 @endif
+<script src="{{ bfm_asset($base, 'js/switcher.js') }}" defer></script>
 <script src="{{ bfm_asset($base, 'js/notifications.js') }}" data-count-url="{{ $base }}/notifications/count" defer></script>
 @if ($actingFor === null && ($tourOn ?? false))
 <script src="{{ bfm_asset($base, 'js/tour.js') }}" data-steps-url="{{ $base }}/tour/steps" data-close-url="{{ $base }}/tour/close" data-page="{{ $pageName ?? '' }}" defer></script>

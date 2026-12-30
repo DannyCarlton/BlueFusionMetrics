@@ -1034,10 +1034,10 @@ try
 	$html = $draw('errors/error', ['status' => 404, 'reason' => 'Not Found', 'message' => 'm', 'reference' => '', 'detail' => []]);
 	$nav  = $menu($html);
 	$check('frame: the side header and menu in place of the top bar; the page inside #page', str_contains($html, '<body class="arranged-side has-menu">')
-		&& !str_contains($html, 'navbar') && !str_contains($html, 'switcher.js') && str_contains($html, 'js/menu.js')
+		&& !str_contains($html, 'navbar') && str_contains($html, 'js/switcher.js') && str_contains($html, 'js/menu.js')
 		&& strpos($html, 'id="page"') < strpos($html, '<main') && str_contains($html, 'href="#page"') && str_contains($html, 'data-bs-theme="dark"'));
-	$check('menu: {Projects}, the ones opened last in their order, then Access, Help and Log out',
-		preg_match('~\A\S+ Opened last Seven Eight & <i> Access Help Log out\z~', $words($nav)) === 1, $words($nav));
+	$check('menu: {Projects}, the ones opened last in their order, the line that finds others, then Access, Help and Log out',
+		preg_match('~\A\S+ Opened last Seven Eight & <i> Find \S+ Access Help Log out\z~', $words($nav)) === 1, $words($nav));
 	$check('menu: names escaped, colors by name, the one you are in marked', str_contains($nav, 'Eight &amp; &lt;i&gt;') && str_contains($nav, 'pcolor pcolor-teal')
 		&& substr_count($nav, 'aria-current') === 1 && str_contains($nav, 'href="/sub/projects/7" aria-current=page'), $nav);
 	$check('frame: the count twice, the name escaped, the search box searching the project, the tour\'s two marks, Log out a form with its secret',
@@ -1089,6 +1089,7 @@ try
 	$check('an Access page in "side": its groups in the site\'s menu in place of the ones opened last, the page\'s own marked', str_contains($nav, 'People and access')
 		&& str_contains($nav, 'Site log') && !str_contains($nav, 'Opened last') && !str_contains($nav, 'Seven') && substr_count($nav, 'aria-current=page') === 1
 		&& !str_contains((string) strstr($html, '<main'), 'access-menu'), $words($nav));
+	$check('menu: the line that finds a project is on an Access page too, and leads to the list without a script', preg_match('~<li class="switcher"><a href="/sub/projects" data-switcher-url="/sub/projects/switcher" data-switcher-all="All [^"]+" data-switcher-find="Find [^"]+ by name">~', $nav) === 1, $nav);
 	$check('an Access page in "side": its own name as the title, Access above it', $words((string) strstr((string) strstr($html, '<header class="page-title">'), '</header>', true)) === 'Access › Roles and Limits Roles and Limits',
 		$words((string) strstr($html, '<main')));
 	$html = $acc('top');

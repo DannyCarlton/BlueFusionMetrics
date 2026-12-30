@@ -499,6 +499,59 @@ h4
 	margin: 0;
 	}
 
+/* "Find projects": the list opens under its line, in the menu, as a box of the page's own colors. */
+.side-menu .switcher-panel
+	{
+	position: static;
+	box-sizing: border-box;
+	width: auto;
+	margin: 0.35rem 0 0.5rem;
+	color: var(--bfm-ink);
+	font-family: var(--bfm-font);
+	font-weight: 400;
+	}
+
+.side-menu .switcher-panel a,
+.side-menu .switcher-panel a:hover
+	{
+	display: block;
+	padding: 0.35rem 0.45rem;
+	border-left: 0;
+	border-radius: var(--bfm-radius-sm);
+	background: none;
+	color: var(--bfm-ink);
+	font-family: var(--bfm-font);
+	font-weight: 400;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+	}
+
+.side-menu .switcher-panel a:hover,
+.side-menu .switcher-panel a[aria-selected="true"]
+	{
+	background: var(--bfm-bg);
+	}
+
+.side-menu .switcher-panel :is(a, input):focus-visible
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-focus);
+	outline-offset: -2px;
+	}
+
+.side-menu .switcher-panel .pcolor
+	{
+	width: 0.7rem;
+	height: 0.7rem;
+	margin: 0 0.4rem 0 0;
+	box-shadow: none;
+	}
+
+.side-menu .switcher-panel .btn-link-plain:is(a, a:hover)
+	{
+	margin: 0.35rem 0 0;
+	color: var(--bfm-link);
+	}
+
 /* A wide window: the details, its content and the panel step aside, so the search box and the person's links are the
    header's own, and the menu stands down the left of the window. */
 @supports selector(::details-content)

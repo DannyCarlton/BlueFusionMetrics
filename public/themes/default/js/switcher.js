@@ -20,6 +20,14 @@
  * closes it. If the list cannot be fetched, the button simply follows the
  * link.
  *
+ * The side menu's "Find projects" line (LOOK, Danny 2026-12-30) is the same
+ * markup with two more attributes, since its words are not the plain word:
+ *
+ *   data-switcher-all    the words of the link under the list ("All projects")
+ *   data-switcher-find   the filter box's name for a screen reader
+ *
+ * There the list opens inside the menu, which is scrolled to show it.
+ *
  * Built with DOM calls only (no innerHTML): every path is text, never
  * markup. No inline styles (the site's CSP); classes from app.css.
  */
@@ -65,7 +73,7 @@
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("role", "combobox");
-    input.setAttribute("aria-label", "Find a " + link.textContent.replace(/s$/, "").toLowerCase());
+    input.setAttribute("aria-label", link.getAttribute("data-switcher-find") || "Find a " + link.textContent.replace(/s$/, "").toLowerCase());
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-controls", uid + "-list");
     input.setAttribute("aria-expanded", "true");
@@ -84,7 +92,7 @@
     var all = document.createElement("a");
     all.href = tree;
     all.className = "btn-link-plain";
-    all.textContent = "All " + link.textContent.toLowerCase();
+    all.textContent = link.getAttribute("data-switcher-all") || "All " + link.textContent.toLowerCase();
 
     panel.appendChild(input);
     panel.appendChild(list);
@@ -108,6 +116,15 @@
       });
       input.setAttribute("aria-activedescendant", items[active].id);
       items[active].scrollIntoView({ block: "nearest" });
+    }
+
+    // In the side menu the panel lies in the menu's own flow: scroll the menu, never the page, until all of it shows.
+    function intoView() {
+      var menu = holder.closest(".side-menu");
+      while (menu && menu.scrollHeight <= menu.clientHeight) { menu = menu.parentElement && menu.parentElement.closest(".site-menu-body"); }
+      if (!menu) { return; }
+      var gap = panel.getBoundingClientRect().bottom + 8 - menu.getBoundingClientRect().bottom;
+      if (gap > 0) { menu.scrollTop += Math.min(gap, button.getBoundingClientRect().top - menu.getBoundingClientRect().top); }
     }
 
     function render() {
@@ -153,6 +170,7 @@
       // Typing while the list is still coming (U1 Part 3): say so, not "Nothing to show yet."
       empty.textContent = projects === null ? "Loading…" : (projects.length === 0 ? "Nothing to show yet." : "Nothing matches.");
       setActive(0);
+      intoView();
     }
 
     function open() {

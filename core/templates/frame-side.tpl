@@ -17,7 +17,10 @@
      where scripts are off) and the / key, which goes to the search box.
 
      The menu: {Projects}; then the ten opened last, or, on an Access page, the
-     Access area's own pages (admin/nav.tpl fills "menu-rest"); at its foot
+     Access area's own pages (admin/nav.tpl fills "menu-rest"); then, on every
+     page, "Find {projects}" (Danny 12-30), which switcher.js turns into a list
+     to type in, opened in the menu under it (without a script it leads to the
+     {projects} page); at its foot
      Access, Help and Log out. A person's own name leads to their account, as
      in the top bar. The tour's marks (top-access, help-link) are here as in
      the top bar. Class names shared with the top bar (site-bar, site-name,
@@ -65,6 +68,9 @@
 			</ul>
 			@endif
 			@show
+			<ul class="side-list side-find">
+				<li class="switcher"><a href="{{ $base }}/projects" data-switcher-url="{{ $base }}/projects/switcher" data-switcher-all="All {{ bfm_label('project', true, true) }}" data-switcher-find="Find {{ bfm_label('project', true, true) }} by name">@icon('search')Find {{ bfm_label('project', true, true) }}</a></li>
+			</ul>
 			<ul class="side-list side-foot">
 				<li><a href="{{ $base }}/admin" data-tour="top-access">@icon('shield-lock')<span>Access</span></a></li> {{-- icon: its word follows in a span --}}
 				<li><a class="site-help" href="{{ $helpHref ?? ($base . '/help') }}" data-tour="help-link" {{ str_starts_with($pageName ?? '', 'help') ? 'aria-current=page' : '' }}>@icon('question-circle')<span>Help</span></a></li> {{-- icon: its word follows in a span --}}

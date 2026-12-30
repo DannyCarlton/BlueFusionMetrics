@@ -11,7 +11,8 @@
  *       "hidden" and says nothing about the person.
  *   /       goes to the search box, unless the person is typing somewhere,
  *           holds another key down, or the box is not shown.
- *   Escape  closes the opened Menu of a narrow window.
+ *   Escape  closes the opened Menu of a narrow window (or first the list of
+ *           "Find projects" in it: switcher.js).
  */
 (function () {
   "use strict";
@@ -47,7 +48,7 @@
     }
 
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && menu && menu.open && menu.contains(event.target)) {
+      if (event.key === "Escape" && !event.defaultPrevented && menu && menu.open && menu.contains(event.target)) {
         menu.open = false;
         menu.querySelector("summary").focus();
         return;
