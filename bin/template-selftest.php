@@ -1096,6 +1096,52 @@ try
 	$check('the same page in "top": Access as the title and its own menu, as before', str_contains($html, '<h1>Access</h1>') && str_contains($html, '<nav class="access-menu" aria-label="Access">')
 		&& str_contains($html, '<span class="access-menu-here">Roles and Limits</span>') && str_contains($html, 'switcher.js') && !str_contains($html, 'page-title') && str_contains($html, "<body>\n"));
 
+	// Lists and boxes: one markup, its parts named; "side" adds only the words and icons "top" has no place for.
+	echo "Lists and boxes (LOOK Part 4)\n";
+
+	$se = new Engine(new ThemeResolver($base, 'default'), new Compiler(), $troot . '/cache');
+	$se->setFormSecretSource(static fn (): string => 'S', static fn (): ?string => null);
+	$se->setIconSprite('/sub/icons.svg');
+	$row = ['id' => 1, 'parentId' => null, 'level' => 1, 'depth' => 0, 'title' => 'One & only', 'pathText' => '', 'levelName' => 'Task', 'done' => false, 'dueText' => 'Sat Dec 26',
+		'overdue' => true, 'moment' => 1, 'priority' => 1, 'names' => 'Ana', 'lost' => false, 'countText' => '0 of 1', 'folded' => false, 'shownDepth' => 0, 'hasChildren' => false,
+		'first' => true, 'last' => true, 'canDone' => false, 'canStep' => false, 'canAdd' => false, 'childName' => null, 'order' => 10, 'commentsText' => null, 'newCount' => 0, 'tags' => []];
+	$list = ['projectId' => 7, 'rows' => [$row, ['id' => 2, 'title' => 'Two', 'done' => true, 'overdue' => false, 'dueText' => 'Sun Dec 27', 'priority' => 2, 'countText' => null] + $row],
+		'total' => 2, 'can' => ['add' => false, 'any' => false, 'purge' => false, 'workable' => true], 'topName' => 'Task', 'topPlural' => 'Tasks',
+		'view' => ['mine' => false, 'lost' => false, 'finished' => true, 'sort' => 'hand', 'levels' => '', 'tag' => null], 'viewQuery' => '', 'flat' => false, 'tagFilter' => null, 'tagName' => null,
+		'folding' => false, 'tally' => ['mine' => 0, 'lost' => 0, 'done' => 1], 'links' => array_fill_keys(['mine', 'lost', 'finished', 'sort', 'levels', 'clear'], '/x')];
+	$file = ['id' => 3, 'name' => 'a.pdf', 'show' => 'download', 'pending' => false, 'mayOriginal' => false, 'hasOriginal' => false, 'thumbW' => null, 'thumbH' => null, 'kindText' => 'PDF',
+		'sizeWords' => '1 KB', 'byText' => 'Ana', 'addedText' => 'Dec 30, 2026', 'tags' => [], 'can' => ['link' => false]];
+	$both = [];
+	foreach (['top', 'side'] as $arr)
+		{
+		foreach (['arrangement' => $arr] + $shared as $k => $v)
+			{
+			$se->share($k, static fn () => $v);
+			}
+		$both[$arr] = [$se->render('projects/items', ['items' => $list, 'binNotice' => false]), $se->render('files/list', ['fileList' => [$file], 'fileProject' => 7])];
+		}
+	$check('an item\'s row in "top" reads as one line, as before', str_contains($words($both['top'][0]), 'One & only (Task) High Overdue, Sat Dec 26 Ana 0 of 1 ✓ Two (Task, done) Due Sun Dec 27 Ana'), $words($both['top'][0]));
+	$check('in "side" the same words, and Done in words for the finished one, kept from screen readers', str_replace('(Task, done) Done Due', '(Task, done) Due', $words($both['side'][0])) === $words($both['top'][0])
+		&& substr_count($both['side'][0], 'row-label" aria-hidden="true">Done</span>') === 1, $words($both['side'][0]));
+	$check('a row\'s parts are named for the arrangement to place: priority, who, late, the word before a date, the date',
+		array_filter(['row-prio', 'row-who', 'row-late', 'row-word', 'row-date'], static fn (string $c): bool => !str_contains($both['top'][0], $c)) === []);
+	$check('a file\'s row: the same words in both, an icon in "side" only', $words($both['side'][1]) === $words($both['top'][1]) && $words($both['top'][1]) === 'a.pdf PDF, 1 KB · Ana, Dec 30, 2026 Details'
+		&& str_contains($both['side'][1], '#file-earmark') && !str_contains($both['top'][1], '<svg'), $words($both['top'][1]));
+
+	// Every box a page opens for "side" it closes, and a page of boxes says so on its main.
+	$bad = [];
+	foreach (['projects/index', 'projects/show', 'items/show', 'discussions/show'] as $t)
+		{
+		$text  = (string) file_get_contents($base . '/core/templates/' . $t . '.tpl');
+		$if    = "@if \(\(\\\$arrangement \?\? 'top'\) === 'side'\)";
+		$opens = preg_match_all('~<(?:div|section) class="box[^"]*">\s*@endif~', $text);
+		$ends  = preg_match_all('~' . $if . '\s*</(?:div|section)>~', $text);
+		if ($opens === 0 || $opens !== $ends || preg_match('~<main class="[^"]*\bboxes"~', $text) !== 1)
+			{
+			$bad[] = "{$t}: {$opens} opened, {$ends} closed";
+			}
+		}
+	$check('each page made of boxes closes every box it opens', $bad === [], implode('; ', $bad));
 
 	// ------------------------------------------------------------ the accent color
 	// M3 Part 6c (Q8 A): the color typed, the stylesheet made from it on

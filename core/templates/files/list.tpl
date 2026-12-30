@@ -22,12 +22,15 @@
 <ul class="file-list" data-file-list>
 	@foreach ($fileList as $f)
 	<li class="file file-{{ $f['show'] }}" id="file-{{ $f['id'] }}">
+		@if (($arrangement ?? 'top') === 'side' && ($f['show'] !== 'picture' || $f['pending']))
+		<span class="row-icon">@icon('file-earmark')</span> {{-- icon: the name follows --}}
+		@endif
 		@if ($f['pending'])
 		<span class="file-name">{{ $f['name'] }}</span>
-		<span class="badge text-bg-warning">Being checked</span>
+		<span class="badge text-bg-warning file-state">Being checked</span>
 		@elseif ($f['show'] === 'original' && !$f['mayOriginal'])
 		<span class="file-name">{{ $f['name'] }}</span>
-		<span class="pmeta">Not shown: original photo.</span>
+		<span class="pmeta file-state">Not shown: original photo.</span>
 		@elseif ($f['show'] === 'picture')
 		<a class="file-thumb" href="{{ $base }}/projects/{{ $fileProject }}/files/{{ $f['id'] }}/download">
 			@if ($f['thumbW'] !== null)
@@ -49,14 +52,14 @@
 		@else
 		<a class="file-name" href="{{ $base }}/projects/{{ $fileProject }}/files/{{ $f['id'] }}/download">{{ $f['name'] }}</a>
 		@endif
-		<span class="file-meta pmeta">{{ $f['kindText'] }}, {{ $f['sizeWords'] }} · {{ $f['byText'] }}, {{ $f['addedText'] }}</span>
+		<span class="file-meta pmeta"><span class="row-facts">{{ $f['kindText'] }}, {{ $f['sizeWords'] }} · {{ $f['byText'] }}</span><span class="row-word">, </span><span class="row-date">{{ $f['addedText'] }}</span></span>
 		@include('tags/badges', ['tagList' => $f['tags'] ?? [], 'tagProject' => $fileProject])
 		<a class="file-open pmeta" href="{{ $base }}/projects/{{ $fileProject }}/files/{{ $f['id'] }}">Details</a>
 		@if ($f['can']['link'] ?? false)
 		<a class="file-share pmeta" href="{{ $base }}/projects/{{ $fileProject }}/files/{{ $f['id'] }}/links">Share link</a>
 		@endif
 		@if ($f['show'] === 'original' && $f['mayOriginal'])
-		<span class="badge text-bg-secondary">Original photo: download only</span>
+		<span class="badge text-bg-secondary file-state">Original photo: download only</span>
 		@endif
 	</li>
 	@endforeach

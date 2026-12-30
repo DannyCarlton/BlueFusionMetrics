@@ -170,6 +170,38 @@
 		margin: 0;
 		}
 
+	/* Its boxes and rows (LOOK Part 4): no frames, bars or shadows, and the
+	   lists as wide as the text. */
+	.arranged-side main.boot
+		{
+		--bfm-box-pad: 0rem;
+		}
+
+	.arranged-side .boxes :is(.box, .page-side > form)
+		{
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		}
+
+	.arranged-side main.boxes.boot .box > :is(h2, .items-head):first-child,
+	.arranged-side .box-loose > :first-child > h2:first-child
+		{
+		min-height: 0;
+		margin: 0;
+		padding: 0.3rem 0;
+		border: 0;
+		border-bottom: 1px solid #000;
+		border-radius: 0;
+		background: #fff;
+		}
+
+	.arranged-side .drag-handle
+		{
+		display: none !important;
+		}
+
 	/* The Access area's menu (M3 Part 5c): left off; its content full width. */
 	.access-menu
 		{

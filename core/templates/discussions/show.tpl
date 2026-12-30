@@ -32,7 +32,7 @@
 @endsection
 
 @section('content')
-<main class="boot account">
+<main class="boot account boxes">
 	@include('projects/head')
 
 	<nav class="item-path" aria-label="Where it is">
@@ -48,6 +48,9 @@
 	<div class="alert alert-danger" role="alert"><p>{{ $error }}</p></div>
 	@endif
 
+	@if (($arrangement ?? 'top') === 'side')
+	<div class="box item-box">
+	@endif
 	<article class="discussion-post">
 		<h2 class="item-title">{{ $d['title'] }}</h2>
 		<p class="comment-head">
@@ -89,6 +92,9 @@
 		@if ($d['can']['delete'])
 		<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/{{ $head['id'] }}/discussions/{{ $d['id'] }}/delete">@icon('trash')Delete…</a>
 		@endif
+	</div>
+	@endif
+	@if (($arrangement ?? 'top') === 'side')
 	</div>
 	@endif
 

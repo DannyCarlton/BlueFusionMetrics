@@ -14,7 +14,7 @@
      files.js ([data-file-form]) adds dropping files on the field, a list
      of what is chosen, a progress bar, and each file's outcome, then
      fetches the page and swaps this section in fresh. --}}
-<section class="files" id="files" data-files aria-labelledby="files-heading">
+<section class="files box" id="files" data-files aria-labelledby="files-heading">
 	<h2 id="files-heading">{{ bfm_label('file', true) }}</h2>
 
 	<div class="alert alert-danger" data-files-error role="alert" hidden></div>

@@ -41,7 +41,7 @@
 @section('title', bfm_label('project', true))
 
 @section('content')
-<main class="boot account has-side">
+<main class="boot account has-side boxes">
 	@include('title', ['titleIcon' => 'kanban', 'titleWords' => bfm_label('project', true), 'titleRight' => 'projects/actions'])
 
 	@if ($notice !== null)
@@ -101,7 +101,14 @@
 		@include('projects/due')
 		@endif
 
+		@if (($arrangement ?? 'top') === 'side')
+		<div class="box box-loose">
+		@endif
 		@plugins('home.blocks')
+		@if (($arrangement ?? 'top') === 'side')
+		</div>
+		<section class="box">
+		@endif
 
 		<h2>All {{ bfm_label('project', true, true) }}</h2>
 		@if ($rows === [] && $kindFilter !== '')
@@ -134,21 +141,21 @@
 					{{ $r['name'] }}
 				</a>
 				@if ($r['kindLabel'] !== null)
-				<span class="pmeta">{{ $r['kindLabel'] }}</span>
+				<span class="pmeta row-kind">{{ $r['kindLabel'] }}</span>
 				@endif
 				@if ($r['status'] !== null)
 				<span class="tone tone-{{ $r['status']['tone'] }}">{{ $r['status']['label'] }}<span class="visually-hidden"> ({{ ucfirst($r['status']['tone']) }})</span></span>
 				@endif
 				@if ($r['priority'] === 1)
-				<span class="pmeta pmeta-high">High priority</span>
+				<span class="pmeta pmeta-high row-prio">High priority</span>
 				@elseif ($r['priority'] === 3)
-				<span class="pmeta">Low priority</span>
+				<span class="pmeta row-prio">Low priority</span>
 				@endif
 				@if ($r['dueText'] !== null)
-				<span class="pmeta">Due {{ $r['dueText'] }}</span>
+				<span class="pmeta row-due"><span class="row-word">Due<span class="row-gap"> </span></span><span class="row-date">{{ $r['dueText'] }}</span></span>
 				@endif
 				@if ($r['countText'] !== null)
-				<span class="pmeta">{{ $r['countText'] }}</span>
+				<span class="pmeta row-count">{{ $r['countText'] }}</span>
 				@endif
 				@if ($r['completed'])
 				<span class="badge text-bg-success">Done</span>
@@ -157,11 +164,14 @@
 			@endforeach
 		</ul>
 		@endif
+		@if (($arrangement ?? 'top') === 'side')
+		</section>
+		@endif
 	</div>
 
 	<div class="page-side page-side-rest">
 		@if ($feed['lines'] !== [])
-		<section class="recent-block" aria-labelledby="home-feed-heading">
+		<section class="recent-block box" aria-labelledby="home-feed-heading">
 			<h2 id="home-feed-heading">Recent activity</h2>
 			@include('feed/lines', ['feedLines' => $feed['lines']])
 			<p class="button-row">

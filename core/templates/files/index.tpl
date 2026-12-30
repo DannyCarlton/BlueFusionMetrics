@@ -88,8 +88,11 @@
 		<ul class="file-list">
 			@foreach ($withTag as $f)
 			<li class="file" id="file-{{ $f['id'] }}">
+				@if (($arrangement ?? 'top') === 'side')
+				<span class="row-icon">@icon('file-earmark')</span> {{-- icon: the title follows --}}
+				@endif
 				<a class="file-name" href="{{ $base }}/projects/{{ $place['projectId'] }}/files/{{ $f['id'] }}">{{ $f['name'] }}</a>
-				<span class="file-meta pmeta">{{ $f['kindText'] }}, {{ $f['sizeWords'] }} · {{ $f['byText'] }}, {{ $f['addedText'] }} · in <a href="{{ $base }}{{ $f['wherePath'] }}">{{ $f['whereTitle'] }}</a></span>
+				<span class="file-meta pmeta"><span class="row-facts">{{ $f['kindText'] }}, {{ $f['sizeWords'] }} · {{ $f['byText'] }}</span><span class="row-word">, </span><span class="row-date">{{ $f['addedText'] }}</span><span class="row-where"><span class="row-gap"> · </span>in <a href="{{ $base }}{{ $f['wherePath'] }}">{{ $f['whereTitle'] }}</a></span></span>
 				@include('tags/badges', ['tagList' => $f['tags'], 'tagProject' => $place['projectId']])
 			</li>
 			@endforeach
@@ -113,8 +116,11 @@
 		<ul class="folder-list">
 			@foreach ($folders as $f)
 			<li class="folder" id="folder-{{ $f['id'] }}">
+				@if (($arrangement ?? 'top') === 'side')
+				<span class="row-icon">@icon('folder')</span> {{-- icon: the title follows --}}
+				@endif
 				<a class="folder-name" href="{{ $base }}/projects/{{ $place['projectId'] }}/files/folders/{{ $f['id'] }}">{{ $f['name'] }}</a>
-				<span class="pmeta">{{ $f['files'] === 0 ? 'Empty' : $f['files'] . ' ' . bfm_label('file', $f['files'] !== 1, true) }} · {{ $f['authorName'] }}, {{ $f['addedText'] }}</span>
+				<span class="pmeta row-said"><span class="row-facts">{{ $f['files'] === 0 ? 'Empty' : $f['files'] . ' ' . bfm_label('file', $f['files'] !== 1, true) }} · {{ $f['authorName'] }}</span><span class="row-word">, </span><span class="row-date">{{ $f['addedText'] }}</span></span>
 			</li>
 			@endforeach
 		</ul>
@@ -146,8 +152,11 @@
 		<ul class="file-list">
 			@foreach ($elsewhere as $f)
 			<li class="file" id="file-{{ $f['id'] }}">
+				@if (($arrangement ?? 'top') === 'side')
+				<span class="row-icon">@icon('file-earmark')</span> {{-- icon: the title follows --}}
+				@endif
 				<a class="file-name" href="{{ $base }}/projects/{{ $place['projectId'] }}/files/{{ $f['id'] }}">{{ $f['name'] }}</a>
-				<span class="file-meta pmeta">{{ $f['kindText'] }}, {{ $f['sizeWords'] }} · {{ $f['byText'] }}, {{ $f['addedText'] }} · on <a href="{{ $base }}{{ $f['wherePath'] }}">{{ $f['whereTitle'] }}</a></span>
+				<span class="file-meta pmeta"><span class="row-facts">{{ $f['kindText'] }}, {{ $f['sizeWords'] }} · {{ $f['byText'] }}</span><span class="row-word">, </span><span class="row-date">{{ $f['addedText'] }}</span><span class="row-where"><span class="row-gap"> · </span>on <a href="{{ $base }}{{ $f['wherePath'] }}">{{ $f['whereTitle'] }}</a></span></span>
 				@include('tags/badges', ['tagList' => $f['tags'], 'tagProject' => $place['projectId']])
 			</li>
 			@endforeach

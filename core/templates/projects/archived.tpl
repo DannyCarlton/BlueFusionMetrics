@@ -17,7 +17,7 @@
 		@foreach ($rows as $r)
 		<li>
 			<a class="pname" href="{{ $base }}/projects/{{ $r['id'] }}">{{ $r['path'] }}</a>
-			<span class="pmeta">Archived {{ $r['archivedText'] }}</span>
+			<span class="pmeta row-due"><span class="row-word">Archived<span class="row-gap"> </span></span><span class="row-date">{{ $r['archivedText'] }}</span></span>
 		</li>
 		@endforeach
 	</ul>

@@ -63,11 +63,14 @@
 	<ul class="discussion-list">
 		@foreach ($rows as $d)
 		<li>
+			@if (($arrangement ?? 'top') === 'side')
+			<span class="row-icon">@icon('chat-left-text')</span> {{-- icon: the title follows --}}
+			@endif
 			<a class="dtitle" href="{{ $base }}/projects/{{ $head['id'] }}/discussions/{{ $d['id'] }}">{{ $d['title'] }}</a>
 			@if ($d['closed'])
 			<span class="badge text-bg-secondary">{{ bfm_label('comment', true, true) }} closed</span>
 			@endif
-			<span class="pmeta">{{ $d['authorName'] ?? 'Unknown' }}, {{ $d['commentsText'] }}, last activity {{ $d['lastText'] }}</span>
+			<span class="pmeta row-said"><span class="row-facts">{{ $d['authorName'] ?? 'Unknown' }}, {{ $d['commentsText'] }}</span><span class="row-word">, last activity </span><span class="row-date">{{ $d['lastText'] }}</span></span>
 			@if ($d['newCount'] > 0)
 			<a class="new-count" href="{{ $base }}/projects/{{ $head['id'] }}/discussions/{{ $d['id'] }}#comments-new">{{ $d['newCount'] }} new</a>
 			@endif

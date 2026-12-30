@@ -1165,12 +1165,17 @@ ul.plain
    details are long, and so are a module row's "Self-reported." line (module-page.tpl)
    and a details list's notes (Settings: "config.php: 'mail' => 'from_name', 'from'"),
    and a discussion line's ("Danny, 1 comment, last activity Nov 28, 2026 12:45 PM",
-   4e): they wrap on a phone (a long file name breaks anywhere). */
+   4e), and a folder line's and an assignee's ("assigned by ..., Dec 30, 2026 2:21 AM",
+   LOOK Part 4), an item's several assignees and who set a status: they wrap on a phone (a long file name breaks anywhere). */
 .discussion-list .pmeta,
 .bin-list .pmeta,
 .link-list .pmeta,
 .file-list .pmeta,
 .file-versions .pmeta,
+.folder-list .pmeta,
+.assignees .pmeta,
+.item-meta .row-who,
+.status-line .pmeta,
 .search-comments .pmeta,
 .facts .pmeta,
 .row-mark

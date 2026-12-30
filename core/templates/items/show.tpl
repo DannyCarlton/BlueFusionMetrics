@@ -33,7 +33,9 @@
      Buttons follow $can; every action checks again on the server.
      Named points (M1 Part 6 step 14): item.sidebar after the facts and
      notes, item.after after the comments. Each carries the project and
-     the item (bfm_point_project, bfm_point_item). --}}
+     the item (bfm_point_project, bfm_point_item).
+     In the "side" arrangement the page is a stack of boxes (LOOK Part 4):
+     main's class boxes, and each part in a .box. --}}
 @extends('layout')
 
 @section('title', $i['title'])
@@ -50,7 +52,7 @@
 @endsection
 
 @section('content')
-<main class="boot account">
+<main class="boot account boxes">
 	@include('projects/head')
 
 	<nav class="item-path" aria-label="Where it is">
@@ -68,6 +70,9 @@
 	<div class="alert alert-danger" role="alert"><p>{{ $error }}</p></div>
 	@endif
 
+	@if (($arrangement ?? 'top') === 'side')
+	<div class="box item-box">
+	@endif
 	<div class="item-heading">
 		<p class="level-name">{{ $i['levelName'] }}</p>
 		<h2 class="item-title{{ $i['completedAt'] !== null ? ' done' : '' }}">{{ $i['title'] }}</h2>
@@ -145,12 +150,18 @@
 	@if ($tagForm !== null)
 	@include('tags/thing')
 	@endif
+	@if (($arrangement ?? 'top') === 'side')
+	</div>
+	@endif
 
 	@if ($files !== null)
 	@include('files/section')
 	@endif
 
 	@if ($i['childLevelName'] !== null)
+	@if (($arrangement ?? 'top') === 'side')
+	<section class="box">
+	@endif
 	<h2>Beneath it</h2>
 	@if ($children === [])
 	<p class="current-value">Nothing yet.</p>
@@ -165,14 +176,17 @@
 					<span class="visually-hidden">({{ $r['levelName'] }}{{ $r['done'] ? ', done' : '' }})</span>
 				</span>
 				<span class="item-meta">
+					@if ($r['done'] && ($arrangement ?? 'top') === 'side')
+					<span class="badge text-bg-success row-label" aria-hidden="true">Done</span>
+					@endif
 					@if ($r['dueText'] !== null)
-					<span class="pmeta{{ $r['overdue'] ? ' pmeta-overdue' : '' }}">{{ $r['overdue'] ? 'Overdue, ' : 'Due ' }}{{ $r['dueText'] }}</span>
+					<span class="pmeta{{ $r['overdue'] ? ' pmeta-overdue' : '' }} row-due"><span class="{{ $r['overdue'] ? 'row-late' : 'row-word' }}">{{ $r['overdue'] ? 'Overdue' : 'Due' }}<span class="row-gap">{{ $r['overdue'] ? ', ' : ' ' }}</span></span><span class="row-date">{{ $r['dueText'] }}</span></span>
 					@endif
 					@if ($r['names'] !== '')
-					<span class="pmeta{{ $r['lost'] ? ' pmeta-lost' : '' }}">{{ $r['names'] }}</span>
+					<span class="pmeta{{ $r['lost'] ? ' pmeta-lost' : '' }} row-who">{{ $r['names'] }}</span>
 					@endif
 					@if ($r['countText'] !== null)
-					<span class="pmeta">{{ $r['countText'] }}</span>
+					<span class="pmeta icount">{{ $r['countText'] }}</span>
 					@endif
 					@include('tags/badges', ['tagList' => $r['tags'] ?? [], 'tagProject' => $head['id']])
 					@if ($r['commentsText'] !== null)
@@ -195,22 +209,37 @@
 		<a class="btn-link-plain" href="{{ $base }}/projects/{{ $head['id'] }}/items/several?parent={{ $i['id'] }}">Add several beneath it…</a>
 	</p>
 	@endif
+	@if (($arrangement ?? 'top') === 'side')
+	</section>
+	@endif
 	@endif
 
 	@if ($can['change'] && $can['workable'])
+	@if (($arrangement ?? 'top') === 'side')
+	<section class="box">
+	@endif
 	<h2>Actions</h2>
 	<div class="button-row">
 		<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/{{ $head['id'] }}/items/{{ $i['id'] }}/edit">@icon('pencil')Change…</a>
 		<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/{{ $head['id'] }}/items/{{ $i['id'] }}/move">@icon('folder-symlink')Move…</a>
 		<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/{{ $head['id'] }}/items/{{ $i['id'] }}/delete">@icon('trash')Delete…</a>
 	</div>
+	@if (($arrangement ?? 'top') === 'side')
+	</section>
+	@endif
 	@endif
 
 	@if ($thread !== null)
 	@include('comments/thread')
 	@endif
 
+	@if (($arrangement ?? 'top') === 'side')
+	<div class="box box-loose">
+	@endif
 	@plugins('item.after', ['project' => bfm_point_project($head), 'item' => bfm_point_item($i)])
+	@if (($arrangement ?? 'top') === 'side')
+	</div>
+	@endif
 
 	<p class="auth-links"><a href="{{ $base }}/projects/{{ $head['id'] }}#items">Back to {{ $head['name'] }}</a></p>
 </main>

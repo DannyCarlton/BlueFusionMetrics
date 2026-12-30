@@ -74,8 +74,11 @@
 		<ul class="discussion-list">
 			@foreach ($discussions as $d)
 			<li>
+				@if (($arrangement ?? 'top') === 'side')
+				<span class="row-icon">@icon('chat-left-text')</span> {{-- icon: the title follows --}}
+				@endif
 				<a class="dtitle" href="{{ $base }}/projects/{{ $head['id'] }}/discussions/{{ $d['id'] }}">{{ $d['title'] }}</a>
-				<span class="pmeta">{{ $d['authorName'] ?? 'Unknown' }}, {{ $d['commentsText'] }}, last activity {{ $d['lastText'] }}</span>
+				<span class="pmeta row-said"><span class="row-facts">{{ $d['authorName'] ?? 'Unknown' }}, {{ $d['commentsText'] }}</span><span class="row-word">, last activity </span><span class="row-date">{{ $d['lastText'] }}</span></span>
 			</li>
 			@endforeach
 		</ul>
@@ -88,8 +91,11 @@
 		<ul class="file-list">
 			@foreach ($files as $f)
 			<li class="file" id="file-{{ $f['id'] }}">
+				@if (($arrangement ?? 'top') === 'side')
+				<span class="row-icon">@icon('file-earmark')</span> {{-- icon: the title follows --}}
+				@endif
 				<a class="file-name" href="{{ $base }}/projects/{{ $head['id'] }}/files/{{ $f['id'] }}">{{ $f['name'] }}</a>
-				<span class="file-meta pmeta">{{ $f['kindText'] }}, {{ $f['sizeWords'] }} · {{ $f['byText'] }}, {{ $f['addedText'] }} · in <a href="{{ $base }}{{ $f['wherePath'] }}">{{ $f['whereTitle'] }}</a></span>
+				<span class="file-meta pmeta"><span class="row-facts">{{ $f['kindText'] }}, {{ $f['sizeWords'] }} · {{ $f['byText'] }}</span><span class="row-word">, </span><span class="row-date">{{ $f['addedText'] }}</span><span class="row-where"><span class="row-gap"> · </span>in <a href="{{ $base }}{{ $f['wherePath'] }}">{{ $f['whereTitle'] }}</a></span></span>
 			</li>
 			@endforeach
 		</ul>

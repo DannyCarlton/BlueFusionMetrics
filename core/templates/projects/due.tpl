@@ -12,7 +12,7 @@
      Undated items, items not started yet, done ones, binned ones and those
      in archived projects never reach this list. Others' sections are folded
      (details) and work without script. --}}
-<section class="due" aria-labelledby="due-heading" data-tour="due-list">
+<section class="due box" aria-labelledby="due-heading" data-tour="due-list">
 	@foreach ($due['sections'] as $s)
 	@if ($s['self'])
 	<h2 id="due-heading">{{ $dueActing ? 'Due for ' . $s['name'] : 'Due for you' }}</h2>
@@ -25,10 +25,10 @@
 		@foreach ($g['items'] as $i)
 		<li>
 			<a class="ititle" href="{{ $base }}/projects/{{ $i['projectId'] }}/items/{{ $i['id'] }}">{{ $i['title'] }}</a>
-			<span class="pmeta">{{ $i['projectPath'] }}</span>
-			<span class="pmeta{{ $g['key'] === 'overdue' ? ' pmeta-overdue' : '' }}">{{ $g['key'] === 'overdue' ? 'Was due ' : 'Due ' }}{{ $i['dueText'] }}</span>
+			<span class="pmeta row-where">{{ $i['projectPath'] }}</span>
+			<span class="pmeta{{ $g['key'] === 'overdue' ? ' pmeta-overdue' : '' }} row-due"><span class="row-word">{{ $g['key'] === 'overdue' ? 'Was due' : 'Due' }}<span class="row-gap"> </span></span><span class="row-date">{{ $i['dueText'] }}</span></span>
 			@if ($i['priority'] === 1)
-			<span class="pmeta pmeta-high">High</span>
+			<span class="pmeta pmeta-high row-prio">High</span>
 			@endif
 		</li>
 		@endforeach
@@ -46,10 +46,10 @@
 			@foreach ($g['items'] as $i)
 			<li>
 				<a class="ititle" href="{{ $base }}/projects/{{ $i['projectId'] }}/items/{{ $i['id'] }}">{{ $i['title'] }}</a>
-				<span class="pmeta">{{ $i['projectPath'] }}</span>
-				<span class="pmeta{{ $g['key'] === 'overdue' ? ' pmeta-overdue' : '' }}">{{ $g['key'] === 'overdue' ? 'Was due ' : 'Due ' }}{{ $i['dueText'] }}</span>
+				<span class="pmeta row-where">{{ $i['projectPath'] }}</span>
+				<span class="pmeta{{ $g['key'] === 'overdue' ? ' pmeta-overdue' : '' }} row-due"><span class="row-word">{{ $g['key'] === 'overdue' ? 'Was due' : 'Due' }}<span class="row-gap"> </span></span><span class="row-date">{{ $i['dueText'] }}</span></span>
 				@if ($i['priority'] === 1)
-				<span class="pmeta pmeta-high">High</span>
+				<span class="pmeta pmeta-high row-prio">High</span>
 				@endif
 			</li>
 			@endforeach

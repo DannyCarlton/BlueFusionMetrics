@@ -49,6 +49,7 @@ final class Icons
 		'file-earmark'           => 'a file (lines); the Files settings',
 		'files'                  => 'File kinds',
 		'fingerprint'            => 'Passkeys',
+		'folder'                 => 'a folder (its row, in the "side" arrangement)',
 		'folder-symlink'         => 'Move',
 		'fonts'                  => 'Words',
 		'gear'                   => 'Setup; the General settings',

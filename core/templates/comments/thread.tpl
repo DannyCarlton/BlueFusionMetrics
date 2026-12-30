@@ -21,7 +21,7 @@
      Deleted comments keep their place as a one-line mark (Q8 B), with
      Restore for whoever may. Every control is a plain link or form;
      comments.js upgrades them ([data-comments] and the data- hooks). --}}
-<section class="comments" id="comments" data-comments data-thread-url="{{ $base }}{{ $thread['path'] }}" aria-labelledby="comments-heading">
+<section class="comments box" id="comments" data-comments data-thread-url="{{ $base }}{{ $thread['path'] }}" aria-labelledby="comments-heading">
 	<h2 id="comments-heading">{{ bfm_label('comment', true) }}</h2>
 
 	<div class="alert alert-danger" data-comments-error role="alert" hidden></div>

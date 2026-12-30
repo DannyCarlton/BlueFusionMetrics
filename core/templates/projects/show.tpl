@@ -48,7 +48,9 @@
      Named points (M1 Part 6 step 14): project.sidebar after the
      description, at the top of the main column (M3 Part 5b: the details
      moved to the side column), project.after at the end; project.tabs is in
-     projects/head. Each carries the project (bfm_point_project). --}}
+     projects/head. Each carries the project (bfm_point_project).
+     In the "side" arrangement every part is a box of its own (LOOK Part 4):
+     main's class boxes, and each part in a .box. --}}
 @extends('layout')
 
 @section('title', $p['name'])
@@ -59,7 +61,7 @@
 @endsection
 
 @section('content')
-<main class="boot account has-side">
+<main class="boot account has-side boxes">
 	@include('projects/head')
 
 	@if ($notice !== null)
@@ -106,6 +108,9 @@
 	     grid places them; from 992 pixels up both parts form one column on the right). --}}
 	<div class="page-cols">
 	<div class="page-side page-side-top">
+		@if (($arrangement ?? 'top') === 'side')
+		<section class="box">
+		@endif
 		<h2>Status</h2>
 		<div class="status-line">
 			@if ($p['status'] !== null)
@@ -133,6 +138,12 @@
 		</form>
 		@endif
 
+		@if (($arrangement ?? 'top') === 'side')
+		</section>
+		@endif
+		@if (($arrangement ?? 'top') === 'side')
+		<section class="box">
+		@endif
 		<h2>Details</h2>
 		<dl>
 			<dt>Priority</dt><dd>{{ $priorityText }}</dd>
@@ -140,23 +151,38 @@
 			<dt>Due</dt><dd>{{ $dueText ?? 'Not set' }}</dd>
 			<dt>Who can see it</dt><dd>{{ $p['visibility'] === 'open' ? 'Open' : bfm_label('member', true) . ' only' }}</dd>
 		</dl>
+		@if (($arrangement ?? 'top') === 'side')
+		</section>
+		@endif
 	</div>
 
 	<div class="page-main">
 		@if ($p['description'] !== '')
+		@if (($arrangement ?? 'top') === 'side')
+		<div class="box">
+		@endif
 		<div class="description">
 			{!! $p['descriptionHtml'] !!} {{-- raw: built by Markdown::toHtml, every tag ours --}}
 		</div>
+		@if (($arrangement ?? 'top') === 'side')
+		</div>
+		@endif
 		@endif
 
+		@if (($arrangement ?? 'top') === 'side')
+		<div class="box box-loose">
+		@endif
 		@plugins('project.sidebar', ['project' => bfm_point_project($head)])
+		@if (($arrangement ?? 'top') === 'side')
+		</div>
+		@endif
 
 		@if ($items !== null)
 		@include('projects/items')
 		@endif
 
 		@if ($discussions !== null)
-		<section class="discussions-block" aria-labelledby="discussions-heading">
+		<section class="discussions-block box" aria-labelledby="discussions-heading">
 			<h2 id="discussions-heading">{{ bfm_label('discussion', true) }}</h2>
 			@if ($discussions['rows'] === [])
 			@if ($discussions['can']['start'])
@@ -170,8 +196,11 @@
 			<ul class="discussion-list">
 				@foreach ($discussions['rows'] as $d)
 				<li>
+					@if (($arrangement ?? 'top') === 'side')
+					<span class="row-icon">@icon('chat-left-text')</span> {{-- icon: the title follows --}}
+					@endif
 					<a class="dtitle" href="{{ $base }}/projects/{{ $p['id'] }}/discussions/{{ $d['id'] }}">{{ $d['title'] }}</a>
-					<span class="pmeta">{{ $d['commentsText'] }}, last activity {{ $d['lastText'] }}</span>
+					<span class="pmeta row-said"><span class="row-facts">{{ $d['commentsText'] }}</span><span class="row-word">, last activity </span><span class="row-date">{{ $d['lastText'] }}</span></span>
 					@if ($d['newCount'] > 0)
 					<a class="new-count" href="{{ $base }}/projects/{{ $p['id'] }}/discussions/{{ $d['id'] }}#comments-new">{{ $d['newCount'] }} new</a>
 					@endif
@@ -192,7 +221,7 @@
 		@endif
 
 		@if ($filesBlock !== null)
-		<section class="files-block" aria-labelledby="files-block-heading">
+		<section class="files-block box" aria-labelledby="files-block-heading">
 			<h2 id="files-block-heading">{{ bfm_label('file', true) }}</h2>
 			@if ($filesBlock['files'] === [])
 			@if ($filesBlock['add'])
@@ -213,7 +242,7 @@
 		</section>
 		@endif
 
-		<section class="recent-block" aria-labelledby="recent-heading">
+		<section class="recent-block box" aria-labelledby="recent-heading">
 			<h2 id="recent-heading">Recent activity</h2>
 			@if ($recent['lines'] === [])
 			<p class="current-value">No activity yet. What anyone does in this {{ bfm_label('project', false, true) }} shows here, newest first.</p>
@@ -227,9 +256,18 @@
 	</div>
 
 	<div class="page-side page-side-rest">
+		@if (($arrangement ?? 'top') === 'side')
+		<section class="box">
+		@endif
 		<h2 id="follow-heading">Following</h2>
 		@include('notifications/project-follow')
+		@if (($arrangement ?? 'top') === 'side')
+		</section>
+		@endif
 
+		@if (($arrangement ?? 'top') === 'side')
+		<section class="box">
+		@endif
 		<h2>Inside it</h2>
 		@if ($children === [])
 		@if ($can['project.edit'] && !$archived)
@@ -251,10 +289,10 @@
 				<span class="tone tone-{{ $r['status']['tone'] }}">{{ $r['status']['label'] }}<span class="visually-hidden"> ({{ $tones[$r['status']['tone']] }})</span></span>
 				@endif
 				@if ($r['dueText'] !== null)
-				<span class="pmeta">Due {{ $r['dueText'] }}</span>
+				<span class="pmeta row-due"><span class="row-word">Due<span class="row-gap"> </span></span><span class="row-date">{{ $r['dueText'] }}</span></span>
 				@endif
 				@if ($r['countText'] !== null)
-				<span class="pmeta">{{ $r['countText'] }}</span>
+				<span class="pmeta row-count">{{ $r['countText'] }}</span>
 				@endif
 				@if ($r['completed'])
 				<span class="badge text-bg-success">Done</span>
@@ -275,7 +313,14 @@
 		</p>
 		@endif
 
+		@if (($arrangement ?? 'top') === 'side')
+		</section>
+		@endif
+
 		@if ($can['members.view'])
+		@if (($arrangement ?? 'top') === 'side')
+		<section class="box">
+		@endif
 		<h2>{{ bfm_label('member', true) }}</h2>
 		<p>
 			@if ($memberCount === 0)
@@ -292,9 +337,15 @@
 			@endforeach
 		</ul>
 		@endif
+		@if (($arrangement ?? 'top') === 'side')
+		</section>
+		@endif
 		@endif
 
 		@if ($can['project.edit'] || $can['project.delete'] || $canCopy)
+		@if (($arrangement ?? 'top') === 'side')
+		<section class="box">
+		@endif
 		<h2>Actions</h2>
 		<div class="button-row">
 			@if ($can['project.edit'] && !$archived)
@@ -313,10 +364,19 @@
 			<a class="btn btn-secondary btn-sm" href="{{ $base }}/projects/{{ $p['id'] }}/copy">@icon('copy')Copy…</a>
 			@endif
 		</div>
+		@if (($arrangement ?? 'top') === 'side')
+		</section>
+		@endif
 		@endif
 	</div>
 	</div>
 
+	@if (($arrangement ?? 'top') === 'side')
+	<div class="box box-loose">
+	@endif
 	@plugins('project.after', ['project' => bfm_point_project($head)])
+	@if (($arrangement ?? 'top') === 'side')
+	</div>
+	@endif
 </main>
 @endsection

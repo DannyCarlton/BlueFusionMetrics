@@ -24,8 +24,12 @@
      routes; items.js (loaded by projects/show) ticks, reorders (drag and
      the arrows), adds in place, folds and sorts without a page load, and
      fetches this section again after each change. The ipath spans are in
-     every row so the script can show the flat due-date view itself. --}}
-<section class="items-section" id="items" aria-labelledby="items-heading" data-items-section data-order-url="{{ $base }}/projects/{{ $items['projectId'] }}/items/order">
+     every row so the script can show the flat due-date view itself.
+     The row- classes name a row's parts (LOOK Part 4): arrange-side.css puts
+     each in its own place; in the "top" arrangement they say nothing, and
+     the words run on as one line. "Done" in words is printed in "side"
+     only, hidden from screen readers, which hear it with the title. --}}
+<section class="items-section box" id="items" aria-labelledby="items-heading" data-items-section data-order-url="{{ $base }}/projects/{{ $items['projectId'] }}/items/order">
 	<div class="items-head">
 		<h2 id="items-heading">{{ $items['topPlural'] ?? bfm_label('item', true) }}</h2>
 		<p class="items-tools">
@@ -97,16 +101,19 @@
 				</span>
 
 				<span class="item-meta">
+					@if ($r['done'] && ($arrangement ?? 'top') === 'side')
+					<span class="badge text-bg-success row-label" aria-hidden="true">Done</span>
+					@endif
 					@if ($r['priority'] === 1)
-					<span class="pmeta pmeta-high">High</span>
+					<span class="pmeta pmeta-high row-prio">High</span>
 					@elseif ($r['priority'] === 3)
-					<span class="pmeta">Low</span>
+					<span class="pmeta row-prio">Low</span>
 					@endif
 					@if ($r['dueText'] !== null)
-					<span class="pmeta{{ $r['overdue'] ? ' pmeta-overdue' : '' }}">{{ $r['overdue'] ? 'Overdue, ' : 'Due ' }}{{ $r['dueText'] }}</span>
+					<span class="pmeta{{ $r['overdue'] ? ' pmeta-overdue' : '' }} row-due"><span class="{{ $r['overdue'] ? 'row-late' : 'row-word' }}">{{ $r['overdue'] ? 'Overdue' : 'Due' }}<span class="row-gap">{{ $r['overdue'] ? ', ' : ' ' }}</span></span><span class="row-date">{{ $r['dueText'] }}</span></span>
 					@endif
 					@if ($r['names'] !== '')
-					<span class="pmeta{{ $r['lost'] ? ' pmeta-lost' : '' }}">{{ $r['names'] }}</span>
+					<span class="pmeta{{ $r['lost'] ? ' pmeta-lost' : '' }} row-who">{{ $r['names'] }}</span>
 					@endif
 					@if ($r['countText'] !== null)
 					<span class="pmeta icount">{{ $r['countText'] }}</span>
