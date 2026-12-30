@@ -995,7 +995,11 @@ final class ItemService
 
 	/**
 	 * Puts one set of siblings in the order given (Q9: hand order). The
-	 * list must be exactly the siblings outside the bin.
+	 * list holds the siblings outside the bin, each once; finished ones the
+	 * list on the page leaves out (hiddenWhenDone()) may be missing, and each
+	 * stays under the one it was under (12-30: until then dragging was
+	 * refused while one was hidden). An open one missing: refused, the page
+	 * is out of date.
 	 *
 	 * @param list<int> $orderedIds
 	 */
@@ -1014,12 +1018,9 @@ final class ItemService
 			throw new NotFound();
 			}
 
-		$sortedHave = $have;
-		$sortedIds  = $ids;
-		sort($sortedHave);
-		sort($sortedIds);
+		$missing = array_values(array_diff($have, $ids));
 
-		if ($sortedHave !== $sortedIds)
+		if (array_diff($ids, $have) !== [] || count($ids) !== count(array_unique($ids)) || array_diff($missing, self::hiddenWhenDone($all)) !== [])
 			{
 			throw new ItemRefused('The list has changed since this page was loaded. Reload it and try again.');
 			}
@@ -1037,7 +1038,9 @@ final class ItemService
 				}
 			}
 
-		if ($ids === array_column($siblings, 'id'))
+		$ids = self::withHidden($have, $ids);
+
+		if ($ids === $have)
 			{
 			return;
 			}
@@ -1055,17 +1058,20 @@ final class ItemService
 	/**
 	 * Moves an item one place up ($direction < 0) or down among its
 	 * siblings: the Up and Down buttons, which work without script. Same
-	 * rules as reorder().
+	 * rules as reorder(). $doneShown: whether the list the button is in shows
+	 * finished items too; without them it moves past the next one shown, not
+	 * past one nobody sees.
 	 */
-	public function step(int $itemId, int $direction): void
+	public function step(int $itemId, int $direction, bool $doneShown = true): void
 		{
 		$i        = $this->loadSeen($itemId);
 		$all      = $this->items->forProject($i['projectId']);
+		$hidden   = $doneShown ? [] : array_flip(self::hiddenWhenDone($all));
 		$siblings = [];
 
 		foreach ($all as $x)
 			{
-			if ($x['parentId'] === $i['parentId'])
+			if ($x['parentId'] === $i['parentId'] && ($x['id'] === $itemId || !isset($hidden[$x['id']])))
 				{
 				$siblings[] = $x['id'];
 				}
@@ -1082,6 +1088,69 @@ final class ItemService
 		[$siblings[$at], $siblings[$to]] = [$siblings[$to], $siblings[$at]];
 
 		$this->reorder($i['projectId'], $i['parentId'], $siblings);
+		}
+
+	/**
+	 * The items a list without finished ones leaves out: done, with nothing
+	 * open beneath (tree()'s openBeneath, the rule the page applies).
+	 *
+	 * @param array<int,array<string,mixed>> $all forProject()
+	 * @return list<int>
+	 */
+	private static function hiddenWhenDone(array $all): array
+		{
+		$keep = [];
+
+		foreach ($all as $x)
+			{
+			if ($x['completedAt'] !== null)
+				{
+				continue;
+				}
+
+			for ($id = $x['id']; $id !== null && !isset($keep[$id]); $id = $all[$id]['parentId'] ?? null)
+				{
+				$keep[$id] = true;
+				}
+			}
+
+		return array_values(array_filter(array_column($all, 'id'), static fn (int $id): bool => !isset($keep[$id])));
+		}
+
+	/**
+	 * The new order with the siblings it leaves out put back: each under the
+	 * one it was under, and those that were first still first.
+	 *
+	 * @param list<int> $have the order now, all of them
+	 * @param list<int> $ids  the new order of those shown
+	 * @return list<int>
+	 */
+	private static function withHidden(array $have, array $ids): array
+		{
+		$shown = array_flip($ids);
+		$under = [0 => []];
+		$at    = 0;
+
+		foreach ($have as $id)
+			{
+			if (isset($shown[$id]))
+				{
+				$at = $id;
+				}
+			else
+				{
+				$under[$at][] = $id;
+				}
+			}
+
+		$out = $under[0];
+
+		foreach ($ids as $id)
+			{
+			$out = array_merge($out, [$id], $under[$id] ?? []);
+			}
+
+		return $out;
 		}
 
 	/**

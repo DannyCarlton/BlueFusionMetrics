@@ -120,8 +120,10 @@ if (!function_exists('items_list_data'))
 				continue;
 				}
 
-			$rows[] = items_row($r, $can, $order, $flat, $view);
+			$rows[] = $r + ['order' => $order];
 			}
+
+		$rows = array_map(static fn (array $r): array => items_row($r, $can, $r['order'], $flat, $view), $flat ? $rows : items_shown_ends($rows));
 
 		if ($view['sort'] === 'due')
 			{
@@ -167,6 +169,38 @@ if (!function_exists('items_list_data'))
 				'clear'    => $base,
 				],
 			];
+		}
+	}
+
+if (!function_exists('items_shown_ends'))
+	{
+	/**
+	 * first and last among the siblings the list shows (tree() counts the
+	 * finished ones it leaves out too): an arrow is drawn only where there is
+	 * a row to move past.
+	 *
+	 * @param list<array<string,mixed>> $rows in reading order
+	 * @return list<array<string,mixed>>
+	 */
+	function items_shown_ends(array $rows): array
+		{
+		$first = [];
+		$last  = [];
+
+		foreach ($rows as $n => $r)
+			{
+			$parent         = (int) $r['parentId'];
+			$first[$parent] = $first[$parent] ?? $n;
+			$last[$parent]  = $n;
+			}
+
+		foreach ($rows as $n => $r)
+			{
+			$rows[$n]['first'] = $first[(int) $r['parentId']] === $n;
+			$rows[$n]['last']  = $last[(int) $r['parentId']] === $n;
+			}
+
+		return $rows;
 		}
 	}
 
@@ -1322,7 +1356,7 @@ if (!function_exists('item_step_change'))
 
 		try
 			{
-			$deps->items()->step($itemId, $direction);
+			$deps->items()->step($itemId, $direction, items_posted_view($request)['finished']);
 			}
 		catch (ItemRefused $e)
 			{
@@ -1346,7 +1380,8 @@ if (!function_exists('items_order'))
 	{
 	/**
 	 * Drag to reorder (items.js): the whole order of one set of siblings.
-	 * reorder() refuses a list that is not exactly the siblings now.
+	 * The page sends the ones it shows; reorder() puts back the finished ones
+	 * it left out and refuses a list out of date.
 	 */
 	function items_order(Request $request, Deps $deps): Response
 		{

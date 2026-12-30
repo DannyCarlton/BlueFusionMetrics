@@ -676,6 +676,33 @@ try
 	$under = array_values(array_filter($as($s1)['items']->tree($pA)['items'], static fn (array $x): bool => $x['parentId'] === $aList));
 	$check('tree: hand order kept', array_column($under, 'id') === [$t2, $t1]);
 
+	// A finished one the page hides (12-30): the page sends the others; it stays under the one it was under.
+	$h = [];
+	foreach (['H1', 'H2', 'H3', 'H4', 'H5'] as $t)
+		{
+		$h[$t] = $as($s1)['items']->create($pA, null, ['title' => $t])[0];
+		}
+	$tops   = static fn (): array => array_values(array_map(static fn (array $x): int => $x['id'], array_filter($as($s1)['items']->tree($pA)['items'], static fn (array $x): bool => $x['parentId'] === null)));
+	$before = array_slice($tops(), 0, -5);
+	$is     = static fn (string ...$names): bool => $tops() === array_merge($before, array_map(static fn (string $t): int => $h[$t], $names));
+	$put    = static fn (string ...$names) => $as($s1)['items']->reorder($pA, null, array_merge($before, array_map(static fn (string $t): int => $h[$t], $names)));
+	$as($s1)['items']->complete($h['H2']);
+	$put('H4', 'H1', 'H3', 'H5');
+	$check('reorder: a hidden finished one may be left out; it stays under the one it was under', $is('H4', 'H1', 'H2', 'H3', 'H5'), json_encode($tops()));
+	$check('reorder: an open one left out is refused', $throws(fn () => $put('H4', 'H1', 'H5'), ItemRefused::class) && $is('H4', 'H1', 'H2', 'H3', 'H5'));
+	$check('reorder: one named twice, or of another list, is refused', $throws(fn () => $put('H4', 'H1', 'H1', 'H3', 'H5'), ItemRefused::class)
+		&& $throws(fn () => $as($s1)['items']->reorder($pA, null, array_merge($before, [$h['H4'], $h['H1'], $h['H3'], $h['H5'], $t1])), ItemRefused::class));
+	$as($s1)['items']->step($h['H1'], 1, false);
+	$check('step: with finished ones hidden, past the next one shown', $is('H4', 'H3', 'H1', 'H2', 'H5'), json_encode($tops()));
+	$as($s1)['items']->step($h['H1'], 1);
+	$check('step: with finished ones shown, one place', $is('H4', 'H3', 'H2', 'H1', 'H5'), json_encode($tops()));
+	$as($s1)['items']->complete($h['H5']);
+	$check('step: nothing shown below it: already last', str_contains($refusal(fn () => $as($s1)['items']->step($h['H1'], 1, false)), 'already last'));
+	foreach ($h as $x)
+		{
+		$as($s1)['items']->delete($x);
+		}
+
 	$as($s1)['items']->complete($t1);
 	$aRow = array_values(array_filter($as($s1)['items']->tree($pA)['items'], static fn (array $x): bool => $x['id'] === $aList))[0] ?? [];
 	$check('tree: a parent counts what has nothing beneath it', ($aRow['count'] ?? null) === ['done' => 1, 'total' => 2], json_encode($aRow['count'] ?? null));
