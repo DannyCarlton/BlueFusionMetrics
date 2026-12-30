@@ -320,15 +320,26 @@ final class ModuleWhy
 
 		$this->owned = [];
 
+		// One read for both columns, not a join: a join of information_schema's tables scans every database (12-30).
+		$has = [];
+
 		foreach ($pdo->query(
-			"SELECT c.TABLE_NAME AS t FROM information_schema.COLUMNS c
-			 WHERE c.TABLE_SCHEMA = DATABASE() AND c.TABLE_NAME LIKE 'm\\_%' AND c.COLUMN_NAME = 'person_id'
-			   AND NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS r
-			                   WHERE r.TABLE_SCHEMA = c.TABLE_SCHEMA AND r.TABLE_NAME = c.TABLE_NAME AND r.COLUMN_NAME = 'row_id')
-			 ORDER BY c.TABLE_NAME"
-		)->fetchAll(\PDO::FETCH_COLUMN) as $table)
+			"SELECT TABLE_NAME AS t, COLUMN_NAME AS c FROM information_schema.COLUMNS
+			 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'm\\_%' AND COLUMN_NAME IN ('person_id', 'row_id')
+			 ORDER BY TABLE_NAME"
+		)->fetchAll(\PDO::FETCH_ASSOC) as $r)
+			{
+			$has[(string) $r['t']][strtolower((string) $r['c'])] = true;
+			}
+
+		foreach ($has as $table => $columns)
 			{
 			$table = (string) $table;
+
+			if (!isset($columns['person_id']) || isset($columns['row_id']))
+				{
+				continue;
+				}
 
 			if (strlen($table) > 64 || preg_match(self::TABLE, $table, $m) !== 1)
 				{

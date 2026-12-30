@@ -509,10 +509,12 @@ final class ModuleRemover
 	 */
 	private function tables(string $id): array
 		{
+		// One read, not a join: a join of information_schema's tables scans every database on the server (12-30).
+		// Every table has a column at place 1, so none is missed.
 		$s = ($this->db)()->prepare(
-			'SELECT t.TABLE_NAME AS n, EXISTS (SELECT 1 FROM information_schema.COLUMNS c WHERE c.TABLE_SCHEMA = t.TABLE_SCHEMA'
-			. " AND c.TABLE_NAME = t.TABLE_NAME AND c.COLUMN_NAME = 'row_id') AS l"
-			. ' FROM information_schema.TABLES t WHERE t.TABLE_SCHEMA = DATABASE() AND t.TABLE_NAME LIKE :p ORDER BY t.TABLE_NAME'
+			"SELECT TABLE_NAME AS n, MAX(COLUMN_NAME = 'row_id') AS l FROM information_schema.COLUMNS"
+			. " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE :p AND (ORDINAL_POSITION = 1 OR COLUMN_NAME = 'row_id')"
+			. ' GROUP BY TABLE_NAME ORDER BY TABLE_NAME'
 		);
 		$s->execute(['p' => 'm\\_' . $id . '\\_%']);
 

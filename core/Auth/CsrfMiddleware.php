@@ -8,6 +8,7 @@ use Bfm\Core\Http\Forbidden;
 use Bfm\Core\Http\Middleware;
 use Bfm\Core\Http\Request;
 use Bfm\Core\Http\Response;
+use Bfm\Core\Http\WrongAddress;
 
 /**
  * Refuses form posts that did not come from this site's own pages (B1 plan
@@ -21,7 +22,9 @@ use Bfm\Core\Http\Response;
  * odd verb's 405 into a 403, and nothing can slip through under another verb):
  *
  *   1. Origin. If the browser sent an Origin header it must be app.url's
- *      origin or one in app.extra_origins. "null" fails.
+ *      origin or one in app.extra_origins. "null" fails. When it is this
+ *      same site opened at another address (http:// for https://), the
+ *      refusal says so and offers the right one (WrongAddress).
  *   2. Secret. The _csrf form field, or the X-CSRF-Token header for script
  *      requests, must equal the secret in force, compared with hash_equals():
  *        logged in   the session's own secret (sessions.csrf_secret)
@@ -106,6 +109,11 @@ final class CsrfMiddleware implements Middleware
 
 		if ($origin !== null && !$this->origins->allows($origin))
 			{
+			if ($this->origins->isThisSiteElsewhere($origin, $request->header('Host')))
+				{
+				throw new WrongAddress((string) AllowedOrigins::normalize($origin, true), $this->origins->primary() . $request->basePath() . '/');
+				}
+
 			throw new Forbidden('This form was sent from another website, so it was refused.');
 			}
 

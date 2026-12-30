@@ -584,6 +584,44 @@ try
 	$check('csrf: logged in, foreign Origin -> 403',
 		$outcome(static fn () => $run($mk('POST', '/t/post', ['_csrf' => $cs], ['HTTP_ORIGIN' => 'https://evil.example'], $ck)))
 		=== 'http:403');
+	// The same site opened at an address that is not its own (12-30): refused all the same, in words that say what to do.
+	$said = static function (array $server) use ($run, $mk, $cs, $ck): array
+		{
+		try
+			{
+			$run($mk('POST', '/t/post', ['_csrf' => $cs], $server, $ck));
+
+			return ['passed', null];
+			}
+		catch (\Bfm\Core\Http\HttpException $e)
+			{
+			return [$e->statusCode() . ' ' . $e->publicMessage(), $e instanceof \Bfm\Core\Http\WrongAddress ? $e->address() : null];
+			}
+		};
+	$bad = [];
+	foreach (['http://bfm.test' => 'bfm.test', 'http://www.bfm.test' => 'bfm.test', 'https://bfm.test:8443' => 'inner.host', 'http://192.0.2.7' => '192.0.2.7',
+		'http://192.0.2.7:8080' => '192.0.2.7:8080'] as $from => $host)
+		{
+		[$text, $to] = $said(['HTTP_ORIGIN' => $from, 'HTTP_HOST' => $host]);
+
+		if ($to !== 'https://bfm.test/' || !str_starts_with($text, '403 You opened this site at ' . $from . ', but its own address is https://bfm.test/ '))
+			{
+			$bad[] = [$from, $text, $to];
+			}
+		}
+	$check('csrf: this site opened at another address -> 403 naming both, and the right one offered', $bad === [], json_encode($bad));
+	$bad = [];
+	foreach (['https://evil.example' => 'bfm.test', 'https://bfm.test.evil.example' => 'bfm.test', 'https://sub.bfm.test' => 'bfm.test', 'null' => 'bfm.test',
+		'https://evil.example ' => 'evil.example', 'http://bfm.test/x' => 'bfm.test'] as $from => $host)
+		{
+		[$text, $to] = $said(['HTTP_ORIGIN' => $from, 'HTTP_HOST' => $host]);
+
+		if ($to !== null || $text !== '403 This form was sent from another website, so it was refused.')
+			{
+			$bad[] = [$from, $text, $to];
+			}
+		}
+	$check('csrf: a real other website is still called one, with no address offered', $bad === [], json_encode($bad));
 	$check('csrf: another login\'s secret -> 403',
 		$outcome(static fn () => $run($mk('POST', '/t/post', ['_csrf' => $mi->record->csrfSecret], [], $ck)))
 		=== 'http:403');

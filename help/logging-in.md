@@ -29,6 +29,7 @@ If you have added a passkey for this site (see [Passkeys](help:passkeys)):
 - **Wrong login name or password:** check that Caps Lock is off and try again.
 - **A forgotten password:** click **Forgot your password?** under the **Log in** button. See [A forgotten password](help:forgotten-password).
 - **Too many tries:** after 5 wrong passwords in 15 minutes, the site stops accepting tries for your login name for 15 minutes (unless your site changed those numbers). Wait, or ask the site's Owner or an Admin to unlock it: whoever gave you your login can tell you who they are.
+- **The page says that you have the site open at another address:** click the link in that message, and log in there. If you use a bookmark for the site, change it to that address. Most often the old one starts with http:// where the right one starts with https://.
 - **You have never had a password:** you join with the link in your invitation. See [An invitation](help:invitation).
 
 ## Logging out

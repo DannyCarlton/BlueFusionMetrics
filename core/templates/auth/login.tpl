@@ -5,7 +5,14 @@
        $return     where to go after logging in (already checked; "/" if none)
        $choices    login lengths: list of [value, label, note]
        $length     the choice to show selected
+       $origins    the addresses the site takes forms from, its own first
      The password is never sent back into the form.
+
+     The [data-site-address] line (Danny 12-30): site-address.js shows it when
+     the browser has the site open at an address that is none of $origins
+     (http:// for an https:// site), where the login would be refused. Only
+     the browser knows: behind some hosts' proxies every request looks like
+     http:// to the site.
 
      Passkey login (P-4 A): the empty, hidden [data-passkey-login] box is
      filled and shown by passkey.js only in a browser that can use passkeys,
@@ -19,12 +26,17 @@
 @section('title', 'Log in')
 
 @section('scripts')
+<script src="{{ bfm_asset($base, 'js/site-address.js') }}" defer></script>
 <script src="{{ bfm_asset($base, 'js/passkey.js') }}" defer></script>
 @endsection
 
 @section('content')
 <main class="boot auth">
 	<h1>Log in</h1>
+
+	@if (($origins ?? []) !== [])
+	<p class="alert alert-warning" role="alert" data-site-address="{{ implode(' ', $origins) }}" hidden>This site's address is {{ $origins[0] }}, and you have it open at another one. Logging in works only at its own address: <a href="{{ $origins[0] }}{{ $base }}/login">open {{ $origins[0] }}{{ $base }}/login</a>.</p>
+	@endif
 
 	@if ($error !== null)
 	<p class="alert alert-danger" role="alert">{{ $error }}</p>

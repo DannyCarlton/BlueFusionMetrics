@@ -305,5 +305,24 @@ finally
 		}
 	}
 
+// information_schema's tables are never joined or nested (12-30): MariaDB then opens every table of every database on the
+// server, and the hourly cleanup ran past 60 seconds. A statement ends at its ; or at the next PHP call that runs it.
+$joined = [];
+
+foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__) . '/core', \FilesystemIterator::SKIP_DOTS)) as $f)
+	{
+	if ($f->isFile() && $f->getExtension() === 'php')
+		{
+		foreach (preg_split('~;|->fetch~', (string) file_get_contents($f->getPathname())) ?: [] as $part)
+			{
+			if (preg_match_all('~\b(?:FROM|JOIN)\s+information_schema\.~i', $part) > 1)
+				{
+				$joined[] = $f->getFilename();
+				}
+			}
+		}
+	}
+$check('information_schema: no statement reads two of its tables together', $joined === [], implode(', ', $joined));
+
 echo 'AP ' . $pass . ' ' . $fail . "\n";
 exit($fail === 0 ? 0 : 1);

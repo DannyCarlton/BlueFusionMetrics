@@ -487,15 +487,25 @@ final class CleanupJob implements Job
 	 */
 	private function purgeModuleRows(): int
 		{
-		$tables = $this->pdo->query(
-			"SELECT c.TABLE_NAME AS t, k.COLUMN_NAME AS p
-			 FROM information_schema.COLUMNS c
-			 JOIN information_schema.KEY_COLUMN_USAGE k
-			   ON k.TABLE_SCHEMA = c.TABLE_SCHEMA AND k.TABLE_NAME = c.TABLE_NAME
-			  AND k.REFERENCED_TABLE_SCHEMA = c.TABLE_SCHEMA AND k.REFERENCED_TABLE_NAME = 'projects'
-			 WHERE c.TABLE_SCHEMA = DATABASE() AND c.COLUMN_NAME = 'deleted_at' AND c.TABLE_NAME LIKE 'm\\_%'
-			 ORDER BY c.TABLE_NAME, k.COLUMN_NAME"
-		)->fetchAll(PDO::FETCH_ASSOC);
+		// Two reads, never one that joins information_schema's tables: MariaDB answers a join by opening every table of
+		// every database on the server (over 60 seconds on a server with many, 2026-12-30), and most sites have no
+		// module table at all, so the second is rarely needed.
+		$binned = $this->pdo->query(
+			"SELECT TABLE_NAME FROM information_schema.COLUMNS
+			 WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'deleted_at' AND TABLE_NAME LIKE 'm\\_%'"
+		)->fetchAll(PDO::FETCH_COLUMN);
+
+		if ($binned === [])
+			{
+			return 0;
+			}
+
+		$tables = array_values(array_filter($this->pdo->query(
+			"SELECT TABLE_NAME AS t, COLUMN_NAME AS p FROM information_schema.KEY_COLUMN_USAGE
+			 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'm\\_%'
+			   AND REFERENCED_TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = 'projects'
+			 ORDER BY TABLE_NAME, COLUMN_NAME"
+		)->fetchAll(PDO::FETCH_ASSOC), static fn (array $r): bool => in_array($r['t'], $binned, true)));
 
 		if ($tables === [])
 			{

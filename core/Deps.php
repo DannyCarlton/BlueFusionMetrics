@@ -107,6 +107,8 @@ final class Deps
 		private readonly ?\Bfm\Core\Help\HelpService $help = null,
 		// UPD Part 2. Optional for the same reason.
 		private readonly ?\Bfm\Core\Update\UpdateService $updates = null,
+		// The site's own addresses, for the login page (12-30). Optional for the same reason.
+		private readonly ?\Bfm\Core\Http\AllowedOrigins $origins = null,
 	)
 		{
 		}
@@ -163,6 +165,17 @@ final class Deps
 	public function auth(): LoginService
 		{
 		return $this->auth;
+		}
+
+	/**
+	 * The addresses the site takes forms from, its own first ("https://example.com"): the login page tells a person who has
+	 * the site open at any other. Public facts; none for a Deps built by hand.
+	 *
+	 * @return list<string>
+	 */
+	public function siteOrigins(): array
+		{
+		return $this->origins?->all() ?? [];
 		}
 
 	/**

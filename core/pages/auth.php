@@ -200,6 +200,7 @@ if (!function_exists('auth_login_page'))
 			'return'    => $return,
 			'choices'   => $choices,
 			'length'    => $length,
+			'origins'   => $deps->siteOrigins(),
 		]));
 		}
 	}

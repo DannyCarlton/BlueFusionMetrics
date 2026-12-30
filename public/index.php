@@ -119,6 +119,7 @@ if ((string) ($config['app']['error_pages'] ?? 'themed') !== 'plain')
 		string $message,
 		string $reference,
 		array $detail,
+		?string $siteAddress = null,
 	) use ($container): string
 		{
 		return $container->get(Engine::class)->render('errors/error', [
@@ -127,6 +128,7 @@ if ((string) ($config['app']['error_pages'] ?? 'themed') !== 'plain')
 			'message'   => $message,
 			'reference' => $reference,
 			'detail'    => $detail,
+			'siteAddress' => $siteAddress,
 		]);
 		});
 	}

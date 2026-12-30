@@ -197,6 +197,23 @@ if ($engine instanceof \Bfm\Core\Template\Engine)
 		$errorHtml = '';
 		}
 	$check('themed error page renders and escapes', str_contains($errorHtml, 'Test &lt;msg&gt;'));
+	$check('themed error page: no address offered unless given one', $errorHtml !== '' && !str_contains($errorHtml, '>Open '));
+
+	// The site opened at another address (12-30): the page offers the site's own.
+	try
+		{
+		$wrong     = new \Bfm\Core\Http\WrongAddress('http://a.test', 'https://a.test/pm/');
+		$errorHtml = $engine->render('errors/error', [
+			'status' => $wrong->statusCode(), 'reason' => 'Forbidden', 'message' => $wrong->publicMessage(),
+			'reference' => 'ref1', 'detail' => [], 'siteAddress' => $wrong->address(),
+		]);
+		}
+	catch (\Throwable)
+		{
+		$errorHtml = '';
+		}
+	$check('themed error page: a form from the site\'s other address is told the right one, with a link', str_contains($errorHtml, 'You opened this site at http://a.test')
+		&& str_contains($errorHtml, 'href="https://a.test/pm/">Open https://a.test/pm/</a>') && $wrong->shouldLog());
 	}
 
 // ---------------------------------------------------------------------------

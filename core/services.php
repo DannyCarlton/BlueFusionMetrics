@@ -3223,6 +3223,7 @@ return static function (array $config): \Closure
 				$c->get(\Bfm\Core\Settings\LookService::class),
 				$c->get(\Bfm\Core\Help\HelpService::class),
 				$c->get(\Bfm\Core\Update\UpdateService::class),
+				$c->get(AllowedOrigins::class),
 				);
 			});
 		};

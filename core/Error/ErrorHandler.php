@@ -6,6 +6,7 @@ namespace Bfm\Core\Error;
 use Bfm\Core\Http\BasePath;
 use Bfm\Core\Http\HttpException;
 use Bfm\Core\Http\SecurityHeaders;
+use Bfm\Core\Http\WrongAddress;
 
 /**
  * Registers PHP's error, exception, and shutdown handlers, and turns whatever
@@ -81,15 +82,16 @@ final class ErrorHandler
 
 	/**
 	 * Turns on themed error pages (A2 Q7). $render receives status, reason
-	 * phrase, public message, reference and the already-gated detail lines,
-	 * and returns a full HTML page.
+	 * phrase, public message, reference, the already-gated detail lines and
+	 * the site's own address when the page should offer it (WrongAddress),
+	 * else null, and returns a full HTML page.
 	 *
 	 * Any failure while rendering -- a broken template, a missing file, the
 	 * engine itself -- falls back to the built-in ErrorPage, is logged, and the
 	 * themed page is not tried again in this request. Fatal errors caught at
 	 * shutdown always use the built-in page: the engine may be what died.
 	 *
-	 * @param \Closure(int, string, string, string, list<string>): string $render
+	 * @param \Closure(int, string, string, string, list<string>, ?string): string $render
 	 */
 	public function useThemedPages(\Closure $render): void
 		{
@@ -138,7 +140,7 @@ final class ErrorHandler
 
 		// Body first: which page was built (themed or built-in) decides the
 		// Content-Security-Policy that goes with it.
-		[$body, $builtIn] = $this->body($status, $publicMessage, $reference, $detail);
+		[$body, $builtIn] = $this->body($status, $publicMessage, $reference, $detail, true, $e instanceof WrongAddress ? $e->address() : null);
 
 		$this->sendHeaders($status, $headers, $builtIn);
 		echo $body;
@@ -257,6 +259,7 @@ final class ErrorHandler
 		string $reference,
 		array $detail,
 		bool $allowThemed = true,
+		?string $siteAddress = null,
 	): array
 		{
 		if (!$this->wantsHtml())
@@ -275,6 +278,7 @@ final class ErrorHandler
 						$publicMessage,
 						$reference,
 						$detail,
+						$siteAddress,
 					),
 					false,
 				];

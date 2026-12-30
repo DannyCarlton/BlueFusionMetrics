@@ -409,17 +409,27 @@ final class ModuleKinds
 
 		$this->tables = [];
 
-		foreach (($this->db)()->query(
-			"SELECT k.TABLE_NAME AS t, k.COLUMN_NAME AS c
-			 FROM information_schema.KEY_COLUMN_USAGE k
-			 WHERE k.TABLE_SCHEMA = DATABASE() AND k.TABLE_NAME LIKE 'm\\_%' AND k.REFERENCED_TABLE_NAME = 'projects'
-			   AND NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS c
-			                   WHERE c.TABLE_SCHEMA = k.TABLE_SCHEMA AND c.TABLE_NAME = k.TABLE_NAME AND c.COLUMN_NAME = 'row_id')
-			 ORDER BY k.TABLE_NAME, k.COLUMN_NAME"
-		)->fetchAll(\PDO::FETCH_ASSOC) as $r)
+		// Two reads, not a join: a join of information_schema's tables scans every database on the server (12-30).
+		$keys  = ($this->db)()->query(
+			"SELECT TABLE_NAME AS t, COLUMN_NAME AS c
+			 FROM information_schema.KEY_COLUMN_USAGE
+			 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'm\\_%' AND REFERENCED_TABLE_NAME = 'projects'
+			 ORDER BY TABLE_NAME, COLUMN_NAME"
+		)->fetchAll(\PDO::FETCH_ASSOC);
+		$links = $keys === [] ? [] : array_flip(array_map('strval', ($this->db)()->query(
+			"SELECT TABLE_NAME FROM information_schema.COLUMNS
+			 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'm\\_%' AND COLUMN_NAME = 'row_id'"
+		)->fetchAll(\PDO::FETCH_COLUMN)));
+
+		foreach ($keys as $r)
 			{
 			$table  = (string) $r['t'];
 			$column = (string) $r['c'];
+
+			if (isset($links[$table]))
+				{
+				continue;
+				}
 
 			if (strlen($table) > 64 || preg_match(self::TABLE, $table) !== 1 || preg_match(self::COLUMN, $column) !== 1)
 				{

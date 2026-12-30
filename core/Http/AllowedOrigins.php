@@ -109,6 +109,41 @@ final class AllowedOrigins
 		}
 
 	/**
+	 * Whether $origin, which allows() refused, is most likely this same site
+	 * opened at another address: the address the request itself was sent to
+	 * ($host, its Host header; a page on another website never has the two
+	 * equal), or app.url's own name with another scheme, another port or a
+	 * www. more or less (behind a proxy that rewrites Host). For the words of
+	 * the refusal only: the form is refused either way.
+	 */
+	public function isThisSiteElsewhere(string $origin, ?string $host): bool
+		{
+		$n = self::normalize($origin, true);
+
+		if ($n === null)
+			{
+			return false;
+			}
+
+		$at = substr($n, (int) strpos($n, '://') + 3);
+
+		if ($host !== null && $host !== '')
+			{
+			$asked = self::normalize(substr($n, 0, (int) strpos($n, '://')) . '://' . $host, true);
+
+			if ($asked === $n)
+				{
+				return true;
+				}
+			}
+
+		$bare = static fn (string $h): string => (string) preg_replace('/\Awww\./', '', (string) preg_replace('/:\d+\z/', '', $h));
+		$own  = $this->origins[0];
+
+		return $bare($at) === $bare(substr($own, (int) strpos($own, '://') + 3));
+		}
+
+	/**
 	 * scheme://host[:port], lower-cased, default port dropped; or null when
 	 * the value is not an http/https origin.
 	 *
