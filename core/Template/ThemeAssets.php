@@ -57,6 +57,9 @@ final class ThemeAssets
 
 	private string $starts = 'device';
 
+	/** @var array<string, list<string>> theme.json's "follows" of the theme whose styles load last (LOOK Part 6c) */
+	private array $follows = [];
+
 	/**
 	 * @param string|(\Closure(): string) $activeTheme the theme's name, or (M3 Part 6a) a closure asked on first use
 	 * @param (\Closure(string): void)|null $warn where a faulty active theme is reported
@@ -115,6 +118,7 @@ final class ThemeAssets
 
 		$this->arrangement = $last->arrangement;
 		$this->starts      = $last->starts;
+		$this->follows     = $last->follows;
 
 		foreach ($themes as $m)
 			{
@@ -181,6 +185,55 @@ final class ThemeAssets
 		$this->lists();
 
 		return $this->starts === 'device' ? null : $this->starts;
+		}
+
+	/**
+	 * Which of the four colors each of the theme's own settings goes with
+	 * (LOOK Part 6c: theme.json's "follows").
+	 *
+	 * @return array<string, list<string>>
+	 */
+	public function follows(): array
+		{
+		$this->lists();
+
+		return $this->follows;
+		}
+
+	/**
+	 * The stylesheets of the theme in use as texts, in load order: what an
+	 * Owner's own color or colors are worked out from and checked on.
+	 *
+	 * @return list<string>
+	 */
+	public function texts(): array
+		{
+		$public = rtrim(str_replace('\\', '/', $this->basePath), '/') . '/public/';
+
+		return array_map(static fn (string $p): string => (string) @file_get_contents($public . $p), $this->lists()['styles']);
+		}
+
+	/**
+	 * What those stylesheets are, cheaply (each one's size and time, and what
+	 * theme.json says of them): changes when the theme or a file of it does.
+	 */
+	public function stamp(): string
+		{
+		$public = rtrim(str_replace('\\', '/', $this->basePath), '/') . '/public/';
+		$parts  = [$this->dark() ? 'dark' : 'light'];
+
+		foreach ($this->lists()['styles'] as $p)
+			{
+			$f       = $public . $p;
+			$parts[] = $p . ' ' . (is_file($f) ? filesize($f) . ' ' . filemtime($f) : 'missing');
+			}
+
+		if ($this->follows !== [])
+			{
+			$parts[] = (string) json_encode($this->follows);
+			}
+
+		return implode("\n", $parts);
 		}
 
 	/**

@@ -29,6 +29,10 @@ use Bfm\Core\Template\ThemeAssets;
  * changed after the color was chosen), the stylesheet is a comment only:
  * the theme's own colors stay, and the Look tab says so.
  *
+ * One accent color is for the themes with the menu on top. A theme with the
+ * menu at the left takes four (SiteColors, LOOK Part 6c): there this color
+ * is kept, and no page loads it.
+ *
  * Machinery: holds the settings store; never on Deps.
  */
 final class SiteAccent
@@ -43,7 +47,6 @@ final class SiteAccent
 		private readonly SettingsStore $store,
 		private readonly TenantContext $tenant,
 		private readonly ThemeAssets $assets,
-		private readonly string $basePath,
 	)
 		{
 		}
@@ -86,9 +89,7 @@ final class SiteAccent
 	 */
 	public function sheets(): array
 		{
-		$root = rtrim(str_replace('\\', '/', $this->basePath), '/') . '/public/';
-
-		return array_map(static fn (string $p): string => (string) @file_get_contents($root . $p), $this->assets->lists()['styles']);
+		return $this->assets->texts();
 		}
 
 	public function themeDark(): bool
@@ -117,16 +118,7 @@ final class SiteAccent
 			return null;
 			}
 
-		$root  = rtrim(str_replace('\\', '/', $this->basePath), '/') . '/public/';
-		$parts = [AccentStyle::VERSION, $color, $this->assets->dark() ? 'dark' : 'light'];
-
-		foreach ($this->assets->lists()['styles'] as $p)
-			{
-			$f       = $root . $p;
-			$parts[] = $p . ' ' . (is_file($f) ? filesize($f) . ' ' . filemtime($f) : 'missing');
-			}
-
-		return substr(hash('sha256', implode("\n", $parts)), 0, 16);
+		return substr(hash('sha256', AccentStyle::VERSION . "\n" . $color . "\n" . $this->assets->stamp()), 0, 16);
 		}
 
 	/**
@@ -138,7 +130,7 @@ final class SiteAccent
 		{
 		try
 			{
-			$v = $this->version();
+			$v = $this->assets->arrangement() === 'side' ? null : $this->version();
 			}
 		catch (\Throwable)
 			{

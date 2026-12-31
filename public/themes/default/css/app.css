@@ -3084,6 +3084,154 @@ video.file-player
 	background: var(--bfm-accent);
 	}
 
+/* The Look tab's four colors (LOOK Part 6c): the ready-made sets, the four
+   color boxes, and the sample, a page 1120 pixels wide drawn small. */
+.look-colors h4
+	{
+	margin: 1.25rem 0 0.5rem;
+	}
+
+main.boot .look-colors form
+	{
+	max-width: none;   /* the two samples side by side */
+	}
+
+.look-sets
+	{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0 0 0.5rem;
+	padding: 0;
+	list-style: none;
+	}
+
+.look-set
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.5rem;
+	padding: 0.25rem 0.75rem 0.25rem 0.4rem;
+	border: 1px solid var(--bfm-line-strong);
+	border-radius: var(--bfm-radius);
+	background: var(--bfm-surface);
+	color: var(--bfm-ink);
+	text-decoration: none;
+	}
+
+.look-set:hover
+	{
+	border-color: var(--bfm-accent);
+	color: var(--bfm-link-hover);
+	}
+
+.look-set[aria-current]
+	{
+	border-color: var(--bfm-accent);
+	box-shadow: 0 0 0 1px var(--bfm-accent);
+	font-weight: 600;
+	}
+
+.look-set-colors
+	{
+	width: 4.5rem;
+	height: 1.5rem;
+	border: 1px solid var(--bfm-line);
+	border-radius: var(--bfm-radius-sm);
+	}
+
+.look-pick
+	{
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+	gap: 0.75rem 1.25rem;
+	max-width: 46rem;
+	}
+
+.look-pick .hint
+	{
+	margin: 0.25rem 0 0;
+	font-size: var(--bfm-text-sm);
+	}
+
+.look-moved
+	{
+	margin: 0 0 0.75rem;
+	padding-left: 1.1rem;
+	}
+
+.look-samples
+	{
+	--look-scale: 0.25;
+	container-type: inline-size;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem 1rem;
+	margin-bottom: 1rem;
+	}
+
+.look-sample
+	{
+	margin: 0;
+	}
+
+.look-sample figcaption
+	{
+	margin-bottom: 0.25rem;
+	color: var(--bfm-ink-muted);
+	font-size: var(--bfm-text-sm);
+	}
+
+.look-sample-window
+	{
+	width: calc(1120px * var(--look-scale));
+	height: calc(700px * var(--look-scale));
+	overflow: hidden;
+	border: 1px solid var(--bfm-line-strong);
+	border-radius: var(--bfm-radius);
+	}
+
+.look-sample iframe
+	{
+	display: block;
+	border: 0;
+	transform: scale(var(--look-scale));
+	transform-origin: 0 0;
+	pointer-events: none;
+	}
+
+@container (min-width: 31rem)
+	{
+	.look-sample
+		{
+		--look-scale: 0.42;
+		}
+	}
+
+/* Light and dark side by side. */
+@container (min-width: 56rem)
+	{
+	.look-sample
+		{
+		--look-scale: 0.39;
+		}
+	}
+
+@container (min-width: 64rem)
+	{
+	.look-sample
+		{
+		--look-scale: 0.44;
+		}
+	}
+
+/* The sample itself: it does not scroll, and shows no scroll bar. */
+.look-sample-page
+	{
+	overflow: hidden;
+	}
+
 /* ---- the user guide's commands (U1 decisions item 4) -------------------
    A help topic writes a command or a line of a file as a "> " quote (the help
    Markdown has no code blocks): drawn in the mono face on a sunk panel, so it

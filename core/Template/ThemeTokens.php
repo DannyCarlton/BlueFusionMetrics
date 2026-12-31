@@ -43,6 +43,11 @@ namespace Bfm\Core\Template;
  *   --bfm-own-<name>          anything else. Where there is --bfm-own-<name>-ink,
  *            <name> is a background: its -ink, -muted, -link and -bad are
  *            checked on it and on its -2 to -9.
+ *   --bfm-own-menu-<name>     a mark drawn on the side menu (an icon): it is
+ *            checked at 3 to 1 on the menu, on the line you are on, and on
+ *            the -2 to -9 of both (LOOK Part 6c). A see-through one is a
+ *            light laid over the menu: FourColors weakens it where the
+ *            menu's words could not be read through it.
  * Each that is a color is in all three blocks, the two dark ones the same.
  *
  * Reads text only: no stylesheet is run or fetched. template-check rule 13
@@ -83,6 +88,9 @@ final class ThemeTokens
 		];
 
 	public const TEXT = 4.5;
+
+	/** How the name of a theme's own mark on the menu begins. */
+	public const ON_MENU = '--bfm-own-menu-';
 
 	public const MARK = 3.0;
 
@@ -183,6 +191,17 @@ final class ThemeTokens
 
 		foreach ($names as $name)
 			{
+			if (str_starts_with($name, self::ON_MENU) && preg_match('/-(ink|muted|link|bad)\z/', $name) !== 1 && !in_array($name . '-ink', $names, true))
+				{
+				foreach (['--bfm-menu-bg', '--bfm-menu-here'] as $on)
+					{
+					foreach (array_merge([$on], $shades[$on] ?? []) as $bg)
+						{
+						$out[] = [$name, $bg, self::MARK];
+						}
+					}
+				}
+
 			if (preg_match('/\A(--bfm-own-[a-z][a-z-]*)-ink\z/', $name, $m) !== 1)
 				{
 				continue;

@@ -24,7 +24,7 @@ Some settings live on your host's server (the computer where the site runs), in 
 
 ## The other settings tabs
 
-- [Look](help:look): the theme, the logo and the accent color (the Owner only).
+- [Look](help:look): the theme, the logo and the colors (the Owner only).
 - [Logins](help:settings-logins): how long a login lasts, wrong passwords, and links sent by mail.
 - [{Files} and kinds of {files}](help:settings-files): the **{Files}** and **{=File} kinds** tabs.
 - [Mail](help:settings-mail): the mail the site sent.

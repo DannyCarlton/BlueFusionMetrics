@@ -1,6 +1,6 @@
 # Look
 
-**Access** > **Look** chooses how every page of this site looks, for everyone: the theme, the logo in the top bar, and one accent color. Only the site's Owner sees it, and not while acting for someone. Each person still chooses Light, Dark or Same as my device on their own account (see [Light or dark](help:light-or-dark)).
+**Access** > **Look** chooses how every page of this site looks, for everyone: the theme, the logo in the top bar, and the colors. Only the site's Owner sees it, and not while acting for someone. Each person still chooses Light, Dark or Same as my device on their own account (see [Light or dark](help:light-or-dark)).
 
 ## To choose the theme
 
@@ -19,9 +19,26 @@ The logo is shown in the top bar of every page, before the site's name, and at t
 
 To take it away, click **Remove the logo**; the top bar then shows the site's name alone. SVG pictures are refused: one can carry a script. A logo drawn on a see-through background shows on a light patch in the top bar.
 
+## To choose your own colors
+
+Which colors you may choose depends on the theme. A theme with its menu at the left takes four, under **Colors**. A theme with its menu along the top takes one, under **Accent color**. The page shows the one that fits the theme in use.
+
+The four colors are the header, the menu, the buttons and links, and a highlight (it marks the page you are on). The site works out every other shade from them, for Light and for Dark, so the words can always be read.
+
+1. Under **Colors**, click one of the ready-made sets. The small sample pages below show it at once, in Light and in Dark. Nothing is saved yet, and nobody else sees it.
+2. To change one of the four, click its color box and choose a color. The sample changes with it.
+3. When you like what you see, click **Save these colors**. Every page now uses them, for everyone.
+
+To go back, click **Use the theme's own colors**.
+
+- Two colors can clash even when the words can be read, so look at both samples before you save.
+- If words could not be read on a color you chose, the site makes that color a little darker or lighter, and says so above the sample.
+- The colors that say late, at risk or on track stay the same, whatever you choose.
+- The four colors stay when you change to another theme that has its menu at the left.
+
 ## To choose an accent color
 
-One color for the buttons, the links and the top bar of every page.
+For a theme with its menu along the top: one color for the buttons, the links and the top bar of every page.
 
 1. Under **Accent color**, click the color box and choose a color.
 2. Click **Save the accent color**.
@@ -30,6 +47,6 @@ The color must be dark enough to read as link text on the theme's pages, and wor
 
 ## Good to know
 
-- If a newly chosen theme makes the accent color hard to read, pages use the theme's own colors and the page says so: choose another color, or the theme's own.
+- If a newly chosen theme with its menu along the top makes the accent color hard to read, pages use the theme's own colors and the page says so: choose another color, or the theme's own.
 - A bundle of modules made for a theme can offer to switch the site to it when it is applied (see [Bundles](help:bundles)).
 - Each change is in the [Site log](help:site-log).

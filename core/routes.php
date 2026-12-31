@@ -93,6 +93,9 @@ return static function (): \Closure
 		// current one is a 404.
 		$r->get('/look/accent/{version:slug}', ['settings-look.php', 'look_accent'], 'look.accent');
 
+		// The four colors' stylesheet (LOOK Part 6c): public, as the accent's.
+		$r->get('/look/colors/{version:slug}', ['settings-look.php', 'look_colors'], 'look.colors');
+
 		// "Stop these emails" (C6 section 7; Q13 A, P-6 A): public, the
 		// signed link (?u=&k=&s=) is the proof. GET shows one button and
 		// changes nothing (mail scanners open links). POST stops: from that
@@ -285,6 +288,11 @@ return static function (): \Closure
 			// acting for anyone; checked by LookService (403).
 			$r->get('/admin/settings/look', ['settings-look.php', 'settings_look'], 'admin.settings.look');
 			$r->post('/admin/settings/look', ['settings-look.php', 'settings_look_save'], 'admin.settings.look.save');
+
+			// LOOK Part 6c: four colors not saved yet: a sample page drawn in them, and their stylesheet
+			// (an Owner only, as the tab). {four}: "ffd91f-236c16-236c16-ffd91f".
+			$r->get('/admin/settings/look/sample/{four:slug}', ['settings-look.php', 'settings_look_sample'], 'admin.settings.look.sample');
+			$r->get('/admin/settings/look/try/{four:slug}', ['settings-look.php', 'settings_look_try'], 'admin.settings.look.try');
 
 			// The Module settings tab (M1 Part 6 step 13, P6-Q2 A): the settings
 			// of each module on for this account. settings.manage, checked by

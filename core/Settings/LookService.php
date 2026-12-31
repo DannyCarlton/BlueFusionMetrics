@@ -22,6 +22,7 @@ use Bfm\Core\Permissions\PermissionEngine;
 use Bfm\Core\Permissions\Permissions;
 use Bfm\Core\Template\AccentStyle;
 use Bfm\Core\Template\Compiler;
+use Bfm\Core\Template\FourColors;
 use Bfm\Core\Template\TemplateName;
 use Bfm\Core\Template\ThemeAssets;
 use Bfm\Core\Template\ThemeCheck;
@@ -70,9 +71,18 @@ use Bfm\Core\Template\ThemeTokens;
  *   removeAccent() the theme's own colors again
  *   accentFile() the stylesheet for /look/accent/<version>; anyone, as the
  *                logo
+ *   setColors()  the account's four colors (LOOK Part 6c, LOOK-Q19 A), for
+ *                a theme with the menu at the left: kept as the setting
+ *                'look.colors' (SiteColors) with a setting.changed row.
+ *                Every other color is worked out from them so that it can
+ *                be read (core/Template/FourColors)
+ *   removeColors() the theme's own colors again
+ *   tryColors()  the stylesheet four colors not saved yet make, for the
+ *                sample the tab shows
+ *   colorsFile() the stylesheet for /look/colors/<version>; anyone
  *
- * Every method but mayUse(), logoFile() and accentFile() answers 403 to
- * anyone else. Themes are still
+ * Every method but mayUse(), logoFile(), accentFile() and colorsFile()
+ * answers 403 to anyone else. Themes are still
  * installed only by whoever runs the server (copying a folder; Q7 C
  * refused uploads): nothing here writes a theme's files.
  *
@@ -102,6 +112,7 @@ final class LookService
 		private readonly StoredFileStore $stored,
 		private readonly FilesConfig $filesConfig,
 		private readonly SiteAccent $accent,
+		private readonly SiteColors $colors,
 	)
 		{
 		}
@@ -176,7 +187,133 @@ final class LookService
 				],
 			'logoMax'    => FileLimits::words($this->logoMaxBytes()),
 			'accent'     => $this->accentOverview(),
+			'colors'     => $this->colors->used() ? $this->colorsOverview() : null,
 			];
+		}
+
+	/**
+	 * The four colors for the tab, on a theme with the menu at the left: the
+	 * ones chosen (or null) with what was moved so that it can be read and
+	 * each reason they cannot be used; the theme's own four, which the color
+	 * boxes start from; whether its header stands on the page; whether it
+	 * has a dark look; the ready-made sets.
+	 *
+	 * @return array{four:?list<string>, moved:list<string>, faults:list<string>, theme:list<string>, onPage:bool, dark:bool, ready:array<string, array<string, list<string>>>}
+	 */
+	private function colorsOverview(): array
+		{
+		$four  = $this->colors->current();
+		$built = $four === null ? null : $this->colors->build($four);
+
+		return [
+			'four'   => $four,
+			'moved'  => $built['moved'] ?? [],
+			'faults' => $built['faults'] ?? [],
+			'theme'  => $this->colors->ofTheme(),
+			'onPage' => $this->colors->headerOnPage(),
+			'dark'   => $this->accent->themeDark(),
+			'ready'  => FourColors::READY,
+			];
+		}
+
+	/**
+	 * The account's four colors.
+	 *
+	 * @param array<string,mixed> $typed by FourColors::NAMES
+	 * @return bool false when they are already the ones in use
+	 * @throws ThemeRefused naming each reason; nothing saved
+	 */
+	public function setColors(array $typed): bool
+		{
+		$this->authorize();
+
+		if (!$this->colors->used())
+			{
+			throw new ThemeRefused('The theme in use has its menu on top, and takes one accent color, not four. Nothing was saved.');
+			}
+
+		$four = FourColors::normalize($typed);
+
+		if ($four === null)
+			{
+			throw new ThemeRefused('One of the four is not a color. Pick each with its color box, or type it as six hex digits, like #1557c2.');
+			}
+
+		$built = $this->colors->build($four);
+
+		if ($built['faults'] !== [])
+			{
+			throw new ThemeRefused('These four colors were not saved: this theme cannot be read in them.', $built['faults']);
+			}
+
+		$before = $this->colors->current();
+
+		if ($before === $four)
+			{
+			return false;
+			}
+
+		$this->transaction->run(function () use ($four, $before): void
+			{
+			$this->store->set(SiteColors::KEY, SiteColors::value($four), $this->permissions->actorId());
+			$this->log->record('setting.changed', 'setting', null, null, ['setting' => SiteColors::KEY,
+				'from' => $before === null ? 'the theme\'s' : SiteColors::value($before), 'to' => SiteColors::value($four)]);
+			});
+
+		$this->colors->forget();
+
+		return true;
+		}
+
+	/** @return bool false when no colors were chosen */
+	public function removeColors(): bool
+		{
+		$this->authorize();
+
+		$removed = $this->transaction->run(function (): bool
+			{
+			$old = SiteColors::parse($this->store->get(SiteColors::KEY));
+
+			if (!$this->store->delete(SiteColors::KEY))
+				{
+				return false;
+				}
+
+			$this->log->record('setting.changed', 'setting', null, null, ['setting' => SiteColors::KEY,
+				'from' => $old === null ? 'four colors' : SiteColors::value($old), 'to' => 'the theme\'s']);
+
+			return true;
+			});
+
+		$this->colors->forget();
+
+		return $removed;
+		}
+
+	/**
+	 * What four colors make before they are saved: for the tab's sample.
+	 * Null when $code is not four colors, or the theme in use takes none.
+	 *
+	 * @return array{css:string, faults:list<string>, light:array<string,string>, dark:array<string,string>, moved:list<string>}|null
+	 */
+	public function tryColors(string $code): ?array
+		{
+		$this->authorize();
+
+		$four = FourColors::fromCode($code);
+
+		return $four === null || !$this->colors->used() ? null : $this->colors->build($four);
+		}
+
+	/**
+	 * The stylesheet for /look/colors/<version>. No permission check: every
+	 * page loads it, the login page too.
+	 *
+	 * @return array{css:string, version:string}|null
+	 */
+	public function colorsFile(string $version): ?array
+		{
+		return preg_match('/\A[0-9a-f]{16}\z/', $version) === 1 ? $this->colors->file($version) : null;
 		}
 
 	/**
@@ -225,6 +362,11 @@ final class LookService
 	public function setAccent(string $typed): bool
 		{
 		$this->authorize();
+
+		if ($this->colors->used())
+			{
+			throw new ThemeRefused('The theme in use has its menu at the left, and takes four colors, not one accent color. Nothing was saved.');
+			}
 
 		$color = AccentStyle::normalize($typed);
 

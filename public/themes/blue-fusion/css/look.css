@@ -217,7 +217,7 @@
 		margin-right: -0.75rem;
 		border-radius: 0.625rem 0 0 0.625rem;
 		background:
-			linear-gradient(180deg, var(--bfm-own-gloss-menu), transparent) 0 0 / 100% 50% no-repeat,
+			linear-gradient(180deg, var(--bfm-own-menu-gloss), transparent) 0 0 / 100% 50% no-repeat,
 			linear-gradient(180deg, var(--bfm-menu-here), var(--bfm-menu-here-2));
 		box-shadow: inset 0 1px 0 var(--bfm-own-edge-lit-2), 0 6px 18px var(--bfm-own-shade);
 		font-weight: 600;
@@ -237,7 +237,7 @@
 
 	.side-on > a > .side-icon
 		{
-		color: var(--bfm-own-icon);
+		color: var(--bfm-own-menu-icon);
 		filter: drop-shadow(0 0 6px var(--bfm-own-glow));
 		}
 
@@ -287,7 +287,7 @@
 	.side-initials
 		{
 		background:
-			linear-gradient(180deg, var(--bfm-own-gloss-menu), transparent) 0 0 / 100% 50% no-repeat,
+			linear-gradient(180deg, var(--bfm-own-menu-gloss), transparent) 0 0 / 100% 50% no-repeat,
 			linear-gradient(180deg, var(--bfm-menu-here), var(--bfm-menu-here-2));
 		box-shadow: inset 0 0 0 1px var(--bfm-own-edge-lit-2);
 		}
@@ -336,7 +336,7 @@
 				top: 0;
 				padding: 4.75rem 0 0;
 				background:
-					linear-gradient(115deg, var(--bfm-own-gloss-menu), transparent 34%) 0 0 / 100% 14rem no-repeat,
+					linear-gradient(115deg, var(--bfm-own-menu-gloss), transparent 34%) 0 0 / 100% 14rem no-repeat,
 					linear-gradient(180deg, var(--bfm-menu-bg), var(--bfm-menu-bg-2));
 				box-shadow: inset -1px 0 0 var(--bfm-own-edge-lit-2), 0 0 40px var(--bfm-own-shade);
 				}
@@ -384,7 +384,7 @@
 			{
 			border-color: var(--bfm-menu-line);
 			background: linear-gradient(180deg, var(--bfm-menu-here), var(--bfm-menu-here-2));
-			box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu);
+			box-shadow: inset 0 1px 0 var(--bfm-own-menu-gloss);
 			color: var(--bfm-menu-ink);
 			}
 

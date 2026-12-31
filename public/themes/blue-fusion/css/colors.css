@@ -41,8 +41,8 @@
   --bfm-surface-sunk-2: #f3f7fd;
   --bfm-menu-bg-2: #0c1c3b;
   --bfm-menu-here-2: #1f3f78;
-  --bfm-own-gloss-menu: #ffffff26;
-  --bfm-own-icon: #8ab6fb;
+  --bfm-own-menu-gloss: #ffffff26;
+  --bfm-own-menu-icon: #8ab6fb;
   --bfm-own-gloss: #ffffff;
   --bfm-own-gloss-hi: #ffffff99;
   --bfm-own-glow: #1557c240;
@@ -100,8 +100,8 @@
   --bfm-surface-sunk-2: #0a1428;
   --bfm-menu-bg-2: #0a1428;
   --bfm-menu-here-2: #182f56;
-  --bfm-own-gloss-menu: #ffffff1f;
-  --bfm-own-icon: #7dbbff;
+  --bfm-own-menu-gloss: #ffffff1f;
+  --bfm-own-menu-icon: #7dbbff;
   --bfm-own-gloss: #ffffff1f;
   --bfm-own-gloss-hi: #ffffff80;
   --bfm-own-glow: #3d8bff4d;
@@ -160,8 +160,8 @@
     --bfm-surface-sunk-2: #0a1428;
     --bfm-menu-bg-2: #0a1428;
     --bfm-menu-here-2: #182f56;
-    --bfm-own-gloss-menu: #ffffff1f;
-    --bfm-own-icon: #7dbbff;
+    --bfm-own-menu-gloss: #ffffff1f;
+    --bfm-own-menu-icon: #7dbbff;
     --bfm-own-gloss: #ffffff1f;
     --bfm-own-gloss-hi: #ffffff80;
     --bfm-own-glow: #3d8bff4d;

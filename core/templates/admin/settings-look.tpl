@@ -29,16 +29,40 @@
        $accentError, $accentFaults  a refused color: the message and each
                     reason, or null and [] (nothing was saved)
        $accentValue the color box's value (#rrggbb)
+       $colors      the four colors (LOOK Part 6c), or null when the theme in
+                    use has its menu on top (then the accent color is shown
+                    instead): [four (#rrggbb each: header, menu, buttons,
+                    highlight; or null: the theme's own), faults (why they
+                    cannot be used on this theme), theme (its own four),
+                    onPage (its header stands on the page itself), dark
+                    (it has a dark look), ready (the ready-made sets: group
+                    => name => four)]
+       $try         what the sample and the color boxes show: [four, code
+                    (for the sample's address; "own": the theme's own),
+                    saved (they are what pages use now), moved (sentences:
+                    what was made darker or lighter so it can be read)]
+       $colorsError, $colorsFaults  four colors refused, as the accent's
      Each sound theme not in use has its own small form: choosing runs
      every check first (core/Template/ThemeCheck). The logo's form sends
      one file with do=logo (checked as every upload is: LookService);
      Remove sends do=logo-remove. The accent color's form sends one color
      with do=accent (a color box; checked on the theme in use:
      core/Template/AccentStyle); do=accent-remove goes back to the
-     theme's own. --}}
+     theme's own.
+     The four colors (admin/look-colors.tpl) are shown in a sample before
+     they are saved: a ready-made set is a link to this page with it in
+     ?colors=, and Show it (do=colors-show) does the same with the color
+     boxes. look-colors.js redraws the sample as a color is picked, with no
+     page load; without it both still work. --}}
 @extends('layout')
 
 @section('title', 'Look')
+
+@section('scripts')
+@if ($colors !== null)
+<script src="{{ bfm_asset($base, 'js/look-colors.js') }}" defer></script>
+@endif
+@endsection
 
 @section('content')
 <main class="boot account">
@@ -142,6 +166,9 @@
 	</form>
 	</section>
 
+	@if ($colors !== null)
+	@include('admin/look-colors')
+	@else
 	<section class="look-accent" aria-labelledby="look-accent-h">
 	<h3 id="look-accent-h">Accent color</h3>
 	<p class="hint">One color for the buttons, the links and the top bar of every page, for everyone. It must be dark enough to read as link text on this theme's pages, and words on a button of it must read too; a color that cannot be read is refused, with the reason. For people who use Dark, a lighter shade of the same color is used, and the top bar a darker one.</p>
@@ -198,6 +225,7 @@
 		<button type="submit" class="btn btn-primary">@icon('palette')Save the accent color</button>
 	</form>
 	</section>
+	@endif
 
 	</div>
 	</div>

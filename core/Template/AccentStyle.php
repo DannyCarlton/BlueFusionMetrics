@@ -291,6 +291,19 @@ final class AccentStyle
 	 */
 	private static function write(string $c, array $light, array $dark): string
 		{
+		return "/* The accent color " . $c . ", chosen on Access > Look (M3 Part 6c). Made by core/Template/AccentStyle. */\n"
+			. self::sheet($light, $dark);
+		}
+
+	/**
+	 * Settings as the blocks tokens.css documents: light, dark, and the
+	 * device's dark (the same values). FourColors writes its own with it.
+	 *
+	 * @param array<string,string> $light
+	 * @param array<string,string> $dark empty for a light-only theme
+	 */
+	public static function sheet(array $light, array $dark): string
+		{
 		$decl = static function (array $values, string $indent): string
 			{
 			$s = '';
@@ -303,8 +316,7 @@ final class AccentStyle
 			return $s;
 			};
 
-		$css = "/* The accent color " . $c . ", chosen on Access > Look (M3 Part 6c). Made by core/Template/AccentStyle. */\n"
-			. ":root {\n" . $decl($light, '  ') . "}\n";
+		$css = ":root {\n" . $decl($light, '  ') . "}\n";
 
 		if ($dark !== [])
 			{
@@ -367,7 +379,7 @@ final class AccentStyle
 		}
 
 	/** @return array{0:float, 1:float, 2:float} hue 0-1, saturation, lightness */
-	private static function hsl(string $c): array
+	public static function hsl(string $c): array
 		{
 		$v = ThemeTokens::rgba($c);
 		$r = $v[0] / 255;
@@ -396,7 +408,8 @@ final class AccentStyle
 		return [$h / 6, $s, $l];
 		}
 
-	private static function hex(float $h, float $s, float $l): string
+	/** The color of a hue, saturation and lightness, each 0 to 1. */
+	public static function hex(float $h, float $s, float $l): string
 		{
 		if ($s < 1e-12)
 			{

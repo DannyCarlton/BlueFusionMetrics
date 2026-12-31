@@ -9,5 +9,9 @@
 	"styles": ["css/colors.css", "css/look.css"],
 	"dark": true,
 	"starts": "dark",
-	"arrangement": "side"
+	"arrangement": "side",
+	"follows": {
+		"menu": ["own-shade"],
+		"buttons": ["own-pill", "own-menu-icon", "own-glow", "own-edge-lit", "own-orb", "own-accent-deep", "own-lit"]
+	}
 }

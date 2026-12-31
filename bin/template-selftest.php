@@ -39,8 +39,10 @@ require_once $base . '/core/Template/helpers.php';
 use Bfm\Core\Files\LogoPicture;
 use Bfm\Core\Files\UploadRefused;
 use Bfm\Core\Settings\SiteAccent;
+use Bfm\Core\Settings\SiteColors;
 use Bfm\Core\Settings\SiteLogo;
 use Bfm\Core\Template\AccentStyle;
+use Bfm\Core\Template\FourColors;
 use Bfm\Core\Template\Compiler;
 use Bfm\Core\Template\Engine;
 use Bfm\Core\Template\FormCheck;
@@ -453,6 +455,10 @@ try
 		'starts, not text'          => [['starts' => null] + $good, '`starts` must be one of'],
 		'starts dark, no dark'      => [['starts' => 'dark', 'dark' => false] + $good, '`starts` is "dark", and `dark` is false'],
 		'no arrangement, as null'   => [['arrangement' => null] + $good, '`arrangement` must be one of'],
+		'follows, a list'           => [['follows' => ['own-pill']] + $good, '`follows` must be an object'],
+		'follows a fifth color'     => [['follows' => ['footer' => ['own-pill']]] + $good, '`follows` must be an object'],
+		'follows, a standard name'  => [['follows' => ['menu' => ['menu-bg']]] + $good, '`follows` must be an object'],
+		'follows, a name twice'     => [['follows' => ['menu' => ['own-pill'], 'buttons' => ['own-pill']]] + $good, '`follows` must be an object'],
 		];
 
 	foreach ($cases as $label => [$data, $phrase])
@@ -1342,6 +1348,114 @@ try
 	$check('its address: /look/accent/{version}, outside the login (the login page loads it too)',
 		str_contains($routesSrc, "\$r->get('/look/accent/{version:slug}', ['settings-look.php', 'look_accent'], 'look.accent');")
 		&& strpos($routesSrc, '/look/accent/') < strpos($routesSrc, "'/account/look'"));
+
+	// ------------------------------------------------------------ the four colors
+	// LOOK Part 6c (LOOK-Q19 A): an Owner's four, and every other color worked
+	// out of them. The figures pinned are own.js's, the sample page Danny chose
+	// from (devstatus/scripts/look-p6-colors/). Saving and what pages load:
+	// tests/c8-look.php.
+	echo "The four colors (LOOK Part 6c)\n";
+
+	$four = ['#ffd91f', '#236c16', '#1a6fa8', '#f7c8e0'];
+	$check('four colors typed, by name or in order; one that is not a color, or a missing one, is none', FourColors::normalize(['header' => 'FFD91F', 'menu' => '#236c16', 'buttons' => ' 1a6fa8', 'highlight' => '#F7C8E0']) === $four
+		&& FourColors::normalize($four) === $four && FourColors::normalize(['header' => '#ffd91f', 'menu' => 'green'] + $four) === null && FourColors::normalize(array_slice($four, 0, 3)) === null);
+	$check('four colors in an address, and back; anything else is none', FourColors::code($four) === 'ffd91f-236c16-1a6fa8-f7c8e0' && FourColors::fromCode('ffd91f-236c16-1a6fa8-f7c8e0') === $four
+		&& array_filter(['', 'own', 'ffd91f-236c16-1a6fa8', 'ffd91f-236c16-1a6fa8-f7c8e0-000000', 'FFD91F-236c16-1a6fa8-f7c8e0', "ffd91f-236c16-1a6fa8-f7c8e0\n"], static fn (string $c): bool => FourColors::fromCode($c) !== null) === []);
+	$check('the setting: four of #rrggbb with one space between; anything else stored means none', SiteColors::parse(SiteColors::value($four)) === $four
+		&& array_filter([null, '', '#ffd91f', '#ffd91f #236c16 #1a6fa8', '#ffd91f  #236c16 #1a6fa8 #f7c8e0', '#FFD91F #236c16 #1a6fa8 #f7c8e0', "#ffd91f #236c16 #1a6fa8 #f7c8e0\n"], static fn (?string $v): bool => SiteColors::parse($v) !== null) === []);
+
+	$pins = [
+		'Navy' => ['fe75dcbcdd21', '2a0a9a6b2c58'], 'Forest' => ['7727c69bf070', 'c00a6a007180'], 'Burgundy' => ['536fa715f3a2', '49a69e516441'],
+		'Slate' => ['065200338e24', '50750d09b759'], 'Plum' => ['c49c1ff0b941', '0093e421d20d'], 'Teal' => ['df7715935107', '317ec28ac57d'],
+		'Sunshine' => ['7cc5436e3782', '1201de65d809'], 'Blue sky' => ['0a7f46a97609', '73403068d96c'], 'Pumpkin' => ['253d03938578', '90c3f7aa8c0a'],
+		'Lavender' => ['cb66623add73', '20af1f860abe'], 'Red barn' => ['962b2fdf292d', '8494c30f1046'], 'Seaside' => ['8181cfe864f2', 'be4c6a09c930'],
+		];
+	$ready = array_merge(...array_values(FourColors::READY));
+	$off   = [];
+	foreach ($ready as $name => $cs)
+		{
+		foreach ([false, true] as $i => $dk)
+			{
+			$o = FourColors::settings($cs, $dk);
+			ksort($o, SORT_STRING);
+			if (substr(hash('sha256', implode(';', array_map(static fn (string $k, string $v): string => $k . ':' . $v, array_keys($o), $o))), 0, 12) !== ($pins[$name][$i] ?? ''))
+				{
+				$off[] = $name . ($dk ? ' dark' : ' light');
+				}
+			}
+		}
+	$check('the arithmetic gives what the sample page gave, for each ready-made set, light and dark', count($ready) === 12 && $off === [], implode(', ', $off));
+
+	// Hard cases: grays neither black nor white reads on, colors at full strength, the same color four times, black, white.
+	$hard = [['#777777', '#808080', '#767676', '#7f7f7f'], ['#ff0000', '#00ff00', '#0000ff', '#ffff00'], ['#ffff00', '#ffffff', '#ffff00', '#ffffff'], ['#000000', '#000000', '#000000', '#000000'],
+		['#ffffff', '#ffffff', '#ffffff', '#ffffff'], ['#00ffff', '#ff00ff', '#888888', '#101010']];
+	$fourOn = [];
+	foreach (['blue-fusion', 'navy', 'midnight', 'navy-blue'] as $name)
+		{
+		$m      = ThemeManifest::load($base, $name, $coreVersion)['manifest'];
+		$sheets = array_merge($sideSheets, array_map(static fn (string $f): string => (string) file_get_contents($base . '/public/themes/' . $name . '/' . $f), $m === null ? [] : $m->styles));
+		$fourOn[$name] = [$sheets, $m->follows ?? []];
+		$bad    = [];
+		foreach (array_merge(array_values($ready), $hard, [FourColors::ofTheme($sheets)]) as $cs)
+			{
+			$x  = FourColors::build($cs, $sheets, true, $m->follows ?? []);
+			$xb = ThemeTokens::blocks($x['css']);
+			if ($x['faults'] !== [] || $xb['dark'] !== $xb['device'] || array_keys($xb['light']) !== array_keys($xb['dark']) || preg_match_all('~\{~', $x['css']) !== 4)
+				{
+				$bad[] = implode(' ', $cs) . ': ' . ($x['faults'][0] ?? 'blocks differ');
+				}
+			}
+		$check('on the ' . $name . ' theme: every ready-made set, the theme\'s own four and six hard ones can be read, light and dark', $m !== null && $bad === [], implode(' | ', array_slice($bad, 0, 4)));
+		}
+
+	[$bfSheets, $bfFollows] = $fourOn['blue-fusion'];
+	[$nvSheets]             = $fourOn['navy'];
+	$sun = FourColors::build($ready['Sunshine'], $nvSheets, true);
+	$check('the four stay as chosen where they fill an area', $sun['light']['--bfm-bar-bg'] === '#ffd91f' && $sun['light']['--bfm-menu-bg'] === '#236c16' && $sun['light']['--bfm-accent'] === '#236c16'
+		&& $sun['light']['--bfm-mark'] === '#ffd91f' && $sun['moved'] === [], json_encode([$sun['light']['--bfm-bar-bg'], $sun['moved']]));
+	$gray = FourColors::build($hard[0], $nvSheets, true);
+	$check('a header or menu in the middle grays is moved until its words read, and that is said', $gray['light']['--bfm-menu-bg'] !== '#808080' && count(array_filter($gray['moved'], static fn (string $m): bool => str_starts_with($m, 'The menu uses #')
+		&& str_contains($m, 'than the color you chose (#808080)'))) === 1, implode(' | ', $gray['moved']));
+	$check('what says good, late, a warning or a project\'s color is never among them', array_filter(array_keys($sun['light']), static fn (string $n): bool => preg_match('/\A--bfm-(ok|warn|bad|info|note|project)/', $n) === 1) === []);
+	$check('the same colors give the same bytes; a light-only theme gets the light block alone', FourColors::build($ready['Sunshine'], $nvSheets, true)['css'] === $sun['css']
+		&& !str_contains(FourColors::build($ready['Sunshine'], $nvSheets, false)['css'], 'data-bs-theme'));
+
+	$bf   = FourColors::build($ready['Forest'], $bfSheets, true, $bfFollows);
+	$own  = array_filter(array_keys(ThemeTokens::blocks($bfSheets[count($sideSheets)])['light']), static fn (string $n): bool => !in_array($n, ThemeTokens::COLORS, true));
+	$kept = array_values(array_diff($own, array_keys($bf['light'])));
+	$check('Blue Fusion: its header stands on the page, and its buttons\' color starts the header\'s box', FourColors::headerOnPage($bfSheets) && !FourColors::headerOnPage($nvSheets)
+		&& $bf['light']['--bfm-bar-bg'] === $bf['light']['--bfm-bg'] && FourColors::ofTheme($bfSheets)[0] === FourColors::ofTheme($bfSheets)[2]);
+	sort($kept);
+	$check('Blue Fusion: every color of its own is worked out too, but for the two plain white lights', $kept === ['--bfm-own-gloss', '--bfm-own-gloss-hi'], implode(', ', $kept));
+	$blue = array_filter(array_merge($bf['light'], $bf['dark']), static function (string $v): bool
+		{
+		[$r, $g, $b] = ThemeTokens::rgba(substr($v, 0, 7));
+
+		return $b > max($r, $g) + 12;
+		});
+	$check('Blue Fusion in the Forest set: nothing blue is left, light or dark', $blue === [], json_encode($blue));
+	$light = static fn (string $c): float => AccentStyle::hsl($c)[2];
+	$check('a theme keeps its own depth in Dark: Blue Fusion\'s page as dark as it was, its boxes shaded the same way', abs($light($bf['dark']['--bfm-bg']) - $light('#070e1d')) < 0.02
+		&& $light($bf['dark']['--bfm-surface-2']) < $light($bf['dark']['--bfm-surface']), json_encode([$bf['dark']['--bfm-bg'], $bf['dark']['--bfm-surface'], $bf['dark']['--bfm-surface-2']]));
+	$none = FourColors::build($ready['Forest'], $bfSheets, true, []);
+	$check('a theme that says nothing in "follows" keeps its own settings\' colors', !isset($none['light']['--bfm-own-lit']) && isset($none['light']['--bfm-surface-2']) && $none['faults'] === [], implode(' | ', $none['faults']));
+	$inAll = static fn (string $set): string => ':root{' . $set . '}:root[data-bs-theme="dark"]{' . $set . '}@media (prefers-color-scheme: dark){:root:not([data-bs-theme="light"]){' . $set . '}}';
+	$extra = $inAll('--bfm-own-outline:#112233;--bfm-own-marker:#ffee99;--bfm-own-patch:#ffffff;--bfm-own-patch-2:#ffffff;');
+	$ex    = FourColors::build($ready['Sunshine'], array_merge($nvSheets, [$extra]), true, []);
+	$check('a theme with an outline, a marker or patches of its own gets the ones worked out', $ex['faults'] === [] && isset($ex['light']['--bfm-own-outline'], $ex['light']['--bfm-own-marker'], $ex['light']['--bfm-own-patch'], $ex['light']['--bfm-own-patch-2'])
+		&& !isset($ex['light']['--bfm-own-stripe']) && $ex['light']['--bfm-own-outline'] !== '#112233', implode(' | ', $ex['faults']));
+	$check('own settings refused: a mark on the menu too faint on it (--bfm-own-menu-...); a see-through light there passes', str_contains($sideCase($inAll('--bfm-own-menu-icon:#3a4a66;')), '--bfm-own-menu-icon #3a4a66 on --bfm-menu-')
+		&& $sideCase($inAll('--bfm-own-menu-gloss:#ffffff26;')) === '');
+	$check('theme.json takes "follows"; the theme in use gives it to the pages', (new ThemeAssets($base, 'blue-fusion', $coreVersion))->follows() === $bfFollows && isset($bfFollows['buttons']) && (new ThemeAssets($base, 'navy', $coreVersion))->follows() === []);
+	$twrite('themes/zqside/theme.json', (string) json_encode(['name' => 'zqside', 'arrangement' => 'side', 'follows' => ['menu' => ['own-nothere']]] + $good));
+	$zm = ThemeManifest::load($troot, 'zqside', $coreVersion);
+	$zf = $zm['manifest'] === null ? $zm['faults'] : ThemeCheck::settingsFaults($troot, $zm['manifest'], null);
+	$check('a theme whose "follows" names a color it does not set is refused', array_filter($zf, static fn (string $f): bool => str_contains($f, 'says own-nothere goes with "menu"')) !== [], implode(' | ', array_slice($zf, 0, 2)));
+	$twrite('themes/zqside/theme.json', (string) json_encode(['name' => 'zqside', 'arrangement' => 'side'] + $good));
+
+	$check('pages load the four in place of the one accent color, never both; their address is outside the login', str_contains($services, 'SiteColors::class)->forPage() ?? $c->get(\\Bfm\\Core\\Settings\\SiteAccent::class)->forPage()')
+		&& str_contains($routesSrc, "\$r->get('/look/colors/{version:slug}', ['settings-look.php', 'look_colors'], 'look.colors');") && strpos($routesSrc, '/look/colors/') < strpos($routesSrc, "'/account/look'")
+		&& strpos($routesSrc, '/admin/settings/look/try/') > strpos($routesSrc, "'/account/look'"));
 
 		// ------------------------------------------------------------ forms
 	echo "Forms (FormCheck, B1 step 7)\n";

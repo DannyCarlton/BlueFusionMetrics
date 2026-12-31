@@ -42,7 +42,7 @@ These pages always use those three names.
 - [{Files} and kinds of {files}](help:settings-files): sizes, links for people without a login, and which kinds of {=file} may be uploaded.
 - [Search settings](help:settings-search): the search list, and rebuilding it.
 - [Words](help:settings-words): renaming the seven words the site uses for its own things.
-- [Look](help:look): the theme, the logo and the accent color.
+- [Look](help:look): the theme, the logo and the colors.
 - [Modules](help:modules): adding, switching on and off, the data each keeps, and removing.
 - [Bundles](help:bundles): setting up several modules at once.
 - [Updates](help:updates): new versions of the site, installed with one click, and going back.

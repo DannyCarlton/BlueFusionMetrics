@@ -28,6 +28,13 @@ declare(strict_types=1);
  *   LB  they swap: B chooses zq6d, A goes back to the default theme; each
  *       change reaches only its own account; the logos removed, their
  *       pictures gone from storage; AC every action written is declared
+ *   LC  the four colors (LOOK Part 6c): refused on a theme with its menu on
+ *       top; A goes to navy (the menu at the left): its accent color is kept
+ *       and loaded by no page; four colors saved, logged, loaded last by A's
+ *       pages and none of B's, their address 404 for B; tried ones (the
+ *       sample and its stylesheet) change nothing; the one accent color
+ *       refused there; back on the default theme the accent color again, the
+ *       four kept; removed; someone who is no Owner, 403
  */
 
 use Bfm\Core\Auth\AuthConfig;
@@ -41,8 +48,12 @@ use Bfm\Core\Files\UploadSource;
 use Bfm\Core\Http\Request;
 use Bfm\Core\Settings\LookService;
 use Bfm\Core\Settings\SiteAccent;
+use Bfm\Core\Settings\SiteColors;
 use Bfm\Core\Settings\SiteLogo;
 use Bfm\Core\Settings\ThemeChoice;
+use Bfm\Core\Settings\ThemeRefused;
+use Bfm\Core\Http\Forbidden;
+use Bfm\Core\Http\NotFound;
 
 require_once dirname(__DIR__) . '/tests/throwaway-accounts.php';
 require_once $basePath . '/core/pages/settings-look.php';
@@ -326,6 +337,83 @@ require_once $basePath . '/core/pages/settings-look.php';
 		$removedB = $as($accountB, $ownerB)->get(LookService::class)->removeLogo();
 		clearstatcache();
 		$check('LB B removes its logo: its picture gone too', $removedB === true && !is_file($pathB));
+
+		// ============================================================== LC
+		$look    = static fn (int $account, int $uid): LookService => $as($account, $uid)->get(LookService::class);
+		$refused = static function (callable $f, string $class): string
+			{
+			try
+				{
+				$f();
+
+				return 'not refused';
+				}
+			catch (\Throwable $e)
+				{
+				return $e instanceof $class ? '' : get_class($e) . ': ' . $e->getMessage();
+				}
+			};
+		$four  = ['header' => '#FFD91F', 'menu' => '236c16', 'buttons' => '#1a6fa8', 'highlight' => '#f7c8e0'];
+		$kept  = '#ffd91f #236c16 #1a6fa8 #f7c8e0';
+		$code  = 'ffd91f-236c16-1a6fa8-f7c8e0';
+		$get   = static function (string $page, int $account, int $uid, array $route, array $query = []) use ($as, $appUrl): \Bfm\Core\Http\Response
+			{
+			$r = new Request('GET', '/admin/settings/look', $query, [], ['REQUEST_METHOD' => 'GET', 'REMOTE_ADDR' => '192.0.2.10', 'HTTP_USER_AGENT' => 'c8-selftest'], [], $appUrl);
+
+			return $page($r->withRouteParams($route), $as($account, $uid)->get(Deps::class));
+			};
+
+		$check('LC four colors on a theme with its menu on top: refused, nothing saved', $refused(static fn () => $look($accountA, $ownerA)->setColors($four), ThemeRefused::class) === ''
+			&& !isset($settings($accountA)[SiteColors::KEY]));
+		$check('LC A chooses navy, its menu at the left', $look($accountA, $ownerA)->choose('navy') === true);
+		$n = $fresh($accountA, $ownerA);
+		$check('LC ... its accent color is kept, and no page loads it', $n['accent'] === '#8e44ad' && $n['aurl'] === null);
+		$check('LC ... one accent color is refused there', $refused(static fn () => $look($accountA, $ownerA)->setAccent('#0b6e4f'), ThemeRefused::class) === '' && $settings($accountA)[SiteAccent::KEY] === '#8e44ad');
+		$check('LC a color that is none: refused, nothing saved', $refused(static fn () => $look($accountA, $ownerA)->setColors(['menu' => 'green'] + $four), ThemeRefused::class) === ''
+			&& !isset($settings($accountA)[SiteColors::KEY]));
+
+		$before = $lookLog($accountA);
+		$try    = $get('settings_look_try', $accountA, $ownerA, ['four' => $code]);
+		$own    = $get('settings_look_sample', $accountA, $ownerA, ['four' => 'own'], ['look' => 'dark']);
+		$sample = $get('settings_look_sample', $accountA, $ownerA, ['four' => $code]);
+		$check('LC tried: the stylesheet they make; the sample in it, and in the theme\'s own', $try->status === 200 && str_contains($try->body(), '--bfm-bar-bg: #ffd91f;')
+			&& str_contains($sample->body(), '/admin/settings/look/try/' . $code) && str_contains($sample->body(), 'data-bs-theme="light"')
+			&& !str_contains($own->body(), '/look/try/') && str_contains($own->body(), 'data-bs-theme="dark"') && !str_contains($sample->body(), '<script'));
+		$tab = $get('settings_look', $accountA, $ownerA, [], ['colors' => $code]);
+		$check('LC tried: the tab shows them as not saved yet', $tab->status === 200 && preg_match('~data-look-saved hidden~', $tab->body()) === 1 && str_contains($tab->body(), 'name="menu" value="#236c16"'));
+		$check('LC tried: nothing saved, nothing logged', !isset($settings($accountA)[SiteColors::KEY]) && $lookLog($accountA) === $before);
+		$check('LC tried: not four colors, 404', $refused(static fn () => $get('settings_look_try', $accountA, $ownerA, ['four' => 'own']), NotFound::class) === ''
+			&& $refused(static fn () => $get('settings_look_sample', $accountA, $ownerA, ['four' => 'ffd91f']), NotFound::class) === '');
+
+		$check('LC A saves them; the same again changes nothing', $look($accountA, $ownerA)->setColors($four) === true && $look($accountA, $ownerA)->setColors($four) === false
+			&& ($settings($accountA)[SiteColors::KEY] ?? '') === $kept, json_encode($settings($accountA)));
+		$check('LC ... one line in A\'s Site log, none in B\'s', array_values(array_diff($lookLog($accountA), $before)) === [SiteColors::KEY . ':' . $kept]
+			&& !in_array(SiteColors::KEY . ':' . $kept, $lookLog($accountB), true), json_encode($lookLog($accountA)));
+		$addr = (string) $as($accountA, $ownerA)->get(SiteColors::class)->forPage();
+		$pA   = $page($accountA, $ownerA);
+		$pB   = $page($accountB, $ownerB);
+		$check('LC A\'s page loads them last, and no accent color; B\'s loads neither of A\'s', str_starts_with($addr, 'look/colors/') && $endsWith($pA['styles'], '/' . $addr)
+			&& !str_contains(implode(' ', $pA['styles']), '/look/accent/') && !str_contains(implode(' ', $pB['styles']), '/look/colors/'), json_encode($pA['styles']));
+		$v = substr($addr, strlen('look/colors/'));
+		$check('LC their address: the stylesheet for A, 404 for B', str_contains($get('look_colors', $accountA, $ownerA, ['version' => $v])->body(), '--bfm-menu-bg: #236c16;')
+			&& $refused(static fn () => $get('look_colors', $accountB, $ownerB, ['version' => $v]), NotFound::class) === '');
+
+		$q('UPDATE users SET is_owner = 0 WHERE id = :i', ['i' => $ownerB]);
+		$check('LC someone who is no Owner: 403 to save, remove, try or see the sample', $refused(static fn () => $look($accountB, $ownerB)->setColors($four), Forbidden::class) === ''
+			&& $refused(static fn () => $look($accountB, $ownerB)->removeColors(), Forbidden::class) === ''
+			&& $refused(static fn () => $get('settings_look_try', $accountB, $ownerB, ['four' => $code]), Forbidden::class) === ''
+			&& $refused(static fn () => $get('settings_look_sample', $accountB, $ownerB, ['four' => 'own']), Forbidden::class) === '');
+		$q('UPDATE users SET is_owner = 1 WHERE id = :i', ['i' => $ownerB]);
+
+		$look($accountA, $ownerA)->choose('blue-fusion');
+		$other = (string) $as($accountA, $ownerA)->get(SiteColors::class)->forPage();
+		$check('LC another theme with its menu at the left: the same four, a new address', $settings($accountA)[SiteColors::KEY] === $kept && str_starts_with($other, 'look/colors/') && $other !== $addr);
+		$look($accountA, $ownerA)->choose('default');
+		$n = $fresh($accountA, $ownerA);
+		$check('LC back on the default theme: the accent color again, the four kept and loaded by no page', $n['aurl'] !== null && $as($accountA, $ownerA)->get(SiteColors::class)->forPage() === null
+			&& $settings($accountA)[SiteColors::KEY] === $kept);
+		$check('LC removed; removing again changes nothing', $look($accountA, $ownerA)->removeColors() === true && $look($accountA, $ownerA)->removeColors() === false
+			&& !isset($settings($accountA)[SiteColors::KEY]));
 		}
 	catch (\Throwable $e)
 		{

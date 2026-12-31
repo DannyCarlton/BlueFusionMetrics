@@ -773,7 +773,8 @@ return static function (array $config): \Closure
 					{
 					try
 						{
-						$accent = $c->get(\Bfm\Core\Settings\SiteAccent::class)->forPage();
+						// LOOK Part 6c: a theme with the menu at the left takes four colors in place of the one (never both).
+						$accent = $c->get(\Bfm\Core\Settings\SiteColors::class)->forPage() ?? $c->get(\Bfm\Core\Settings\SiteAccent::class)->forPage();
 						}
 					catch (\Throwable)
 						{
@@ -2340,19 +2341,30 @@ return static function (array $config): \Closure
 				$c->get(StoredFileStore::class),
 				$c->get(FilesConfig::class),
 				$c->get(\Bfm\Core\Settings\SiteAccent::class),
+				$c->get(\Bfm\Core\Settings\SiteColors::class),
 				);
 			});
 
 		// M3 Part 6c (Q8 A): the account's accent color, read once a request
 		// for the page's stylesheet list (themeStyles) and for
 		// /look/accent/<version>.
-		$c->shared(\Bfm\Core\Settings\SiteAccent::class, static function (Container $c) use ($basePath): \Bfm\Core\Settings\SiteAccent
+		$c->shared(\Bfm\Core\Settings\SiteAccent::class, static function (Container $c): \Bfm\Core\Settings\SiteAccent
 			{
 			return new \Bfm\Core\Settings\SiteAccent(
 				$c->get(SettingsStore::class),
 				$c->get(TenantContext::class),
 				$c->get(ThemeAssets::class),
-				$basePath,
+				);
+			});
+
+		// LOOK Part 6c: the account's four colors, read once a request for the
+		// page's stylesheet list (themeStyles) and for /look/colors/<version>.
+		$c->shared(\Bfm\Core\Settings\SiteColors::class, static function (Container $c): \Bfm\Core\Settings\SiteColors
+			{
+			return new \Bfm\Core\Settings\SiteColors(
+				$c->get(SettingsStore::class),
+				$c->get(TenantContext::class),
+				$c->get(ThemeAssets::class),
 				);
 			});
 

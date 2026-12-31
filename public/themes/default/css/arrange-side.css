@@ -2728,6 +2728,16 @@ main.boot:not(.boxes) > .table-responsive:last-child
 	margin-left: auto;
 	}
 
+/* ---- the tour's offer ----------------------------------------------------- */
+
+/* Bootstrap's own blue otherwise, whatever the theme's or the Owner's colors are. */
+.tour-offer
+	{
+	--bs-alert-color: var(--bfm-ink);
+	--bs-alert-bg: var(--bfm-surface-sunk);
+	--bs-alert-border-color: var(--bfm-accent);
+	}
+
 /* ---- labels, buttons, fields -------------------------------------------- */
 
 /* A label is a solid color with its own ink; a status keeps the shape that says its tone without color. */

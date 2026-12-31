@@ -22,11 +22,26 @@ declare(strict_types=1);
  *                                     with each reason when it cannot be
  *                                     read on the theme in use
  *                                  accent-remove  the theme's own colors
+ *                                  colors       the four colors (LOOK Part
+ *                                     6c; "header", "menu", "buttons" and
+ *                                     "highlight"), for a theme with the
+ *                                     menu at the left
+ *                                  colors-show  the same four, shown in the
+ *                                     sample and not saved (303 to
+ *                                     ?colors=...; the page without a script)
+ *                                  colors-remove  the theme's own colors
+ *   GET  /admin/settings/look?colors=<four>  the tab with those four in the
+ *                                sample and the color boxes, not saved
+ *   GET  /admin/settings/look/sample/{four}  the sample: a page of the    settings_look_sample
+ *                                theme in use, in four colors ("own": the
+ *                                theme's own); ?look=light or dark
+ *   GET  /admin/settings/look/try/{four}  the stylesheet they make        settings_look_try
  *
  *   GET  /look/logo/{version}    the logo's picture; public (the top bar    look_logo
  *                                is on the login page too); routes.php
  *   GET  /look/accent/{version}  the accent color's stylesheet; public      look_accent
  *                                (every page loads it after the theme's)
+ *   GET  /look/colors/{version}  the four colors' stylesheet, the same     look_colors
  *
  * After a change the POST redirects (303) with ?done=<code>, one of a fixed
  * set of messages. A refusal shows the page again with the reasons (422).
@@ -42,6 +57,7 @@ use Bfm\Core\Http\Request;
 use Bfm\Core\Http\Response;
 use Bfm\Core\Http\SecurityHeaders;
 use Bfm\Core\Settings\ThemeRefused;
+use Bfm\Core\Template\FourColors;
 
 if (!function_exists('settings_look'))
 	{
@@ -57,12 +73,15 @@ if (!function_exists('settings_look_page'))
 	 * The tab. $refused: a theme refused (its reasons listed at the top);
 	 * $logoError: a logo refused (shown by the logo's form); $accentRefused:
 	 * an accent color refused (its reasons by the color's form), $accentTyped
-	 * what was sent, so the form keeps it.
+	 * what was sent, so the form keeps it; $colorsRefused: four colors
+	 * refused, $colorsTyped what was sent.
+	 *
+	 * @param array<string,mixed> $colorsTyped
 	 */
 	function settings_look_page(Request $request, Deps $deps, ?ThemeRefused $refused, ?string $logoError = null,
-		?ThemeRefused $accentRefused = null, ?string $accentTyped = null): Response
+		?ThemeRefused $accentRefused = null, ?string $accentTyped = null, ?ThemeRefused $colorsRefused = null, array $colorsTyped = []): Response
 		{
-		$failed = $refused !== null || $logoError !== null || $accentRefused !== null;
+		$failed = $refused !== null || $logoError !== null || $accentRefused !== null || $colorsRefused !== null;
 
 		// overview() checks the Owner before anything is read (403).
 		$o = $deps->look()->overview();
@@ -87,9 +106,94 @@ if (!function_exists('settings_look_page'))
 			// The color box's value: what was sent when refused (if it reads), else the color in use, else the theme's.
 			'accentValue'   => ($accentTyped !== null ? \Bfm\Core\Template\AccentStyle::normalize($accentTyped) : null)
 				?? $o['accent']['color'] ?? $o['accent']['themeColor'],
+			'colors'        => $o['colors'],
+			'colorsError'   => $colorsRefused?->getMessage(),
+			'colorsFaults'  => $colorsRefused?->faults ?? [],
+			'try'           => $o['colors'] === null ? null : settings_look_trying($request, $deps, $o['colors'], $colorsTyped),
 			]));
 
 		return $failed ? $response->withStatus(422) : $response;
+		}
+	}
+
+if (!function_exists('settings_look_trying'))
+	{
+	/**
+	 * Which four colors the sample and the color boxes show: the ones in the
+	 * address (?colors=...) or just refused, else the ones in use, else the
+	 * theme's own.
+	 *
+	 * @param array{four:?list<string>, moved:list<string>, theme:list<string>} $colors
+	 * @param array<string,mixed> $typed
+	 * @return array{four:list<string>, code:string, saved:bool, moved:list<string>}
+	 *   code: for the sample's address ("own" for the theme's own); saved: they are what pages use now
+	 */
+	function settings_look_trying(Request $request, Deps $deps, array $colors, array $typed): array
+		{
+		$asked = $request->query('colors');
+		$four  = FourColors::normalize($typed) ?? (is_string($asked) ? FourColors::fromCode($asked) : null);
+
+		if ($four === null || $four === $colors['four'])
+			{
+			$four = $colors['four'];
+
+			return ['four' => $four ?? $colors['theme'], 'code' => $four === null ? 'own' : FourColors::code($four), 'saved' => true, 'moved' => $colors['moved']];
+			}
+
+		$code = FourColors::code($four);
+
+		return ['four' => $four, 'code' => $code, 'saved' => false, 'moved' => $deps->look()->tryColors($code)['moved'] ?? []];
+		}
+	}
+
+if (!function_exists('settings_look_sample'))
+	{
+	/**
+	 * GET /admin/settings/look/sample/{four}: a made-up page in the theme in
+	 * use, for the tab's two small frames. It is the site's own frame and
+	 * markup with the theme's own stylesheets, so what it shows is what
+	 * pages will look like; nothing on it can be pressed.
+	 */
+	function settings_look_sample(Request $request, Deps $deps): Response
+		{
+		$code = (string) $request->route('four', '');
+		$own  = $code === 'own';
+
+		// Both check the Owner (403) before anything is read.
+		$o = $deps->look()->overview();
+
+		if ($o['colors'] === null || (!$own && $deps->look()->tryColors($code) === null))
+			{
+			throw new NotFound();
+			}
+
+		return Response::html($deps->view()->render('admin/look-sample', [
+			'four' => $own ? null : $code,
+			'dark' => $request->query('look') === 'dark' && $o['colors']['dark'],
+			]))->withHeader('Cache-Control', 'private, no-store');
+		}
+	}
+
+if (!function_exists('settings_look_try'))
+	{
+	/**
+	 * GET /admin/settings/look/try/{four}: the stylesheet four colors not
+	 * saved yet make. X-Look-Moved: what was moved so that it can be read,
+	 * one sentence each, " | " between; look-colors.js shows them.
+	 */
+	function settings_look_try(Request $request, Deps $deps): Response
+		{
+		$built = $deps->look()->tryColors((string) $request->route('four', ''));
+
+		if ($built === null)
+			{
+			throw new NotFound();
+			}
+
+		return Response::text($built['css'])
+			->withHeader('Content-Type', 'text/css; charset=utf-8')
+			->withHeader('Cache-Control', 'private, max-age=60')
+			->withHeader('X-Look-Moved', implode(' | ', $built['moved']));
 		}
 	}
 
@@ -133,6 +237,41 @@ if (!function_exists('settings_look_save'))
 			$removed = $deps->look()->removeAccent();
 
 			return Response::redirect('/admin/settings/look?done=' . ($removed ? 'accent-removed' : 'accent-none'));
+			}
+
+		if ($do === 'colors' || $do === 'colors-show')
+			{
+			$typed = [];
+
+			foreach (FourColors::NAMES as $which)
+				{
+				$typed[$which] = $request->post($which);
+				}
+
+			$four = FourColors::normalize($typed);
+
+			if ($do === 'colors-show' && $four !== null)
+				{
+				return Response::redirect('/admin/settings/look?colors=' . FourColors::code($four) . '#look-colors');
+				}
+
+			try
+				{
+				$changed = $deps->look()->setColors($typed);
+				}
+			catch (ThemeRefused $e)
+				{
+				return settings_look_page($request, $deps, null, null, null, null, $e, $typed);
+				}
+
+			return Response::redirect('/admin/settings/look?done=' . ($changed ? 'colors' : 'colors-same'));
+			}
+
+		if ($do === 'colors-remove')
+			{
+			$removed = $deps->look()->removeColors();
+
+			return Response::redirect('/admin/settings/look?done=' . ($removed ? 'colors-removed' : 'colors-none'));
 			}
 
 		$name = $request->post('theme');
@@ -230,8 +369,24 @@ if (!function_exists('look_accent'))
 	 */
 	function look_accent(Request $request, Deps $deps): Response
 		{
-		$f = $deps->look()->accentFile((string) $request->route('version', ''));
+		return look_stylesheet($request, $deps->look()->accentFile((string) $request->route('version', '')));
+		}
+	}
 
+if (!function_exists('look_colors'))
+	{
+	/** GET /look/colors/{version}: the four colors' stylesheet (SiteColors), kept as the accent's is. */
+	function look_colors(Request $request, Deps $deps): Response
+		{
+		return look_stylesheet($request, $deps->look()->colorsFile((string) $request->route('version', '')));
+		}
+	}
+
+if (!function_exists('look_stylesheet'))
+	{
+	/** @param array{css:string, version:string}|null $f null: not the current address (404) */
+	function look_stylesheet(Request $request, ?array $f): Response
+		{
 		if ($f === null)
 			{
 			throw new NotFound();
@@ -280,6 +435,10 @@ if (!function_exists('settings_look_notice'))
 			'accent-same'    => 'That is already the accent color. Nothing changed.',
 			'accent-removed' => 'Accent color removed. Pages use the theme\'s own colors again.',
 			'accent-none'    => 'There was no accent color to remove. Nothing changed.',
+			'colors'         => 'Colors saved. Every page of this site now uses them, for everyone.',
+			'colors-same'    => 'Those are already the colors in use. Nothing changed.',
+			'colors-removed' => 'Pages use the theme\'s own colors again.',
+			'colors-none'    => 'No colors of your own were chosen. Nothing changed.',
 			default  => null,
 			};
 		}

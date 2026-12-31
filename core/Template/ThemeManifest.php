@@ -28,6 +28,9 @@ namespace Bfm\Core\Template;
  *     "arrangement": "top"                      optional: where the menu is and how a page is laid out,
  *                                               one of ARRANGEMENTS (LOOK Part 2); "top" when left out,
  *                                               so a theme made before 1.4.0 looks as it did
+ *     "follows":     {"buttons": ["own-pill"]}     optional: which of an Owner's four colors (FourColors::NAMES)
+ *                                               each of the theme's own color settings goes with (LOOK Part
+ *                                               6c); one not named keeps the color the theme gave it
  *   }
  *
  * Every file named lies inside public/themes/<name>/: a path is lower-case
@@ -43,7 +46,7 @@ final class ThemeManifest
 	{
 	public const FILE = 'theme.json';
 
-	public const FIELDS = ['name', 'title', 'version', 'description', 'author', 'licence', 'needs', 'styles', 'scripts', 'dark', 'starts', 'picture', 'arrangement'];
+	public const FIELDS = ['name', 'title', 'version', 'description', 'author', 'licence', 'needs', 'styles', 'scripts', 'dark', 'starts', 'picture', 'arrangement', 'follows'];
 
 	/**
 	 * The arrangements core has (LOOK Part 2, 2026-12-29), the first the one a
@@ -69,11 +72,15 @@ final class ThemeManifest
 
 	private const MAX_PATH = 200;
 
+	/** The most settings "follows" names for one of the four. */
+	private const MAX_FOLLOWS = 60;
+
 	private const PICTURE_TYPES = ['png', 'jpg', 'jpeg', 'webp'];
 
 	/**
 	 * @param list<string> $styles  paths under public/themes/<name>/
 	 * @param list<string> $scripts paths under public/themes/<name>/
+	 * @param array<string, list<string>> $follows one of FourColors::NAMES => settings without "--bfm-"
 	 */
 	private function __construct(
 		public readonly string $name,
@@ -89,6 +96,7 @@ final class ThemeManifest
 		public readonly ?string $picture,
 		public readonly string $arrangement,
 		public readonly string $starts,
+		public readonly array $follows,
 	)
 		{
 		}
@@ -308,6 +316,45 @@ final class ThemeManifest
 			$faults[] = '`arrangement` must be one of the arrangements this version has: "' . implode('", "', self::ARRANGEMENTS) . '".';
 			}
 
+		// ----------------------------------------------------------- follows
+		$follows = [];
+		$raw     = array_key_exists('follows', $data) ? $data['follows'] : new \stdClass();
+		$said    = '`follows` must be an object naming, for any of "' . implode('", "', FourColors::NAMES) . '", the theme\'s own color settings'
+			. ' that go with that color, without "--bfm-", each once: {"buttons": ["own-pill"]}.';
+
+		if (!$raw instanceof \stdClass)
+			{
+			$faults[] = $said;
+			}
+		else
+			{
+			$seen = [];
+
+			foreach (get_object_vars($raw) as $which => $names)
+				{
+				$ok = in_array((string) $which, FourColors::NAMES, true) && is_array($names) && count($names) <= self::MAX_FOLLOWS;
+
+				foreach ($ok ? $names : [] as $n)
+					{
+					$ok = $ok && is_string($n) && strlen($n) <= 60 && preg_match('/\Aown(?:-[a-z0-9]+)+\z/', $n) === 1 && !isset($seen[$n]);
+
+					if ($ok)
+						{
+						$seen[$n] = true;
+						}
+					}
+
+				if (!$ok)
+					{
+					$faults[] = $said;
+
+					break;
+					}
+
+				$follows[(string) $which] = array_values($names);
+				}
+			}
+
 		if ($faults !== [])
 			{
 			return ['manifest' => null, 'faults' => $faults];
@@ -327,6 +374,7 @@ final class ThemeManifest
 			is_string($picture) ? $picture : null,
 			(string) $arrangement,
 			(string) $starts,
+			$follows,
 		), 'faults' => []];
 		}
 

@@ -128,6 +128,25 @@ final class ThemeCheck
 		// The default's sheets counted, so the theme's own are read for the light-only rule (Part 8a).
 		$faults = ThemeTokens::check($sheets, $m->dark, count($under));
 
+		// What theme.json says goes with one of the four colors is a color the theme sets (LOOK Part 6c).
+		$set = [];
+
+		foreach ($sheets as $css)
+			{
+			$set += ThemeTokens::blocks($css)['light'];
+			}
+
+		foreach ($m->follows as $which => $names)
+			{
+			foreach ($names as $n)
+				{
+				if (ThemeTokens::rgba($set['--bfm-' . $n] ?? '') === null)
+					{
+					$faults[] = ThemeManifest::FILE . '\'s "follows" says ' . $n . ' goes with "' . $which . '", and no stylesheet of the theme sets --bfm-' . $n . ' to a color';
+					}
+				}
+			}
+
 		foreach (ModuleClasses::unstyled($sheets) as $class)
 			{
 			$faults[] = 'the class ' . $class . ', which a module\'s page may use (core/Template/ModuleClasses; vocabulary.md section 20),'
