@@ -11,7 +11,8 @@
  *     reopen click would reach: the browser goes there) or {ok: false,
  *     message} (shown in [data-items-error]). After a change the project
  *     page is fetched again and the items section swapped in, so counts,
- *     order and filters are always the server's.
+ *     order and filters are always the server's; so are the numbers
+ *     beside the title.
  *   Add in place: "Add lesson" under a row opens a one-line form there
  *     (a copy of the quick-add form with that row as parent).
  *   Fold: rows with something beneath get a button that shows or hides
@@ -425,12 +426,20 @@
       if (!fresh) { throw new Error("no list"); }
       var node = document.adoptNode(fresh);
       old.parentNode.replaceChild(node, old);
+      swapNumbers(doc);
       init(node);
       restoreFocus(node, focus);
     }).catch(function () {
       // Logged out, or the page changed shape: the plain page still works.
       window.location.reload();
     });
+  }
+
+  /* The numbers beside the title count the same items (LOOK Part 5). */
+  function swapNumbers(doc) {
+    var old = document.querySelector("[data-title-numbers]");
+    var fresh = doc.querySelector("[data-title-numbers]");
+    if (old && fresh) { old.parentNode.replaceChild(document.adoptNode(fresh), old); }
   }
 
   function restoreFocus(section, focus) {

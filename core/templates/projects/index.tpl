@@ -20,6 +20,8 @@
                        each row's kindLabel is its kind's label or null
        $due, $dueActing  "due for me" (C2 plan section 9), drawn by
                        projects/due above the tree; $due null for nobody
+       $numbers        the person's own overdue and due this week, beside the
+                       title in the "side" arrangement (LOOK Part 5)
        $feed           the latest activity across every project the person
                        sees (C5 Q9 B): FeedService::home() with 20 lines
                        and times, drawn by feed/lines; moreUrl continues
@@ -42,7 +44,7 @@
 
 @section('content')
 <main class="boot account has-side boxes">
-	@include('title', ['titleIcon' => 'kanban', 'titleWords' => bfm_label('project', true), 'titleRight' => 'projects/actions'])
+	@include('title', ['titleIcon' => 'kanban', 'titleWords' => bfm_label('project', true), 'titleRight' => 'projects/actions', 'titleNumbers' => $numbers])
 
 	@if ($notice !== null)
 	<p class="alert alert-success" role="status">{{ $notice }}</p>

@@ -1031,6 +1031,31 @@ try
 	$html = $draw('title', ['titleIcon' => 'bell', 'titleWords' => 'A & B']);
 	$check('title: beside a tile in "side", with nothing above it unless given', str_contains($html, '<header class="page-title">') && str_contains($html, '#bell')
 		&& str_contains($html, 'A &amp; B</span></h1>') && !str_contains($html, 'class="path"'), $html);
+	// The numbers beside a title (LOOK Part 5).
+	$check('numbers: a 0 is left out, and none for someone who may not see the items', bfm_title_numbers(null, '/p') === []
+		&& bfm_title_numbers(['overdue' => 0, 'week' => 0, 'done' => 0, 'total' => 9], '/p') === []
+		&& array_column(bfm_title_numbers(['overdue' => 1, 'week' => 0, 'done' => 2, 'total' => 9], '/p'), 'words') === ['1 overdue', '2 of 9 done']);
+	$html = $draw('title', ['titleIcon' => 'bell', 'titleWords' => 'A', 'titleNumbers' => bfm_title_numbers(['overdue' => 1, 'week' => 3, 'done' => 0, 'total' => 0], null, '#due-today')]);
+	$check('numbers: each a link to its heading on the Projects page', $words($html) === 'A 1 overdue 3 due this week' && str_contains($html, 'title-number-late" href="#due-overdue"')
+		&& str_contains($html, 'href="#due-today"'), $html);
+	$headOf = ['head' => ['id' => 7, 'name' => 'Seven', 'path' => 'Seven', 'color' => null, 'archived' => false, 'kind' => null, 'kindLabel' => null, 'can' => ['members.view' => false, 'project.edit' => false], 'tabs' => []], 'tab' => 'overview'];
+	$asked  = 0;
+	$count  = static function (int $id) use (&$asked): array
+		{
+		$asked++;
+
+		return ['overdue' => $id, 'week' => 0, 'done' => 4, 'total' => 9];
+		};
+	$se->share('projectNumbers', static fn (): \Closure => $count);
+	$se->setPluginSource(static fn (): string => '');
+	$html = $draw('projects/head', $headOf);
+	$check('numbers: beside a project\'s name, to its item list', $asked === 1 && str_contains($html, 'href="/sub/projects/7?due=overdue&amp;sort=due#items">7 overdue</a>')
+		&& str_contains($html, 'href="/sub/projects/7?finished=1#items">4 of 9 done</a>'), $html);
+	$set(['arrangement' => 'top']);
+	$html = $draw('projects/head', $headOf);
+	$check('numbers: in "top" none are drawn and nothing is counted', $asked === 1 && !str_contains($html, 'title-') && str_contains($html, '<h1>'), $html);
+	$set([]);
+
 	$html = $draw('errors/error', ['status' => 404, 'reason' => 'Not Found', 'message' => 'm', 'reference' => '', 'detail' => []]);
 	$nav  = $menu($html);
 	$check('frame: the side header and menu in place of the top bar; the page inside #page', str_contains($html, '<body class="arranged-side has-menu">')
@@ -1107,7 +1132,7 @@ try
 		'first' => true, 'last' => true, 'canDone' => false, 'canStep' => false, 'canAdd' => false, 'childName' => null, 'order' => 10, 'commentsText' => null, 'newCount' => 0, 'tags' => []];
 	$list = ['projectId' => 7, 'rows' => [$row, ['id' => 2, 'title' => 'Two', 'done' => true, 'overdue' => false, 'dueText' => 'Sun Dec 27', 'priority' => 2, 'countText' => null] + $row],
 		'total' => 2, 'can' => ['add' => false, 'any' => false, 'purge' => false, 'workable' => true], 'topName' => 'Task', 'topPlural' => 'Tasks',
-		'view' => ['mine' => false, 'lost' => false, 'finished' => true, 'sort' => 'hand', 'levels' => '', 'tag' => null], 'viewQuery' => '', 'flat' => false, 'tagFilter' => null, 'tagName' => null,
+		'view' => ['mine' => false, 'lost' => false, 'finished' => true, 'sort' => 'hand', 'levels' => '', 'tag' => null, 'due' => null], 'viewQuery' => '', 'flat' => false, 'tagFilter' => null, 'tagName' => null,
 		'folding' => false, 'tally' => ['mine' => 0, 'lost' => 0, 'done' => 1], 'links' => array_fill_keys(['mine', 'lost', 'finished', 'sort', 'levels', 'clear'], '/x')];
 	$file = ['id' => 3, 'name' => 'a.pdf', 'show' => 'download', 'pending' => false, 'mayOriginal' => false, 'hasOriginal' => false, 'thumbW' => null, 'thumbH' => null, 'kindText' => 'PDF',
 		'sizeWords' => '1 KB', 'byText' => 'Ana', 'addedText' => 'Dec 30, 2026', 'tags' => [], 'can' => ['link' => false]];

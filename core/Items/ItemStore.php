@@ -564,6 +564,28 @@ final class ItemStore extends TenantRepository
 		}
 
 	/**
+	 * The due dates of one project's open items up to and including $lastDay,
+	 * each different one once with how many share it: for the numbers beside
+	 * the project's title (LOOK Part 5). ItemDates::when() sorts them out.
+	 *
+	 * @param string $before the moment $lastDay ends for the viewer, in UTC
+	 * @return list<array{dueOn:?string, dueAt:?string, n:int}>
+	 */
+	public function openDueBy(int $projectId, string $lastDay, string $before): array
+		{
+		return array_map(static fn (array $r): array => [
+			'dueOn' => $r['due_on'] === null ? null : (string) $r['due_on'],
+			'dueAt' => $r['due_at'] === null ? null : (string) $r['due_at'],
+			'n'     => (int) $r['n'],
+			], $this->scoped(
+			'SELECT due_on, due_at, COUNT(*) AS n FROM {T} WHERE {SCOPE}'
+			. ' AND project_id = :pid AND completed_at IS NULL AND deleted_at IS NULL'
+			. ' AND (due_on <= :last OR due_at < :before) GROUP BY due_on, due_at',
+			['pid' => $projectId, 'last' => $lastDay, 'before' => $before],
+		)->fetchAll());
+		}
+
+	/**
 	 * Open, unbinned, dated items assigned to $userId in the given projects,
 	 * whose start day is not after $today: "due for me" (plan section 9).
 	 * One query per person, through item_assignees' (account_id, user_id)

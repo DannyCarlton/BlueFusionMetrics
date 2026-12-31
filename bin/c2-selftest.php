@@ -934,6 +934,42 @@ try
 		&& str_contains(json_encode($dueA), 'AnnSecret3') && str_contains(json_encode($dueA), 'Ann3') && !str_contains(json_encode($dueA), 'Over3'));
 	$check('due: a tool has none', $t3->dueForMe() === null);
 
+	// =======================================================================
+	// N  The numbers beside a title, and the list each leads to (LOOK Part 5)
+	// =======================================================================
+	$whenOf = static fn (array $tree): array => array_count_values(array_filter(array_map(static fn (array $r): ?string => $r['done'] ? null : $r['when'], $tree['items'])));
+	$agree  = static function (array $n, array $w): bool
+		{
+		return $n['overdue'] === ($w['overdue'] ?? 0) && $n['week'] === ($w['today'] ?? 0) + ($w['week'] ?? 0);
+		};
+	$n3 = $P3['items']->titleNumbers($math3);
+	$check('numbers: everyone\'s open items, done ones and the bin left out; done of all as on the Projects page',
+		$n3 === ['overdue' => 3, 'week' => 5, 'done' => 1, 'total' => 11] && $P3['items']->projectCounts([$math3])[$math3] === ['done' => 1, 'total' => 11], json_encode($n3));
+	$check('numbers: each is the length of the list it leads to', $agree($n3, $whenOf($P3['items']->tree($math3))), json_encode($whenOf($P3['items']->tree($math3))));
+
+	$edge3 = $tProjects->create(['name' => 'Edge3', 'levels' => $course], null, $par3);
+	$atChi = static fn (string $d, string $t): string => (new \DateTimeImmutable("{$d} {$t}", $chi))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+	$E3    = $as($par3);
+	$check('numbers: a project with no items has none', $E3['items']->titleNumbers($edge3) === ['overdue' => 0, 'week' => 0, 'done' => 0, 'total' => 0]);
+	$items->create($edge3, null, 1, 'Last minute', $par3, ['due_at' => $atChi($day(7), '23:59')]);
+	$items->create($edge3, null, 1, 'A minute later', $par3, ['due_at' => $atChi($day(8), '00:00')]);
+	$items->create($edge3, null, 1, 'Just now', $par3, ['due_at' => gmdate('Y-m-d H:i:s', time() - 60)]);
+	$nE = $E3['items']->titleNumbers($edge3);
+	$check('numbers: a due time is judged in the reader\'s zone: the seventh day\'s last minute counts, the next one does not; a minute ago is overdue',
+		$nE === ['overdue' => 1, 'week' => 1, 'done' => 0, 'total' => 3] && $agree($nE, $whenOf($E3['items']->tree($edge3))), json_encode($nE));
+
+	$check('numbers: none for someone who may not see the project, or a project that is not there', $as($str3)['items']->titleNumbers($math3) === null && $P3['items']->titleNumbers(999999999) === null);
+	$check('numbers: an archived project has nothing due', $P3['items']->titleNumbers($arch3) === ['overdue' => 0, 'week' => 0, 'done' => 0, 'total' => 1], json_encode($P3['items']->titleNumbers($arch3)));
+	$check('numbers: a day by itself', ItemDates::weekEnd('2026-12-30') === '2027-01-06'
+		&& ItemDates::when(ItemDates::view('2027-01-06', null, $chi, gmmktime(12, 0, 0, 12, 30, 2026)), '2026-12-30') === 'week'
+		&& ItemDates::when(ItemDates::view('2027-01-07', null, $chi, gmmktime(12, 0, 0, 12, 30, 2026)), '2026-12-30') === 'later'
+		&& ItemDates::when(ItemDates::view('2026-12-30', null, $chi, gmmktime(12, 0, 0, 12, 30, 2026)), '2026-12-30') === 'today');
+
+	require_once $basePath . '/core/pages/items.php';
+	$check('the list\'s view: due=overdue or week, kept in its addresses; done ones never with it; anything else ignored',
+		items_view_query(items_view(['due' => 'week', 'sort' => 'due', 'finished' => '1'])) === '?due=week&sort=due' && items_view(['due' => 'later'])['due'] === null
+		&& items_view(['due' => ['week']])['due'] === null && items_view_query(items_view([])) === '' && items_view(['finished' => '1'])['finished'] === true);
+
 	// Fixed while building Part 3: item paths never name a project the
 	// person cannot see (the C1 rule), in the move picker too.
 	$H3      = $as($hel3);

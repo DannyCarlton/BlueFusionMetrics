@@ -8,7 +8,9 @@
      The tabs follow $head['can']; each page checks again on the server.
      Details and Setup are hidden while archived: nothing can change then.
      In the "side" arrangement (LOOK Part 3) the project's color is a round
-     tile with an icon before its name, in place of the small square.
+     tile with an icon before its name, in place of the small square, and its
+     numbers stand beside the name (LOOK Part 5): $projectNumbers, shared by
+     core/services.php, reads them for this id, in that arrangement only.
      @plugins('project.tabs') (M1 Part 6 step 14): tabs modules add, after
      core's, on every page that has this header; $head['kind'] is the
      project's kind or null (M1 Part 13 step 23b: null too while the kind's
@@ -21,6 +23,9 @@
 	@if ($head['path'] !== $head['name'])
 	<p class="path">{{ $head['path'] }}</p>
 	@endif
+	@if (($arrangement ?? 'top') === 'side')
+	<div class="title-line">
+	@endif
 	<h1>
 		@if (($arrangement ?? 'top') === 'side')
 		<span class="title-tile{{ $head['color'] !== null ? ' pcolor-' . $head['color'] : '' }}">@icon('kanban')</span> {{-- icon: the name follows --}}
@@ -29,6 +34,10 @@
 		@endif
 		{{ $head['name'] }}
 	</h1>
+	@if (($arrangement ?? 'top') === 'side')
+	@include('title-numbers', ['titleNumbers' => bfm_title_numbers(($projectNumbers ?? null) === null ? null : $projectNumbers((int) $head['id']), $base . '/projects/' . $head['id'])])
+	</div>
+	@endif
 	@if (($head['kindLabel'] ?? null) !== null)
 	<p class="sub">{{ $head['kindLabel'] }}</p>
 	@endif

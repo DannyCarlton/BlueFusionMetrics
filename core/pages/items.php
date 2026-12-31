@@ -67,7 +67,9 @@ if (!function_exists('items_list_data'))
 	 * project's items.
 	 *
 	 * Views (query): mine=1 assigned to me; lost=1 needs a new assignee
-	 * (Q8 B); finished=1 show done; sort=due by due date (Q9 C); levels=all
+	 * (Q8 B); finished=1 show done; sort=due by due date (Q9 C); due=overdue
+	 * or due=week (today and the seven days after) only what is open and due
+	 * then, where the numbers beside the title lead (LOOK Part 5); levels=all
 	 * unfold everything; tag=ID only items carrying that tag (C5 Q5 B; a tag
 	 * the reader does not see in this project is ignored). With no filter
 	 * and hand order it is the tree, folded beneath level 2; any filter or
@@ -87,7 +89,7 @@ if (!function_exists('items_list_data'))
 			}
 
 		$tree   = $items->tree($projectId);
-		$view   = items_view(['mine' => $request->query('mine'), 'lost' => $request->query('lost'), 'finished' => $request->query('finished'), 'sort' => $request->query('sort'), 'levels' => $request->query('levels'), 'tag' => $request->query('tag')]);
+		$view   = items_view(['mine' => $request->query('mine'), 'lost' => $request->query('lost'), 'finished' => $request->query('finished'), 'sort' => $request->query('sort'), 'levels' => $request->query('levels'), 'tag' => $request->query('tag'), 'due' => $request->query('due')]);
 		$tagged = $view['tag'] === null ? null : tags_filter_ids($deps, 'item', $view['tag'], $projectId);
 
 		if ($tagged === null)
@@ -95,7 +97,7 @@ if (!function_exists('items_list_data'))
 			$view['tag'] = null;
 			}
 
-		$flat  = $view['mine'] || $view['lost'] || $view['sort'] === 'due' || $view['tag'] !== null;
+		$flat  = $view['mine'] || $view['lost'] || $view['sort'] === 'due' || $view['tag'] !== null || $view['due'] !== null;
 		$rows  = [];
 		$tally = ['mine' => 0, 'lost' => 0, 'done' => 0];
 		$order = 0;
@@ -110,7 +112,8 @@ if (!function_exists('items_list_data'))
 			if ($flat)
 				{
 				if (($view['mine'] && !$r['mine']) || ($view['lost'] && !$r['lost']) || (!$view['finished'] && $r['done'])
-					|| ($tagged !== null && !isset($tagged[(int) $r['id']])))
+					|| ($tagged !== null && !isset($tagged[(int) $r['id']]))
+					|| ($view['due'] !== null && !in_array($r['when'], $view['due'] === 'week' ? ['today', 'week'] : ['overdue'], true)))
 					{
 					continue;
 					}
@@ -163,7 +166,7 @@ if (!function_exists('items_list_data'))
 			'links'     => [
 				'mine'     => $base . items_view_query(['mine' => !$view['mine']] + $view),
 				'lost'     => $base . items_view_query(['lost' => !$view['lost']] + $view),
-				'finished' => $base . items_view_query(['finished' => !$view['finished']] + $view),
+				'finished' => $base . items_view_query(['finished' => !$view['finished'], 'due' => null] + $view),
 				'sort'     => $base . items_view_query(['sort' => $view['sort'] === 'due' ? 'hand' : 'due'] + $view),
 				'levels'   => $base . items_view_query(['levels' => $view['levels'] === 'all' ? 'two' : 'all'] + $view),
 				'clear'    => $base,
@@ -275,11 +278,14 @@ if (!function_exists('items_view'))
 		{
 		$on  = static fn (mixed $v): bool => $v === true || $v === '1';
 		$tag = $in['tag'] ?? null;
+		$due = in_array($in['due'] ?? null, ['overdue', 'week'], true) ? $in['due'] : null;
 
 		return [
 			'mine'     => $on($in['mine'] ?? null),
 			'lost'     => $on($in['lost'] ?? null),
-			'finished' => $on($in['finished'] ?? null),
+			// What is done is not overdue or due: with due, done ones never show.
+			'finished' => $due === null && $on($in['finished'] ?? null),
+			'due'      => $due,
 			'sort'     => ($in['sort'] ?? null) === 'due' ? 'due' : 'hand',
 			'levels'   => ($in['levels'] ?? null) === 'all' ? 'all' : 'two',
 			'tag'      => match (true)
@@ -329,6 +335,11 @@ if (!function_exists('items_view_params'))
 				}
 			}
 
+		if ($v['due'] !== null)
+			{
+			$q['due'] = $v['due'];
+			}
+
 		if ($v['sort'] === 'due')
 			{
 			$q['sort'] = 'due';
@@ -354,7 +365,7 @@ if (!function_exists('items_posted_view'))
 	 * The view sent back in a form's "view" field (the list's query string,
 	 * without the "?"), cleaned by items_view().
 	 *
-	 * @return array{mine:bool, lost:bool, finished:bool, sort:string, levels:string, tag:?int}
+	 * @return array{mine:bool, lost:bool, finished:bool, due:?string, sort:string, levels:string, tag:?int}
 	 */
 	function items_posted_view(Request $request, string $from = 'post'): array
 		{

@@ -76,6 +76,7 @@ if (!function_exists('projects_index'))
 		$filter   = $raw === 'plain' ? '' : (isset($kinds[$raw]) ? $raw : null);
 		$tree     = $projects->tree($filter);
 		$counts   = $deps->items()->projectCounts(array_column($tree, 'id'));
+		$due      = projects_due_data($deps);
 
 		return projects_render($deps, 'projects/index', [
 			'notice'        => projects_notice($request, [
@@ -96,7 +97,8 @@ if (!function_exists('projects_index'))
 			'kindFilter'    => $filter === null ? '' : ($filter === '' ? 'plain' : $filter),
 			// C2 plan section 9: "due for me" above the tree. The home page
 			// after login is this page (C1 Q10 C), so both show it.
-			'due'           => projects_due_data($deps),
+			'due'           => $due,
+			'numbers'       => projects_due_numbers($due),
 			'dueActing'     => $deps->permissions()->actingFor() !== null,
 			// C5 Q9 B: the latest activity across every project the person
 			// sees, below the tree; /activity has the rest, with filters.
@@ -159,6 +161,34 @@ if (!function_exists('projects_due_data'))
 			}
 
 		return $due;
+		}
+	}
+
+if (!function_exists('projects_due_numbers'))
+	{
+	/**
+	 * The numbers beside the Projects page's title (LOOK Part 5): how many of
+	 * the person's own are overdue, and how many due today or in the next
+	 * 7 days, counted from what "Due for you" lists; each leads to its heading
+	 * there.
+	 *
+	 * @param array<string,mixed>|null $due projects_due_data()
+	 * @return list<array{words:string, href:string, late:bool}>
+	 */
+	function projects_due_numbers(?array $due): array
+		{
+		$n = [];
+
+		foreach ($due['sections'][0]['groups'] ?? [] as $g)
+			{
+			$n[$g['key']] = count($g['items']);
+			}
+
+		return bfm_title_numbers(
+			['overdue' => $n['overdue'] ?? 0, 'week' => ($n['today'] ?? 0) + ($n['week'] ?? 0), 'done' => 0, 'total' => 0],
+			null,
+			isset($n['today']) ? '#due-today' : '#due-week',
+		);
 		}
 	}
 

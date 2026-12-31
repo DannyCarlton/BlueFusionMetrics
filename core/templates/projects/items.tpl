@@ -3,8 +3,8 @@
        $items       items_list_data(): projectId; rows (below); total (every
                     item outside the bin); can (abilities(): add, any,
                     purge, workable, names, plurals); topName, topPlural
-                    (level 1's names); view [mine, lost, finished, sort,
-                    levels]; viewQuery (the view as a query string, sent
+                    (level 1's names); view [mine, lost, finished, due,
+                    sort, levels]; viewQuery (the view as a query string, sent
                     back by every form so a redirect keeps it); flat (a
                     filter or the due-date sort: one flat list with paths);
                     tagFilter (tags/filter's data, or null) and tagName
@@ -42,7 +42,7 @@
 			@if (!$items['flat'] && ($items['folding'] || $items['view']['levels'] === 'all'))
 			<a href="{{ $base }}{{ $items['links']['levels'] }}" data-fold-all>{{ $items['view']['levels'] === 'all' ? 'Fold beneath level 2' : 'Show every level' }}</a>
 			@endif
-			@if ($items['view']['mine'] || $items['view']['lost'] || $items['view']['finished'] || $items['view']['sort'] === 'due' || $items['view']['levels'] === 'all' || $items['view']['tag'] !== null)
+			@if ($items['view']['mine'] || $items['view']['lost'] || $items['view']['finished'] || $items['view']['sort'] === 'due' || $items['view']['levels'] === 'all' || $items['view']['tag'] !== null || $items['view']['due'] !== null)
 			<a href="{{ $base }}{{ $items['links']['clear'] }}#items">Clear</a>
 			@endif
 			<a href="{{ $base }}/projects/{{ $items['projectId'] }}/bin">Bin</a>
@@ -52,6 +52,10 @@
 
 	@if ($items['tagName'] !== null)
 	<p class="items-note">Only {{ bfm_label('item', true, true) }} tagged "{{ $items['tagName'] }}".</p>
+	@endif
+
+	@if ($items['view']['due'] !== null)
+	<p class="items-note">Only {{ bfm_label('item', true, true) }} {{ $items['view']['due'] === 'week' ? 'due today or in the next 7 days' : 'that are overdue' }}.</p>
 	@endif
 
 	<p class="alert alert-danger" role="alert" data-items-error hidden></p>

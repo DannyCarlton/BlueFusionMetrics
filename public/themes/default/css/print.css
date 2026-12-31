@@ -124,6 +124,7 @@
 	   .site-bar above; the title is a plain heading, with no tile and no
 	   rounded box top under it, and the page needs no room for the menu. */
 	.skip-link,
+	.title-numbers,
 	.title-tile
 		{
 		display: none !important;

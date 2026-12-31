@@ -9,6 +9,8 @@
                    the rest are the people they are responsible for, each
                    showing only projects both of them may see items in.
        $dueActing  acting for someone now: the heading names them
+     In the "side" arrangement a heading of the person's own section has an
+     id: the numbers beside the page's title lead there (LOOK Part 5).
      Undated items, items not started yet, done ones, binned ones and those
      in archived projects never reach this list. Others' sections are folded
      (details) and work without script. --}}
@@ -20,7 +22,7 @@
 	<p class="current-value">Nothing with a due date is waiting{{ $dueActing ? '' : ' for you' }}.</p>
 	@endif
 	@foreach ($s['groups'] as $g)
-	<h3 class="due-group due-{{ $g['key'] }}">{{ $g['label'] }} <span class="pmeta">({{ count($g['items']) }})</span></h3>
+	<h3 class="due-group due-{{ $g['key'] }}"{{ ($arrangement ?? 'top') === 'side' ? ' id=due-' . $g['key'] : '' }}>{{ $g['label'] }} <span class="pmeta">({{ count($g['items']) }})</span></h3>
 	<ul class="due-list">
 		@foreach ($g['items'] as $i)
 		<li>

@@ -118,6 +118,38 @@ final class ItemDates
 			];
 		}
 
+	/**
+	 * Which of the four times a due date falls in: 'overdue', 'today', 'week'
+	 * (the seven days after today) or 'later'. One answer for "Due for you",
+	 * the numbers beside a title and the item list those numbers open
+	 * (LOOK Part 5), so a number is always the length of its list.
+	 *
+	 * @param array{day:string, time:?string, moment:int, overdue:bool} $due view()'s answer
+	 * @param string $today the viewer's day
+	 */
+	public static function when(array $due, string $today): string
+		{
+		return match (true)
+			{
+			$due['overdue']                       => 'overdue',
+			$due['day'] <= $today                 => 'today',
+			$due['day'] <= self::weekEnd($today) => 'week',
+			default                               => 'later',
+			};
+		}
+
+	/** The last of the seven days after $today. */
+	public static function weekEnd(string $today): string
+		{
+		return (new \DateTimeImmutable($today, new \DateTimeZone('UTC')))->modify('+7 days')->format('Y-m-d');
+		}
+
+	/** The day it is for someone in $zone. */
+	public static function today(\DateTimeZone $zone, int $now): string
+		{
+		return (new \DateTimeImmutable('@' . $now))->setTimezone($zone)->format('Y-m-d');
+		}
+
 	public static function isDay(string $v): bool
 		{
 		$d = \DateTimeImmutable::createFromFormat('!Y-m-d', $v, new \DateTimeZone('UTC'));

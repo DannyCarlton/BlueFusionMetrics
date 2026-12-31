@@ -154,6 +154,42 @@ if (!function_exists('bfm_access_tab'))
 		}
 	}
 
+if (!function_exists('bfm_title_numbers'))
+	{
+	/**
+	 * The numbers beside a title (LOOK Part 5), as title-numbers.tpl draws
+	 * them: a 0 is left out, and each leads to its list. On a project's pages
+	 * that is its item list, only those shown; on the Projects page, a heading
+	 * of "Due for you".
+	 *
+	 * @param array{overdue:int, week:int, done:int, total:int}|null $n null: none to show
+	 * @param ?string $project the project's address, or null on the Projects page
+	 * @param string  $week    the Projects page's heading for "due this week"
+	 * @return list<array{words:string, href:string, late:bool}>
+	 */
+	function bfm_title_numbers(?array $n, ?string $project, string $week = ''): array
+		{
+		$out = [];
+
+		if (($n['overdue'] ?? 0) > 0)
+			{
+			$out[] = ['words' => $n['overdue'] . ' overdue', 'href' => $project === null ? '#due-overdue' : $project . '?due=overdue&sort=due#items', 'late' => true];
+			}
+
+		if (($n['week'] ?? 0) > 0)
+			{
+			$out[] = ['words' => $n['week'] . ' due this week', 'href' => $project === null ? $week : $project . '?due=week&sort=due#items', 'late' => false];
+			}
+
+		if (($n['done'] ?? 0) > 0)
+			{
+			$out[] = ['words' => $n['done'] . ' of ' . $n['total'] . ' done', 'href' => $project . '?finished=1#items', 'late' => false];
+			}
+
+		return $out;
+		}
+	}
+
 // ---------------------------------------------------------------------------
 // The records a named point carries (M1 Part 6 step 14). @plugins hands a
 // point exactly the fields core/Modules/SheetHostBfm.php's VARIABLES lists,

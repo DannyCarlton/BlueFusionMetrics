@@ -107,6 +107,7 @@ final class ItemService
 		$assign  = $this->assignees->forItems(array_keys($all));
 		$zone    = $this->zone();
 		$now     = time();
+		$today   = ItemDates::today($zone, $now);
 		$counts  = self::leafCounts($all);
 		$kids    = ProjectTree::children($all);
 		$subject = $this->subjectId();
@@ -139,7 +140,7 @@ final class ItemService
 			$reorder[$parent] = $ok;
 			}
 
-		$walk = function (int $parent, int $depth, array $trail) use (&$walk, &$out, $all, $assign, $zone, $now, $counts, $kids, $projectId, $subject, $tool, $canAny, $canOwn, $doneAny, $doneMy, $reorder): void
+		$walk = function (int $parent, int $depth, array $trail) use (&$walk, &$out, $all, $assign, $zone, $now, $today, $counts, $kids, $projectId, $subject, $tool, $canAny, $canOwn, $doneAny, $doneMy, $reorder): void
 			{
 			$siblings = $kids[$parent] ?? [];
 			$last     = count($siblings) - 1;
@@ -149,6 +150,7 @@ final class ItemService
 				$i        = $all[$id];
 				$people   = $this->assigneeList($assign[$id] ?? [], $projectId);
 				$assigned = $subject !== null && in_array($subject, array_column($people, 'id'), true);
+				$due      = ItemDates::view($i['dueOn'], $i['dueAt'], $zone, $now);
 
 				$out[] = [
 					'id'          => $id,
@@ -159,7 +161,8 @@ final class ItemService
 					'path'        => $trail,
 					'priority'    => $i['priority'],
 					'startOn'     => $i['startOn'],
-					'due'         => ItemDates::view($i['dueOn'], $i['dueAt'], $zone, $now),
+					'due'         => $due,
+					'when'        => $due === null ? null : ItemDates::when($due, $today),
 					'done'        => $i['completedAt'] !== null,
 					'assignees'   => $people,
 					'mine'        => $assigned,
@@ -329,6 +332,50 @@ final class ItemService
 		}
 
 	/**
+	 * The numbers beside a project's title (LOOK Part 5, LOOK-Q8 A): its own
+	 * open items overdue, and due today or in the seven days after; done and
+	 * total over its items with nothing beneath them, as on the Projects page.
+	 * Null when the person may not see its items. Archived, nothing is due.
+	 * Two queries, however large the project.
+	 *
+	 * @return array{overdue:int, week:int, done:int, total:int}|null
+	 */
+	public function titleNumbers(int $projectId): ?array
+		{
+		$tree = $this->engine->projects();
+
+		if (!isset($tree[$projectId]) || !$this->can('item.view', $projectId))
+			{
+			return null;
+			}
+
+		$out = ['overdue' => 0, 'week' => 0] + ($this->items->leafCountsByProject([$projectId])[$projectId] ?? ['done' => 0, 'total' => 0]);
+
+		if (ProjectTree::firstWith($tree, $projectId, 'archivedAt') !== null || ProjectTree::firstWith($tree, $projectId, 'deletedAt') !== null)
+			{
+			return $out;
+			}
+
+		$zone   = $this->zone();
+		$now    = time();
+		$today  = ItemDates::today($zone, $now);
+		$last   = ItemDates::weekEnd($today);
+		$before = (new \DateTimeImmutable($last, $zone))->modify('+1 day')->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+
+		foreach ($this->items->openDueBy($projectId, $last, $before) as $r)
+			{
+			$due = ItemDates::view($r['dueOn'], $r['dueAt'], $zone, $now);
+
+			if ($due !== null)
+				{
+				$out[ItemDates::when($due, $today) === 'overdue' ? 'overdue' : 'week'] += $r['n'];
+				}
+			}
+
+		return $out;
+		}
+
+	/**
 	 * Items in each project's bin (the ones clicked), for the site bin's
 	 * line per project (plan section 7): projects where the person may see
 	 * items and add or change them. The project's own bin page shows exactly
@@ -373,7 +420,7 @@ final class ItemService
 
 		$zone  = $this->zone();
 		$now   = time();
-		$today = (new \DateTimeImmutable('@' . $now))->setTimezone($zone)->format('Y-m-d');
+		$today = ItemDates::today($zone, $now);
 		$tree  = $this->engine->projects();
 		$seen  = $this->visibleProjectIds();
 		$set   = array_flip($seen);
@@ -1407,7 +1454,6 @@ final class ItemService
 	 */
 	private function dueSection(int $userId, bool $self, array $projectIds, array $tree, array $set, \DateTimeZone $zone, string $today, int $now): array
 		{
-		$week   = (new \DateTimeImmutable($today, $zone))->modify('+7 days')->format('Y-m-d');
 		$groups = ['overdue' => [], 'today' => [], 'week' => [], 'later' => []];
 
 		foreach ($this->items->openAssignedTo($userId, $projectIds, $today) as $i)
@@ -1419,15 +1465,7 @@ final class ItemService
 				continue;
 				}
 
-			$key = match (true)
-				{
-				$due['overdue']       => 'overdue',
-				$due['day'] <= $today => 'today',
-				$due['day'] <= $week  => 'week',
-				default               => 'later',
-				};
-
-			$groups[$key][] = [
+			$groups[ItemDates::when($due, $today)][] = [
 				'id'          => $i['id'],
 				'projectId'   => $i['projectId'],
 				'title'       => $i['title'],

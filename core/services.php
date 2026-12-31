@@ -834,6 +834,22 @@ return static function (array $config): \Closure
 
 				return ['opened' => $opened, 'hidden' => ($_COOKIE['bfm_menu'] ?? '') === 'hidden'];
 				});
+			// LOOK Part 5: the numbers beside a project's title. A function, so
+			// nothing is counted until projects/head asks, which it does only in
+			// the "side" arrangement; no numbers on any fault.
+			$engine->share('projectNumbers', static fn (): \Closure => static function (int $projectId) use ($c): ?array
+				{
+				try
+					{
+					return $c->get(\Bfm\Core\Items\ItemService::class)->titleNumbers($projectId);
+					}
+				catch (\Throwable $e)
+					{
+					$c->get(Logger::class)->log('warning', 'The numbers beside a title could not be read.', ['error' => $e->getMessage()]);
+
+					return null;
+					}
+				});
 			$engine->share('themeScripts', static fn (): array => $c->get(ThemeAssets::class)->urls($base)['scripts']);
 			$engine->share('coreAssets', static fn (): string => ThemeAssets::coreAssets($base));
 
