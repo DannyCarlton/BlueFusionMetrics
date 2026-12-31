@@ -397,6 +397,7 @@ try
 	$zq = ThemeManifest::load($troot, 'zqcolors', $coreVersion);
 	$check('the test theme zqcolors reads without a fault', $zq['manifest'] !== null, implode(' | ', $zq['faults']));
 	$check('a theme that names no arrangement gets "top"', $zq['manifest'] !== null && $zq['manifest']->arrangement === 'top');
+	$check('a theme that says nothing of how it starts follows the device (LOOK Part 6b)', $zq['manifest'] !== null && $zq['manifest']->starts === 'device');
 	$check('the test theme has no templates of its own', !is_dir($base . '/tests/themes/zqcolors/templates'));
 
 	// Refusals: each case changes a sound theme.json one way; the fault named.
@@ -448,6 +449,9 @@ try
 		'an SVG picture'            => [['picture' => 'picture.svg'] + $good, '`picture` must be a path'],
 		'an unknown arrangement'    => [['arrangement' => 'upside-down'] + $good, '`arrangement` must be one of the arrangements this version has: "top"'],
 		'an arrangement not text'   => [['arrangement' => ['top']] + $good, '`arrangement` must be one of'],
+		'an unknown start'          => [['starts' => 'dusk'] + $good, '`starts` must be one of "device", "light", "dark"'],
+		'starts, not text'          => [['starts' => null] + $good, '`starts` must be one of'],
+		'starts dark, no dark'      => [['starts' => 'dark', 'dark' => false] + $good, '`starts` is "dark", and `dark` is false'],
 		'no arrangement, as null'   => [['arrangement' => null] + $good, '`arrangement` must be one of'],
 		];
 
@@ -1005,6 +1009,34 @@ try
 			&& $f === [], implode(' | ', array_merge($m['faults'], $f)));
 		}
 
+	// Blue Fusion (LOOK Part 6b): colors and shapes, a theme's own settings, and how it starts.
+	$m   = ThemeManifest::load($base, 'blue-fusion', $coreVersion);
+	$own = $m['manifest'] === null ? [] : array_map(static fn (string $f): string => (string) file_get_contents($base . '/public/themes/blue-fusion/' . $f), $m['manifest']->styles);
+	$f   = ThemeTokens::check(array_merge($sideSheets, $own), true, count($sideSheets));
+	$b   = ThemeTokens::blocks($own[0] ?? '');
+	$check('the blue-fusion theme: no templates or scripts, menu at the left, starts dark, the same settings in all three blocks, light and dark read', $m['manifest'] !== null
+		&& $m['manifest']->arrangement === 'side' && $m['manifest']->starts === 'dark' && $m['manifest']->scripts === [] && !is_dir($base . '/themes/blue-fusion/templates')
+		&& array_keys($b['light']) === array_keys($b['dark']) && $b['dark'] === $b['device'] && $f === [], implode(' | ', array_merge($m['faults'], $f)));
+	$check('the blue-fusion theme: no color outside its settings, and none of its own names but shades and own-', array_merge(...array_map([ThemeTokens::class, 'strayColors'], $own)) === []
+		&& array_filter(array_diff(array_keys($b['light']), ThemeTokens::COLORS), static fn (string $n): bool => preg_match('/\A--bfm-(?:own-[a-z-]+(?:-[2-9])?|[a-z-]+-[2-9])\z/', $n) !== 1) === []);
+	$op = static fn (string ...$names): array => array_map(static fn (array $p): string => substr($p[0], 6) . ' on ' . substr($p[1], 6), ThemeTokens::ownPairs($names));
+	$check('own settings: another shade of a background is held to all that is read on it', in_array('ink-muted on surface-2', $op('--bfm-surface-2'), true)
+		&& in_array('accent-ink on accent-3', $op('--bfm-accent-3'), true) && $op('--bfm-space-2', '--bfm-line-2') === []);
+	$check('own settings: own-<name>-ink makes <name> a background, each of its words read on each of its shades', $op('--bfm-own-lit', '--bfm-own-lit-2', '--bfm-own-lit-ink', '--bfm-own-lit-muted', '--bfm-own-glow')
+		=== ['own-lit-ink on own-lit', 'own-lit-ink on own-lit-2', 'own-lit-muted on own-lit', 'own-lit-muted on own-lit-2']);
+	$sideCase = static fn (string $css): string => implode(' | ', ThemeTokens::check(array_merge($sideSheets, [$css]), true, count($sideSheets)));
+	$both     = static fn (string $set): string => ':root{' . $set . '}:root[data-bs-theme="dark"]{' . $set . '}@media (prefers-color-scheme: dark){:root:not([data-bs-theme="light"]){' . $set . '}}';
+	$check('own settings refused: a gradient\'s other end its words cannot be read on', str_contains($sideCase($both('--bfm-surface-2:#7a7a7a;')), '--bfm-ink-muted ') && str_contains($sideCase($both('--bfm-surface-2:#7a7a7a;')), ' on --bfm-surface-2 #7a7a7a (light)'));
+	$check('own settings refused: words of its own too faint; the same with ink that reads passes', str_contains($sideCase($both('--bfm-own-lit:#1b5fcd;--bfm-own-lit-ink:#6f9be0;')), '--bfm-own-lit-ink #6f9be0 on --bfm-own-lit')
+		&& $sideCase($both('--bfm-own-lit:#1b5fcd;--bfm-own-lit-ink:#ffffff;')) === '', $sideCase($both('--bfm-own-lit:#1b5fcd;--bfm-own-lit-ink:#ffffff;')));
+	$check('own settings refused: a color set in light only, one that differs in the device block, and one that is not plain',
+		str_contains($sideCase(':root{--bfm-own-glow:#ffffff80;}'), '--bfm-own-glow is set in the theme\'s own light block (:root) but not in its dark block')
+		&& str_contains($sideCase(':root{--bfm-own-glow:#fff;}:root[data-bs-theme="dark"]{--bfm-own-glow:#fff;}'), '--bfm-own-glow is #fff in the dark block and not set in the device block')
+		&& str_contains($sideCase(':root{--bfm-own-glow:#fff;}:root[data-bs-theme="dark"]{--bfm-own-glow:rgb(1,2,3);}@media (prefers-color-scheme: dark){:root:not([data-bs-theme="light"]){--bfm-own-glow:rgb(1,2,3);}}'), '--bfm-own-glow (dark) is rgb(1,2,3): a color is written'));
+	$check('startLook(): the active theme\'s; none for the default, for one that says nothing, and for a faulty one', (new ThemeAssets($base, 'blue-fusion', $coreVersion))->startLook() === 'dark'
+		&& (new ThemeAssets($base, 'navy', $coreVersion))->startLook() === null && (new ThemeAssets($base, 'default', $coreVersion))->startLook() === null
+		&& (new ThemeAssets($base, 'nothere', $coreVersion))->startLook() === null);
+
 	$tcase('a menu link too faint on the page you are on (LOOK Part 3)', ':root{--bfm-menu-link:#6f86ab}', '--bfm-menu-link #6f86ab on --bfm-menu-here');
 	$tcase('a count that cannot be read', ':root{--bfm-count-ink:#ffffff}', '--bfm-count-ink #ffffff on --bfm-count-bg');
 
@@ -1013,12 +1045,21 @@ try
 	$se->setFormSecretSource(static fn (): string => 'S', static fn (): ?string => null);
 	$se->setIconSprite('/sub/icons.svg');
 	$who = (object) ['look' => 'dark', 'displayName' => 'Ana <b>'];
-	$set = static function (array $over) use ($se, $shared, $who): void
+	$side = ['opened' => [['id' => 7, 'name' => 'Seven', 'color' => 'teal'], ['id' => 8, 'name' => 'Eight & <i>', 'color' => null]], 'projects' => 14, 'folds' => [], 'hidden' => false,
+		'next' => ['id' => 31, 'projectId' => 7, 'title' => 'Test <it>', 'projectName' => 'Seven & up', 'today' => '2026-12-31', 'due' => ['day' => '2027-01-01', 'time' => '15:00', 'moment' => 0, 'overdue' => false]]];
+	// Which of the menu's folds are open, in their order.
+	$open = static function (string $h): string
+		{
+		preg_match_all('~<details[^>]*data-fold="(\w+)"[^>]*\bopen\b~', (string) preg_replace('~ data-fold-start="\w+"~', '', $h), $m);
+
+		return implode(' ', $m[1]);
+		};
+	$set = static function (array $over) use ($se, $shared, $who, $side): void
 		{
 		foreach ($over + ['currentUser' => $who, 'arrangement' => 'side', 'notifyCount' => 3, 'pageName' => 'project', 'canRoles' => true, 'canPeople' => true,
 			'canSettings' => true, 'canLook' => true, 'canModules' => false, 'canModuleSettings' => false, 'canUpdates' => false, 'canLog' => false,
 			'searchBox' => ['project' => ['id' => 7, 'name' => 'Seven']],
-			'sideMenu' => ['opened' => [['id' => 7, 'name' => 'Seven', 'color' => 'teal'], ['id' => 8, 'name' => 'Eight & <i>', 'color' => null]], 'hidden' => false]] + $shared as $k => $v)
+			'sideMenu' => $side] + $shared as $k => $v)
 			{
 			$se->share($k, static fn () => $v);
 			}
@@ -1061,28 +1102,56 @@ try
 	$check('frame: the side header and menu in place of the top bar; the page inside #page', str_contains($html, '<body class="arranged-side has-menu">')
 		&& !str_contains($html, 'navbar') && str_contains($html, 'js/switcher.js') && str_contains($html, 'js/menu.js')
 		&& strpos($html, 'id="page"') < strpos($html, '<main') && str_contains($html, 'href="#page"') && str_contains($html, 'data-bs-theme="dark"'));
-	$check('menu: {Projects}, the ones opened last in their order, the line that finds others, then Access, Help and Log out',
-		preg_match('~\A\S+ Opened last Seven Eight & <i> Find \S+ Access Help Log out\z~', $words($nav)) === 1, $words($nav));
+	$check('menu: Find; Work: {Projects} with the ones opened last in their order, Notifications; Site: Access with its pages, Help; what is next due; the person, Log out',
+		preg_match('~\A\S*Find \S+ Work ?2 (\S+) ?14 in all Opened last Seven Eight & <i> Notifications ?3 unread Site ?2 Access ?12 pages Access pages People and access .* Help'
+		. ' Next due: tomorrow, 3:00 PM Test <it> Seven & up AB Ana <b> ?Your account Log out\z~', $words($nav)) === 1, $words($nav));
+	$check('menu: folds: Projects and both parts open, Access shut, each saying how it starts', $open($nav) === 'work projects site'
+		&& substr_count($nav, 'data-fold-start="open"') === 3 && str_contains($nav, 'data-fold="access" data-fold-start="shut"'), $open($nav));
+	$check('menu: the count beside Access is how many of its pages are listed', bfm_access_count(true, true, true, true, false, false, false, false) === substr_count($nav, 'class="nav-link'), (string) substr_count($nav, 'class="nav-link'));
 	$check('menu: names escaped, colors by name, the one you are in marked', str_contains($nav, 'Eight &amp; &lt;i&gt;') && str_contains($nav, 'pcolor pcolor-teal')
-		&& substr_count($nav, 'aria-current') === 1 && str_contains($nav, 'href="/sub/projects/7" aria-current=page'), $nav);
-	$check('frame: the count twice, the name escaped, the search box searching the project, the tour\'s two marks, Log out a form with its secret',
-		substr_count($html, 'data-notify-count') === 2 && str_contains($html, 'Ana &lt;b&gt;') && str_contains($html, '<input type="hidden" name="project" value="7">')
+		&& substr_count($nav, 'aria-current') === 1 && str_contains($nav, 'href="/sub/projects/7" aria-current=page') && substr_count($nav, 'side-on') === 1, $nav);
+	$check('menu: what is next due leads to its item, its words escaped', str_contains($nav, 'href="/sub/projects/7/items/31">Test &lt;it&gt;</a>') && str_contains($nav, 'Seven &amp; up'));
+	$check('frame: the count on the Menu button, in the header and in the menu, the name escaped, the search box searching the project, the tour\'s two marks, Log out a form with its secret',
+		substr_count($html, 'data-notify-count') === 3 && str_contains($html, 'Ana &lt;b&gt;') && str_contains($html, '<input type="hidden" name="project" value="7">')
 		&& str_contains($nav, 'data-tour="top-access"') && str_contains($nav, 'data-tour="help-link"')
 		&& preg_match('~<form method="post" action="/sub/logout"[^>]*>\s*<input type="hidden" name="_csrf" value="S">~', $nav) === 1);
 
 	$set(['pageName' => 'files']);
 	$check('menu: on a page inside a project it is marked as where you are, not as this page', str_contains($menu($draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []])),
 		'href="/sub/projects/7" aria-current=true'));
+	$set(['sideMenu' => ['folds' => ['work' => false, 'projects' => false, 'access' => true]] + $side]);
+	$check('menu: what the person folded or opened is drawn so', $open($menu($draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []]))) === 'site access');
+	$set(['actingFor' => ['name' => 'Pip']]);
+	$check('menu: next due names the person acted for', str_contains($words($menu($draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []]))), 'Next due for Pip: tomorrow'));
+	$check('next due in words: the day, the time if it has one, the year if not this one', bfm_due_soon(['day' => '2026-12-31', 'time' => null], '2026-12-31') === 'today'
+		&& bfm_due_soon(['day' => '2027-01-02', 'time' => null], '2026-12-31') === 'Sat Jan 2, 2027' && bfm_due_soon(['day' => '2026-12-09', 'time' => '09:05'], '2026-12-01') === 'Wed Dec 9, 9:05 AM');
+	$check('initials: the first word\'s and the last\'s', array_map('bfm_initials', ['Danny Carlton', 'pip', 'Mary Ann O\'Neil', "\u{E9}va  (Eva) Sz\u{E9}p", 'Jean-Luc', '3M', ' - ']) === ['DC', 'P', 'MO', "\u{C9}S", 'JL', '3', ''],
+		implode('|', array_map('bfm_initials', ['Danny Carlton', 'pip', 'Mary Ann O\'Neil', "\u{E9}va  (Eva) Sz\u{E9}p", 'Jean-Luc', '3M', ' - '])));
 	$set(['sideMenu' => ['opened' => [], 'hidden' => true], 'pageName' => 'home', 'searchBox' => ['project' => null]]);
 	$html = $draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []]);
 	$check('menu hidden by the person: the page is drawn so, the button says Show menu', str_contains($html, '<body class="arranged-side has-menu menu-hidden">')
 		&& preg_match('~data-menu-switch[^>]*aria-expanded="false">Show menu</button>~', $html) === 1);
-	$check('menu: nothing opened yet: no "Opened last"', !str_contains($html, 'Opened last') && str_contains($menu($html), 'href="/sub/projects" aria-current=page'));
+	$check('menu: nothing opened yet, nothing due, a part that could not be read: no list, no box, no count', !str_contains($html, 'Opened last') && !str_contains($html, 'side-next')
+		&& !str_contains($html, ' in all') && str_contains($menu($html), 'href="/sub/projects" aria-current=page'));
 
 	$set(['currentUser' => null, 'sideMenu' => null, 'searchBox' => null, 'notifyCount' => 0]);
 	$html = $draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []]);
 	$check('frame for a visitor: the name, Help and Log in; no menu, no script of it', str_contains($html, '<body class="arranged-side">') && str_contains($html, 'href="/sub/login">Log in</a>')
 		&& !str_contains($html, 'side-menu') && !str_contains($html, 'menu.js') && !str_contains($html, 'skip-link'));
+
+	// How a page starts (LOOK Part 6b): what the person chose; else as the theme does.
+	$tagOf = static function (?object $user, ?string $start) use ($set, $draw): string
+		{
+		$set(['currentUser' => $user, 'startLook' => $start]);
+		preg_match('~<html[^>]*>~', $draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []]), $m);
+
+		return substr($m[0] ?? '', strlen('<html lang="en"'), -1);
+		};
+	$chose = static fn (?string $look): object => (object) ['look' => $look, 'displayName' => 'Ana'];
+	$check('start: someone who has not chosen, and a visitor, get how the theme starts', $tagOf($chose(null), 'dark') === ' data-bs-theme="dark"' && $tagOf(null, 'dark') === ' data-bs-theme="dark"'
+		&& $tagOf($chose(null), null) === '' && $tagOf(null, null) === '');
+	$check('start: a choice wins, Same as my device too', $tagOf($chose('light'), 'dark') === ' data-bs-theme="light"' && $tagOf($chose('device'), 'dark') === ''
+		&& $tagOf($chose('dark'), null) === ' data-bs-theme="dark"');
 
 	$set(['actingFor' => ['name' => 'Pip']]);
 	$html = $draw('errors/error', ['status' => 1, 'reason' => '', 'message' => '', 'reference' => '', 'detail' => []]);
@@ -1091,7 +1160,7 @@ try
 	// An Access page: its groups are in the site's menu, its name is the title.
 	$set([]);
 	$twrite('themes/zqacc/templates/zqacc.tpl', "@extends('layout')\n@section('content')\n<main class=\"boot account\">\n@include('admin/title')\n<div class=\"access-cols\">\n@include('admin/nav')\n</div>\n</main>\n@endsection");
-	foreach (['layout', 'frame-side', 'title', 'admin/title', 'admin/nav', 'admin/groups'] as $t)
+	foreach (['layout', 'frame-side', 'side-menu', 'title', 'admin/title', 'admin/nav', 'admin/groups'] as $t)
 		{
 		$twrite('core/templates/' . $t . '.tpl', (string) file_get_contents($base . '/core/templates/' . $t . '.tpl'));
 		}
@@ -1100,7 +1169,7 @@ try
 	$se->setIconSprite('/sub/icons.svg');
 	$acc = static function (string $arrangement) use ($se, $shared, $who): string
 		{
-		foreach (['currentUser' => $who, 'arrangement' => $arrangement, 'pageName' => 'roles', 'canRoles' => true, 'canPeople' => true, 'canSettings' => false, 'canLook' => false,
+		foreach (['currentUser' => $who, 'arrangement' => $arrangement, 'pageName' => 'admin.roles', 'canRoles' => true, 'canPeople' => true, 'canSettings' => false, 'canLook' => false,
 			'canModules' => false, 'canModuleSettings' => false, 'canUpdates' => false, 'canLog' => true, 'searchBox' => ['project' => null],
 			'sideMenu' => $arrangement === 'side' ? ['opened' => [['id' => 7, 'name' => 'Seven', 'color' => null]], 'hidden' => false] : null] + $shared as $k => $v)
 			{
@@ -1111,10 +1180,11 @@ try
 		};
 	$html = $acc('side');
 	$nav  = $menu($html);
-	$check('an Access page in "side": its groups in the site\'s menu in place of the ones opened last, the page\'s own marked', str_contains($nav, 'People and access')
-		&& str_contains($nav, 'Site log') && !str_contains($nav, 'Opened last') && !str_contains($nav, 'Seven') && substr_count($nav, 'aria-current=page') === 1
+	$check('an Access page in "side": its groups folded out under Access in the site\'s menu, {Projects} folded, the page\'s own marked', $open($nav) === 'work site access'
+		&& str_contains($nav, 'People and access') && str_contains($nav, 'Site log') && str_contains($nav, 'data-fold="projects" data-fold-start="shut"')
+		&& substr_count($nav, 'aria-current=page') === 1 && substr_count($nav, 'aria-current=true') === 1 && substr_count($nav, 'side-on') === 1
 		&& !str_contains((string) strstr($html, '<main'), 'access-menu'), $words($nav));
-	$check('menu: the line that finds a project is on an Access page too, and leads to the list without a script', preg_match('~<li class="switcher"><a href="/sub/projects" data-switcher-url="/sub/projects/switcher" data-switcher-all="All [^"]+" data-switcher-find="Find [^"]+ by name">~', $nav) === 1, $nav);
+	$check('menu: the line that finds a project is on an Access page too, and leads to the list without a script', preg_match('~<div class="switcher"><a href="/sub/projects" data-switcher-url="/sub/projects/switcher" data-switcher-all="All [^"]+" data-switcher-find="Find [^"]+ by name">~', $nav) === 1, $nav);
 	$check('an Access page in "side": its own name as the title, Access above it', $words((string) strstr((string) strstr($html, '<header class="page-title">'), '</header>', true)) === 'Access › Roles and Limits Roles and Limits',
 		$words((string) strstr($html, '<main')));
 	$html = $acc('top');

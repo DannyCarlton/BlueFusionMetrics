@@ -301,7 +301,8 @@ final class AccountService
 	/**
 	 * Light, Dark or Same as my device (M3 Part 3 step 3d, Q4 A): the
 	 * logged-in person's own, also while acting for someone (the page is
-	 * drawn for whoever is looking at it). 'light', 'dark', or null.
+	 * drawn for whoever is looking at it). 'light', 'dark', 'device', or null
+	 * for someone who has not chosen (LOOK Part 6b).
 	 */
 	public function look(): ?string
 		{
@@ -309,30 +310,29 @@ final class AccountService
 		}
 
 	/**
-	 * Saves the choice: 'light', 'dark' or 'device' (stored as null).
+	 * Saves the choice: 'light', 'dark' or 'device'.
 	 * Returns 'saved', 'same' (nothing changed), or 'refused' for any other
 	 * value (nothing saved). Logged in the same transaction.
 	 */
 	public function setLook(string $choice): string
 		{
-		if ($choice !== 'device' && !in_array($choice, CredentialStore::LOOKS, true))
+		if (!in_array($choice, CredentialStore::LOOKS, true))
 			{
 			return 'refused';
 			}
 
 		$me   = $this->me()->id;
-		$to   = $choice === 'device' ? null : $choice;
 		$from = $this->users->look($me);
 
-		if ($from === $to)
+		if ($from === $choice)
 			{
 			return 'same';
 			}
 
-		$this->transaction->run(function () use ($me, $from, $to): void
+		$this->transaction->run(function () use ($me, $from, $choice): void
 			{
-			$this->users->setLook($me, $to);
-			$this->log->record('look.changed', 'user', $me, null, ['from' => $from ?? 'device', 'to' => $to ?? 'device']);
+			$this->users->setLook($me, $choice);
+			$this->log->record('look.changed', 'user', $me, null, ['from' => $from ?? 'none', 'to' => $choice]);
 			});
 
 		return 'saved';

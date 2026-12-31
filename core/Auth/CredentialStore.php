@@ -261,17 +261,21 @@ final class CredentialStore extends TenantRepository
 		return (string) $waiting;
 		}
 
-	/** The Light or dark choices (M3 Part 3 step 3d): users.look's values; null is Same as my device. */
-	public const LOOKS = ['light', 'dark'];
+	/**
+	 * The Light or dark choices (M3 Part 3 step 3d): users.look's values, 'device'
+	 * being Same as my device (since LOOK Part 6b); null is someone who has not
+	 * chosen, whose pages start as the theme does (layout.tpl's $startLook).
+	 */
+	public const LOOKS = ['light', 'dark', 'device'];
 
-	/** A stored or posted look, or null for anything else (Same as my device). */
+	/** A stored look, or null for anything else (not chosen). */
 	public static function lookOrNull(mixed $value): ?string
 		{
 		return is_string($value) && in_array($value, self::LOOKS, true) ? $value : null;
 		}
 
 	/**
-	 * Sets the person's own Light, Dark or Same as my device (null). The
+	 * Sets the person's own Light, Dark or Same as my device; null: not chosen. The
 	 * caller has checked the value; one row of the current account only.
 	 * True when the stored value changed.
 	 */
@@ -288,7 +292,7 @@ final class CredentialStore extends TenantRepository
 		)->rowCount() === 1;
 		}
 
-	/** The person's stored look ('light', 'dark' or null). */
+	/** The person's stored look ('light', 'dark' or 'device'), or null: not chosen. */
 	public function look(int $userId): ?string
 		{
 		return self::lookOrNull($this->scoped(

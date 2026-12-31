@@ -92,6 +92,8 @@ $installer = new Installer($base);
 $db = ['host' => $opt['host'], 'port' => (int) $opt['port'], 'database' => $opt['database'], 'username' => $opt['user'], 'password' => $password];
 
 $settings = Installer::settings($db, $opt['url'], null);
+// The standard look, not a new site's Blue Fusion: auth-selftest and help-selftest look for the top bar (LOOK Part 6b; Part 8).
+$settings['theme'] = 'default';
 // Mail saved under storage/mail/ (sends nothing); the server's cron, as the
 // Linux trial's install chose (E2 Part 4), so no page starts background work.
 $settings['mail'] = ['transport' => 'file', 'from' => 'noreply@bfm.example.test', 'from_name' => 'BlueFusionMetrics CI'];

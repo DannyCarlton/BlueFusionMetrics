@@ -11,6 +11,6 @@ You choose whether the site is drawn with dark letters on a light page, or light
    - **Same as my device**: follows your phone's or computer's own setting (often dark at night).
 3. Click **Save**.
 
-New people start on **Same as my device**. Before you log in, the site follows your device.
+Until you choose, your pages start the way the site's look starts. The look called Blue Fusion starts dark; every other one follows your device. It is the same before you log in.
 
 The colors themselves (the bar, the buttons) are chosen by the site's Owner for everyone. A page printed from the browser is always dark on white.

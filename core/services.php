@@ -802,11 +802,27 @@ return static function (array $config): \Closure
 					}
 				});
 
-			// LOOK Part 3: what the side menu shows beside its fixed links: the
-			// projects opened last, and whether the person hid the menu in this
-			// browser (menu.js keeps that in a cookie of its own, so the page
-			// is drawn right at once). Null in the "top" arrangement and for a
-			// visitor; an empty list on any fault: a menu must never break a page.
+			// LOOK Part 6b (LOOK-Q22 A): how the theme in use starts for a visitor
+			// and for anyone who has not chosen Light or dark; null: as their
+			// device is set, also on any fault.
+			$engine->share('startLook', static function () use ($c): ?string
+				{
+				try
+					{
+					return $c->get(ThemeAssets::class)->startLook();
+					}
+				catch (\Throwable)
+					{
+					return null;
+					}
+				});
+
+			// LOOK Part 3 and 6a: what the side menu shows beside its fixed
+			// links: the projects opened last, how many there are, the person's
+			// next item due; and whether they hid the menu in this browser and
+			// what they folded (menu.js keeps both in cookies of its own, so the
+			// page is drawn right at once). Null in the "top" arrangement and
+			// for a visitor; each left out on a fault: a menu must never break a page.
 			$engine->share('sideMenu', static function () use ($c): ?array
 				{
 				$session = $c->get(SessionContext::class);
@@ -823,16 +839,38 @@ return static function (array $config): \Closure
 					return null;
 					}
 
-				try
+				$read = static function (\Closure $what, mixed $else) use ($c): mixed
 					{
-					$opened = $c->get(ProjectService::class)->openedLast();
-					}
-				catch (\Throwable)
+					try
+						{
+						return $what();
+						}
+					catch (\Throwable $e)
+						{
+						$c->get(Logger::class)->log('warning', 'A part of the side menu could not be read.', ['error' => $e->getMessage()]);
+
+						return $else;
+						}
+					};
+
+				// "work0.access1": the parts whose fold differs from how they start, 1 open and 0 shut. Anything else is not read.
+				$folds = [];
+
+				if (is_string($_COOKIE['bfm_fold'] ?? null) && preg_match('/\A(?:(?:work|site|projects|access)[01](?:\.|\z)){1,4}\z/', $_COOKIE['bfm_fold']) === 1)
 					{
-					$opened = [];
+					foreach (explode('.', $_COOKIE['bfm_fold']) as $f)
+						{
+						$folds[substr($f, 0, -1)] = str_ends_with($f, '1');
+						}
 					}
 
-				return ['opened' => $opened, 'hidden' => ($_COOKIE['bfm_menu'] ?? '') === 'hidden'];
+				return [
+					'opened'   => $read(static fn (): array => $c->get(ProjectService::class)->openedLast(), []),
+					'projects' => $read(static fn (): int => $c->get(ProjectService::class)->shownCount(), 0),
+					'next'     => $read(static fn (): ?array => $c->get(\Bfm\Core\Items\ItemService::class)->nextDue(), null),
+					'folds'    => $folds,
+					'hidden'   => ($_COOKIE['bfm_menu'] ?? '') === 'hidden',
+					];
 				});
 			// LOOK Part 5: the numbers beside a project's title. A function, so
 			// nothing is counted until projects/head asks, which it does only in

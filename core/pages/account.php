@@ -552,7 +552,7 @@ if (!function_exists('account_look_page'))
 				'same'  => 'Nothing had changed.',
 				]),
 			'error'   => $error,
-			'look'    => $deps->account()->look() ?? 'device',
+			'look'    => $deps->account()->look(),
 			'choices' => [
 				['value' => 'light', 'label' => 'Light', 'hint' => 'Dark text on a light page, whatever the device is set to.'],
 				['value' => 'dark', 'label' => 'Dark', 'hint' => 'Light text on a dark page, whatever the device is set to.'],

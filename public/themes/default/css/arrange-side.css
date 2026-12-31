@@ -11,6 +11,7 @@
 	{
 	--bfm-font-head: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	--bfm-frame-width: 100rem;
+	--bfm-menu-width: 17.5rem;
 	--bfm-h1: 1.75rem;
 	--bfm-h2: 1.1875rem;
 	--bfm-box-pad: 1.25rem;
@@ -396,10 +397,14 @@ h4
 
 /* ---- the menu --------------------------------------------------------- */
 
+/* core/templates/side-menu.tpl (LOOK Part 6a): Find projects; the parts Work and Site, which fold, as do the two lists
+   in them; at its foot what is due next and the person. Drawn plainly here, in the menu's settings; a theme may draw it
+   its own way. */
 .side-menu
 	{
 	display: flex;
 	flex-direction: column;
+	gap: 0.6rem;
 	color: var(--bfm-menu-link);
 	}
 
@@ -411,60 +416,24 @@ h4
 	list-style: none;
 	}
 
-.side-menu .access-group-name
+.side-menu :is(p, details, form)
 	{
+	max-width: none;
 	margin: 0;
-	padding: 1.1rem 0.75rem 0.35rem;
-	color: var(--bfm-menu-muted);
-	font-size: 0.8125rem;
-	font-weight: 500;
-	line-height: 1.4;
 	}
 
-.side-menu :is(a, button)
+.side-menu a
 	{
-	display: flex;
-	align-items: center;
-	width: 100%;
-	padding: 0.42rem 0.75rem;
-	border: 0;
-	border-left: 3px solid transparent;
-	border-radius: 0 var(--bfm-radius) var(--bfm-radius) 0;
-	background: none;
 	color: var(--bfm-menu-link);
-	font-size: 0.875rem;
-	font-weight: 500;
-	line-height: 1.45;
-	text-align: left;
 	}
 
-.side-menu :is(a, button):hover
-	{
-	background: var(--bfm-menu-here);
-	color: var(--bfm-menu-link-hover);
-	}
-
-.side-menu a[aria-current]
-	{
-	border-left-color: var(--bfm-mark);
-	background: var(--bfm-menu-here);
-	color: var(--bfm-menu-ink);
-	}
-
-.side-menu :is(a, button):focus-visible
+.side-menu :is(a, button, summary):focus-visible
 	{
 	outline-color: var(--bfm-menu-ink);
 	outline-offset: -2px;
 	}
 
-.side-menu .bi
-	{
-	width: 1.05rem;
-	height: 1.05rem;
-	margin: 0 0.7rem 0 0;
-	}
-
-.side-menu a > span:last-child
+.side-words
 	{
 	min-width: 0;
 	overflow: hidden;
@@ -472,84 +441,513 @@ h4
 	white-space: nowrap;
 	}
 
-/* A project's color, ringed so a dark one still shows on the menu; one with no color shows the ring alone. */
-.side-menu .pcolor
+/* Find projects: a line that looks like the box it opens. */
+.side-find :is(a, button)
 	{
-	flex: none;
-	width: 0.8rem;
-	height: 0.8rem;
-	margin: 0 0.8rem 0 0.1rem;
-	box-shadow: 0 0 0 1.5px var(--bfm-menu-ink);
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: 2.5rem;
+	padding: 0 0.75rem;
+	border: 1px solid var(--bfm-menu-line);
+	border-radius: var(--bfm-radius);
+	background: none;
+	color: var(--bfm-menu-link);
+	font: inherit;
+	font-size: 0.875rem;
+	text-align: left;
 	}
 
-.side-menu ul:has(+ .side-foot)
+.side-find a[hidden]
 	{
-	margin-bottom: 1rem;
+	display: none;
 	}
 
-.side-menu .side-foot
+.side-find :is(a, button):hover
 	{
-	margin-top: 0;
-	padding-top: 0.75rem;
-	border-top: 1px solid var(--bfm-menu-line);
+	border-color: var(--bfm-menu-muted);
+	color: var(--bfm-menu-link-hover);
 	}
 
-.side-menu .site-logout
+.side-find > .switcher > :is(a, button) .bi
 	{
-	margin: 0;
+	width: 1rem;
+	height: 1rem;
+	margin: 0 0.7rem 0 0;
 	}
 
-/* "Find projects": the list opens under its line, in the menu, as a box of the page's own colors. */
-.side-menu .switcher-panel
+/* Its list opens under it, a box of the page's own colors: in the menu's flow in a narrow window, over the menu in a
+   wide one. */
+.side-find .switcher-panel
 	{
 	position: static;
 	box-sizing: border-box;
 	width: auto;
-	margin: 0.35rem 0 0.5rem;
+	margin: 0.35rem 0 0;
 	color: var(--bfm-ink);
 	font-family: var(--bfm-font);
 	font-weight: 400;
 	}
 
-.side-menu .switcher-panel a,
-.side-menu .switcher-panel a:hover
+.side-find .switcher-panel a,
+.side-find .switcher-panel a:hover
 	{
 	display: block;
+	min-height: 0;
 	padding: 0.35rem 0.45rem;
-	border-left: 0;
+	border: 0;
 	border-radius: var(--bfm-radius-sm);
 	background: none;
 	color: var(--bfm-ink);
-	font-family: var(--bfm-font);
-	font-weight: 400;
 	line-height: 1.35;
 	overflow-wrap: anywhere;
 	}
 
-.side-menu .switcher-panel a:hover,
-.side-menu .switcher-panel a[aria-selected="true"]
+.side-find .switcher-panel a:hover,
+.side-find .switcher-panel a[aria-selected="true"]
 	{
 	background: var(--bfm-bg);
 	}
 
-.side-menu .switcher-panel :is(a, input):focus-visible
+.side-find .switcher-panel :is(a, input):focus-visible
 	{
 	outline: var(--bfm-focus-width) solid var(--bfm-focus);
 	outline-offset: -2px;
 	}
 
-.side-menu .switcher-panel .pcolor
-	{
-	width: 0.7rem;
-	height: 0.7rem;
-	margin: 0 0.4rem 0 0;
-	box-shadow: none;
-	}
-
-.side-menu .switcher-panel .btn-link-plain:is(a, a:hover)
+.side-find .switcher-panel .btn-link-plain:is(a, a:hover)
 	{
 	margin: 0.35rem 0 0;
 	color: var(--bfm-link);
+	}
+
+/* A part's own line: its name, how many lines it holds, a thin line, the arrow that folds it. */
+.side-menu summary
+	{
+	list-style: none;
+	cursor: pointer;
+	}
+
+.side-menu summary::-webkit-details-marker
+	{
+	display: none;
+	}
+
+.side-part > summary
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0.75rem 0.35rem;
+	border-radius: var(--bfm-radius);
+	color: var(--bfm-menu-muted);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1.4;
+	}
+
+.side-part + .side-part
+	{
+	margin-top: 0.5rem;
+	}
+
+.side-part > summary:hover
+	{
+	color: var(--bfm-menu-link-hover);
+	}
+
+.side-part-count
+	{
+	min-width: 1.3rem;
+	border: 1px solid var(--bfm-menu-line);
+	border-radius: 999px;
+	font-size: 0.6875rem;
+	line-height: 1.15rem;
+	text-align: center;
+	}
+
+.side-part > summary::before
+	{
+	content: "";
+	order: 1;
+	flex: 1;
+	height: 1px;
+	background: var(--bfm-menu-line);
+	}
+
+.side-part > summary::after,
+.side-fold > summary::before
+	{
+	content: "";
+	flex: none;
+	order: 2;
+	width: 0.45rem;
+	height: 0.45rem;
+	border: solid currentColor;
+	border-width: 0 1.8px 1.8px 0;
+	transform: rotate(-45deg);
+	}
+
+.side-part[open] > summary::after
+	{
+	transform: translateY(-2px) rotate(45deg);
+	}
+
+.side-fold > summary::before
+	{
+	transform: translateY(-2px) rotate(45deg);
+	}
+
+.side-fold[open] > summary::before
+	{
+	transform: translateY(2px) rotate(-135deg);
+	}
+
+/* A line: its icon on a tile, its words, a count, and the arrow of the list it folds out. */
+.side-item
+	{
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	align-items: center;
+	}
+
+.side-item + .side-item
+	{
+	margin-top: 2px;
+	}
+
+.side-item > a
+	{
+	grid-row: 1;
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	min-height: 2.75rem;
+	padding: 0.3rem 5rem 0.3rem 0.45rem;
+	border-left: 3px solid transparent;
+	border-radius: 0 var(--bfm-radius) var(--bfm-radius) 0;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	line-height: 1.4;
+	}
+
+.side-item > a:hover
+	{
+	background: var(--bfm-menu-here);
+	color: var(--bfm-menu-link-hover);
+	}
+
+.side-item > a:only-child
+	{
+	padding-right: 0.45rem;
+	}
+
+.side-tile
+	{
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	border: 1px solid var(--bfm-menu-line);
+	border-radius: var(--bfm-radius);
+	}
+
+.side-menu .bi
+	{
+	width: 1.05rem;
+	height: 1.05rem;
+	margin: 0;
+	}
+
+.side-count
+	{
+	grid-row: 1;
+	grid-column: 2;
+	min-width: 1.6rem;
+	margin-right: 0.6rem;
+	padding: 0 0.4rem;
+	border: 1px solid var(--bfm-menu-line);
+	border-radius: 999px;
+	color: var(--bfm-menu-link);
+	font-size: 0.75rem;
+	font-weight: 500;
+	line-height: 1.3rem;
+	text-align: center;
+	pointer-events: none;   /* the line under it is the link */
+	}
+
+.side-menu .side-count.notify-count
+	{
+	border-color: transparent;
+	font-weight: 600;
+	}
+
+.side-fold
+	{
+	grid-column: 1 / -1;
+	}
+
+.side-item > .side-fold > summary
+	{
+	position: absolute;
+	top: 0;
+	right: 0;
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.75rem;
+	border-radius: var(--bfm-radius);
+	color: var(--bfm-menu-link);
+	}
+
+.side-item > .side-fold > summary:hover
+	{
+	color: var(--bfm-menu-link-hover);
+	}
+
+.side-item:has(> .side-fold) > .side-count
+	{
+	margin-right: 2.4rem;
+	}
+
+/* The line you are in. */
+.side-on > a,
+.side-on > a:hover
+	{
+	border-left-color: var(--bfm-mark);
+	background: var(--bfm-menu-here);
+	color: var(--bfm-menu-ink);
+	}
+
+.side-on > a > .side-tile
+	{
+	border-color: transparent;
+	background: var(--bfm-accent);
+	color: var(--bfm-accent-ink);
+	}
+
+.side-on > .side-count:not(.notify-count)
+	{
+	border-color: var(--bfm-menu-muted);
+	color: var(--bfm-menu-ink);
+	}
+
+/* The list a line folds out: the projects opened last, or the Access area's pages. */
+.side-sub
+	{
+	margin: 0.3rem 0 0.4rem 0.45rem !important;
+	padding: 0.3rem !important;
+	border: 1px solid var(--bfm-menu-line);
+	border-radius: var(--bfm-radius-lg);
+	}
+
+.side-sub a,
+.side-sub .nav-link
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	min-height: 2.1rem;
+	padding: 0.25rem 0.6rem;
+	border-radius: var(--bfm-radius);
+	background: none;
+	color: var(--bfm-menu-link);
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.4;
+	}
+
+.side-sub a:hover
+	{
+	background: var(--bfm-menu-here);
+	color: var(--bfm-menu-link-hover);
+	}
+
+.side-sub a[aria-current]
+	{
+	background: var(--bfm-menu-here);
+	color: var(--bfm-menu-ink);
+	}
+
+.side-sub a[aria-current]::after
+	{
+	content: "";
+	flex: none;
+	width: 0.5rem;
+	height: 0.5rem;
+	margin-left: auto;
+	border-radius: 50%;
+	background: var(--bfm-mark);
+	}
+
+.side-menu .access-group-name
+	{
+	padding: 0.5rem 0.6rem 0.2rem;
+	color: var(--bfm-menu-muted);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1.4;
+	}
+
+/* A project's color, ringed so a dark one still shows on the menu; one with no color shows the ring alone. */
+.side-sub .pcolor
+	{
+	flex: none;
+	width: 0.75rem;
+	height: 0.75rem;
+	margin: 0 0.1rem;
+	box-shadow: 0 0 0 1.5px var(--bfm-menu-ink);
+	}
+
+/* The foot: what is due next, then the person. */
+.side-foot
+	{
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.6rem;
+	}
+
+.side-next
+	{
+	position: relative;
+	display: grid;
+	gap: 0.15rem;
+	padding: 0.65rem 0.85rem 0.7rem;
+	border-radius: var(--bfm-radius-lg);
+	background: var(--bfm-accent);
+	color: var(--bfm-accent-ink);
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1.35;
+	}
+
+.side-menu .side-next-title
+	{
+	display: -webkit-box;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	color: var(--bfm-accent-ink);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	}
+
+.side-next:hover .side-next-title
+	{
+	text-decoration: underline;
+	}
+
+.side-next-title::after
+	{
+	content: "";
+	position: absolute;
+	inset: 0;   /* all of the box opens it */
+	}
+
+.side-next:has(:focus-visible)
+	{
+	outline: var(--bfm-focus-width) solid var(--bfm-menu-ink);
+	outline-offset: 2px;
+	}
+
+.side-next :focus-visible
+	{
+	outline: none;
+	}
+
+.side-next-where
+	{
+	overflow: hidden;
+	font-family: var(--bfm-font);
+	font-weight: 400;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	}
+
+.side-me
+	{
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.5rem 0.6rem;
+	border: 1px solid var(--bfm-menu-line);
+	border-radius: var(--bfm-radius-lg);
+	}
+
+.side-initials
+	{
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 50%;
+	background: var(--bfm-menu-here);
+	color: var(--bfm-menu-ink);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	}
+
+.side-me > a
+	{
+	flex: 1;
+	display: grid;
+	min-width: 0;
+	border-radius: var(--bfm-radius-sm);
+	line-height: 1.3;
+	}
+
+.side-me-name,
+.side-me-what
+	{
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	}
+
+.side-me-name
+	{
+	color: var(--bfm-menu-ink);
+	font-size: 0.875rem;
+	}
+
+.side-me-what
+	{
+	color: var(--bfm-menu-muted);
+	font-size: 0.75rem;
+	}
+
+.side-me > a:hover .side-me-name
+	{
+	text-decoration: underline;
+	}
+
+.side-me button
+	{
+	padding: 0.3rem 0.6rem;
+	border: 1px solid var(--bfm-menu-line);
+	border-radius: var(--bfm-radius);
+	background: none;
+	color: var(--bfm-menu-link);
+	font-size: 0.75rem;
+	white-space: nowrap;
+	}
+
+.side-me button:hover
+	{
+	background: var(--bfm-menu-here);
+	color: var(--bfm-menu-link-hover);
+	}
+
+/* A narrow window: Notifications and the person are in the opened menu; the header's links to them are the wide
+   window's. */
+.site-menu-body > .side-user
+	{
+	display: none;
 	}
 
 /* A wide window: the details, its content and the panel step aside, so the search box and the person's links are the
@@ -596,8 +994,9 @@ h4
 			margin: 0;
 			}
 
-		.side-user
+		.site-menu-body > .side-user
 			{
+			display: flex;
 			flex-wrap: nowrap;
 			padding: 0;
 			}
@@ -620,15 +1019,41 @@ h4
 			left: 0;
 			box-sizing: border-box;
 			width: var(--bfm-menu-width);
-			overflow-y: auto;
-			overscroll-behavior: contain;
-			padding: 1rem 0.75rem;
+			padding: 1rem 0 0.75rem;
 			background: var(--bfm-menu-bg);
 			}
 
-		.side-menu .side-foot
+		.side-find,
+		.side-foot
 			{
-			margin-top: auto;
+			padding: 0 0.75rem;
+			}
+
+		/* The parts scroll between Find projects and the foot, fading out where there is more. */
+		.side-scroll
+			{
+			flex: 1;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 0.25rem 0.75rem 1rem;
+			scrollbar-width: thin;
+			scrollbar-color: var(--bfm-menu-line) transparent;
+			mask-image: linear-gradient(transparent, var(--bfm-ink) 0.4rem, var(--bfm-ink) calc(100% - 1.25rem), transparent);
+			}
+
+		.side-find .switcher-panel
+			{
+			position: absolute;
+			z-index: 2;
+			right: 0;
+			left: 0;
+			margin: 0;
+			}
+
+		.side-find .switcher-list
+			{
+			max-height: min(18rem, calc(100vh - var(--side-head) - 10.5rem));
 			}
 
 		.has-menu .site-page
@@ -644,6 +1069,26 @@ h4
 		.menu-hidden .site-page
 			{
 			padding-left: 1.75rem;
+			}
+		}
+	}
+
+/* A very short window has no room for a foot that stays: the whole menu scrolls. */
+@supports selector(::details-content)
+	{
+	@media (min-width: 992px) and (max-height: 34rem)
+		{
+		.side-menu
+			{
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			}
+
+		.side-scroll
+			{
+			flex: none;
+			overflow: visible;
+			mask-image: none;
 			}
 		}
 	}

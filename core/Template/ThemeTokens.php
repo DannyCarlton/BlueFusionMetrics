@@ -35,6 +35,16 @@ namespace Bfm\Core\Template;
  *     others. Found with the color sample (4f): read block by block over
  *     the merged values, such a theme passed.
  *
+ * A theme's own settings (LOOK Part 6b), for what the standard ones do not
+ * have, a gradient's other end above all:
+ *   --bfm-<setting>-2 to -9   another shade of a background setting. All that
+ *            is read on the one is checked on each of these too, so the words
+ *            on a gradient between them are readable at both its ends.
+ *   --bfm-own-<name>          anything else. Where there is --bfm-own-<name>-ink,
+ *            <name> is a background: its -ink, -muted, -link and -bad are
+ *            checked on it and on its -2 to -9.
+ * Each that is a color is in all three blocks, the two dark ones the same.
+ *
  * Reads text only: no stylesheet is run or fetched. template-check rule 13
  * runs it on every installed theme; the Look tab (Part 6) on choosing one.
  */
@@ -141,6 +151,82 @@ final class ThemeTokens
 			}
 
 		return $out;
+		}
+
+	/**
+	 * The pairs a theme's own settings add to pairs() (LOOK Part 6b), from the
+	 * names it uses.
+	 *
+	 * @param list<string> $names every setting's name
+	 * @return list<array{0:string, 1:string, 2:float}>
+	 */
+	public static function ownPairs(array $names): array
+		{
+		$out    = [];
+		$shades = [];
+
+		foreach ($names as $name)
+			{
+			if (preg_match('/\A(--bfm-[a-z][a-z-]*)-[2-9]\z/', $name, $m) === 1)
+				{
+				$shades[$m[1]][] = $name;
+				}
+			}
+
+		foreach (self::pairs() as [$fg, $bg, $min])
+			{
+			foreach ($shades[$bg] ?? [] as $shade)
+				{
+				$out[] = [$fg, $shade, $min];
+				}
+			}
+
+		foreach ($names as $name)
+			{
+			if (preg_match('/\A(--bfm-own-[a-z][a-z-]*)-ink\z/', $name, $m) !== 1)
+				{
+				continue;
+				}
+
+			foreach (['ink', 'muted', 'link', 'bad'] as $words)
+				{
+				if (in_array($m[1] . '-' . $words, $names, true))
+					{
+					foreach (array_merge(in_array($m[1], $names, true) ? [$m[1]] : [], $shades[$m[1]] ?? []) as $bg)
+						{
+						$out[] = [$m[1] . '-' . $words, $bg, self::TEXT];
+						}
+					}
+				}
+			}
+
+		return $out;
+		}
+
+	/**
+	 * The settings of $blocks that are not the standard ones and hold a color
+	 * in one of the blocks.
+	 *
+	 * @param array{light:array<string,string>, dark:array<string,string>, device:array<string,string>} $blocks
+	 * @return list<string>
+	 */
+	private static function ownColors(array $blocks): array
+		{
+		$out = [];
+
+		foreach ($blocks as $values)
+			{
+			foreach ($values as $name => $value)
+				{
+				if (str_starts_with($name, '--bfm-') && self::rgba($value) !== null
+					&& !in_array($name, self::COLORS, true) && !in_array($name, self::SHADOWS, true) && !in_array($name, self::SIZES, true))
+					{
+					$out[$name] = true;
+					}
+				}
+			}
+
+		return array_keys($out);
 		}
 
 	/**
@@ -252,23 +338,24 @@ final class ThemeTokens
 				}
 			}
 
-		$faults = [];
+		$faults    = [];
+		$ownColors = self::ownColors($merged);
 
 		// The light-only rule (M3 Part 8a): what the theme changes in light it changes in Dark too.
 		if ($dark && $base > 0)
 			{
-			foreach (array_merge(self::COLORS, self::SHADOWS) as $name)
+			foreach (array_merge(self::COLORS, self::SHADOWS, $ownColors) as $name)
 				{
 				if (isset($own['light'][$name]) && !isset($own['dark'][$name]))
 					{
 					$faults[] = $name . ' is set in the theme\'s own light block (:root) but not in its dark block (:root[data-bs-theme="dark"]):'
-						. ' in Dark it would keep the default theme\'s ' . ($merged['dark'][$name] ?? 'color') . '. A theme sets each color it'
+						. ' in Dark it would keep ' . (in_array($name, $ownColors, true) ? 'the light one' : 'the default theme\'s ' . ($merged['dark'][$name] ?? 'color')) . '. A theme sets each color it'
 						. ' changes in both blocks, and the same in the device block.';
 					}
 				}
 			}
 
-		foreach (array_merge(self::COLORS, self::SHADOWS, self::SIZES) as $name)
+		foreach (array_merge(self::COLORS, self::SHADOWS, self::SIZES, $ownColors) as $name)
 			{
 			if (!isset($merged['light'][$name]))
 				{
@@ -278,10 +365,15 @@ final class ThemeTokens
 
 		if ($dark)
 			{
-			foreach (array_merge(self::COLORS, self::SHADOWS) as $name)
+			foreach (array_merge(self::COLORS, self::SHADOWS, $ownColors) as $name)
 				{
 				if (!isset($merged['dark'][$name]))
 					{
+					if (in_array($name, $ownColors, true) && $base > 0)
+						{
+						continue;   // said above, by the light-only rule
+						}
+
 					$faults[] = $name . ' is not set in the dark block (:root[data-bs-theme="dark"]).';
 					}
 				elseif (($merged['device'][$name] ?? null) !== $merged['dark'][$name])
@@ -305,13 +397,13 @@ final class ThemeTokens
 					{
 					$faults[] = $name . ' (' . $mode . ') is ' . $value . ': a setting holds one plain value, not var(), calc() or color-mix().';
 					}
-				elseif (in_array($name, self::COLORS, true) && self::rgba($value) === null)
+				elseif ((in_array($name, self::COLORS, true) || in_array($name, $ownColors, true)) && self::rgba($value) === null)
 					{
 					$faults[] = $name . ' (' . $mode . ') is ' . $value . ': a color is written #rgb, #rrggbb or #rrggbbaa.';
 					}
 				}
 
-			foreach (self::pairs() as [$fg, $bg, $min])
+			foreach (array_merge(self::pairs(), self::ownPairs(array_keys($values))) as [$fg, $bg, $min])
 				{
 				$a = isset($values[$fg]) ? self::rgba($values[$fg]) : null;
 				$b = isset($values[$bg]) ? self::rgba($values[$bg]) : null;

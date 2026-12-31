@@ -55,6 +55,8 @@ final class ThemeAssets
 	/** The arrangement of the theme whose styles load last (one of ThemeManifest::ARRANGEMENTS). */
 	private string $arrangement = ThemeManifest::ARRANGEMENTS[0];
 
+	private string $starts = 'device';
+
 	/**
 	 * @param string|(\Closure(): string) $activeTheme the theme's name, or (M3 Part 6a) a closure asked on first use
 	 * @param (\Closure(string): void)|null $warn where a faulty active theme is reported
@@ -112,6 +114,7 @@ final class ThemeAssets
 		$this->dark = $last->dark;
 
 		$this->arrangement = $last->arrangement;
+		$this->starts      = $last->starts;
 
 		foreach ($themes as $m)
 			{
@@ -166,6 +169,18 @@ final class ThemeAssets
 		$this->lists();
 
 		return $this->arrangement;
+		}
+
+	/**
+	 * 'light' or 'dark' when the theme in use starts so for a visitor and for
+	 * anyone who has not chosen (LOOK Part 6b: theme.json's "starts"), or null
+	 * when it follows each person's device.
+	 */
+	public function startLook(): ?string
+		{
+		$this->lists();
+
+		return $this->starts === 'device' ? null : $this->starts;
 		}
 
 	/**

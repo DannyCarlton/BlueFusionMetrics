@@ -478,8 +478,8 @@
 
     target = findTarget(st);
     if (target) {
-      var menu = target.closest("details:not([open])");
-      if (menu) { menu.open = true; }
+      /* The Menu of a narrow window, and a part of the side menu folded inside it (LOOK Part 6a). */
+      for (var shut = target.closest("details:not([open])"); shut; shut = shut.closest("details:not([open])")) { shut.open = true; }
     }
 
     fillFields(st);

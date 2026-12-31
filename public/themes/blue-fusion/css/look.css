@@ -1,0 +1,647 @@
+/*
+ * The Blue Fusion theme's shapes (LOOK Part 6b, 2026-12-31), over the "side"
+ * arrangement. The gloss is made of three things, none of them blur: a box
+ * shaded from a lighter navy at its top to a darker one, a thin light line
+ * along its top edge, and a glow of the accent where something is on. No
+ * color is written here: each gradient runs between settings (colors.css),
+ * so every one can be checked. Copied into the theme by
+ * devstatus/scripts/look-p6-fusion/gentheme.py; edit it there.
+ */
+
+:root
+	{
+	--bfm-h1: 2.1rem;
+	--bfm-radius-sm: 0.5rem;
+	--bfm-radius: 0.875rem;
+	--bfm-radius-lg: 1.5rem;
+	--bfm-box-pad: 1.5rem;
+	--bfm-menu-width: 19rem;
+	--bfm-head-bar-height: 3.25rem;
+	--bfm-head-bar-size: 1.1875rem;
+	}
+
+@media (max-width: 767.98px)
+	{
+	:root
+		{
+		--bfm-h1: 1.5rem;
+		--bfm-radius-lg: 1.125rem;
+		--bfm-box-pad: 1.1rem;
+		}
+	}
+
+/* On a printed page there is nothing of this (print.css). */
+@media screen
+	{
+
+	/* ---- the page ------------------------------------------------------ */
+
+	h1, h2, h3
+		{
+		font-weight: 500;
+		}
+
+	/* Two soft lights on the page. What covers part of a box with "the page" (a title over its box's top, the strip
+	   under the header) is painted with the same lights, fixed to the window, so no edge shows. Safari on a phone or
+	   an iPad cannot fix a background to the window: there the page is one plain color. */
+	@supports not (-webkit-touch-callout: none)
+		{
+		body,
+		.arranged-side .site-bar::after,
+		main.boot:not(.boxes) > :is(.page-title, .project-head):first-child,
+		main.boot:not(.boxes) > :is(.page-title, .project-head):first-child + .nav-underline
+			{
+			background:
+				radial-gradient(70rem 34rem at 12% -8rem, var(--bfm-bg-2), transparent 70%) fixed,
+				radial-gradient(60rem 40rem at 105% 30%, var(--bfm-bg-3), transparent 70%) fixed,
+				var(--bfm-bg);
+			}
+		}
+
+	/* ---- the header ---------------------------------------------------- */
+
+	.arranged-side .site-bar
+		{
+		height: calc(var(--side-head) + 0.75rem);
+		padding-top: 0.75rem;
+		background: none;
+		color: var(--bfm-ink);
+		pointer-events: none;
+		}
+
+	.site-bar > *,
+	.site-menu-body > *
+		{
+		pointer-events: auto;
+		}
+
+	/* In place of the line under it: the page's own color, fading out, so what scrolls under the header goes away. */
+	.arranged-side .site-bar::after
+		{
+		z-index: -1;
+		inset: 0 0 -0.75rem;
+		height: auto;
+		mask-image: linear-gradient(var(--bfm-ink) 78%, transparent);
+		}
+
+	.site-bar .site-name
+		{
+		color: var(--bfm-ink);
+		}
+
+	.site-bar:not(.has-logo) .site-name::before
+		{
+		content: "";
+		flex: none;
+		width: 1.875rem;
+		height: 1.875rem;
+		border-radius: 50%;
+		background: radial-gradient(circle at 34% 28%, var(--bfm-own-orb), var(--bfm-accent) 42%, var(--bfm-own-accent-deep));
+		box-shadow: 0 0 18px var(--bfm-own-glow);
+		}
+
+	.site-logo
+		{
+		background: var(--bfm-menu-ink);
+		}
+
+	.site-bar .menu-switch,
+	.site-bar .side-user a,
+	.site-menu > summary
+		{
+		min-height: 2.625rem;
+		padding: 0.4rem 1rem;
+		border: 1px solid var(--bfm-line-strong);
+		border-radius: 999px;
+		background: linear-gradient(180deg, var(--bfm-surface), var(--bfm-surface-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss);
+		color: var(--bfm-ink);
+		}
+
+	.site-bar .menu-switch:hover,
+	.site-bar .side-user a:hover,
+	.site-menu > summary:hover
+		{
+		border-color: var(--bfm-accent);
+		color: var(--bfm-link-hover);
+		}
+
+	.site-bar .side-user
+		{
+		gap: 0.6rem;
+		}
+
+	@media (max-width: 1199.98px)
+		{
+		.site-user-name span
+			{
+			max-width: 7rem;   /* the menu's panel and the round buttons leave less room */
+			}
+		}
+
+	.site-bar .site-search input[type="search"]
+		{
+		height: 2.625rem;
+		padding-left: 2.9rem;
+		border-radius: 999px;
+		background-color: var(--bfm-surface-sunk-2);
+		}
+
+	.site-bar .site-search button
+		{
+		left: 0.35rem;
+		border-radius: 999px;
+		}
+
+	.site-bar .notify-count:not(.side-count)
+		{
+		box-shadow: 0 0 12px var(--bfm-count-bg);
+		}
+
+	.site-bar :is(a, button, summary):focus-visible
+		{
+		outline-color: var(--bfm-focus);
+		}
+
+	/* ---- the menu ------------------------------------------------------ */
+
+	.side-menu
+		{
+		--side-round: 1.0625rem;
+		}
+
+	.side-find > .switcher > :is(a, button)
+		{
+		min-height: 2.625rem;
+		padding: 0 1.05rem;
+		border-radius: 999px;
+		background: var(--bfm-menu-bg-2);
+		box-shadow: inset 0 2px 8px var(--bfm-own-shade);
+		}
+
+	.side-part > summary
+		{
+		padding-inline: 0.5rem;
+		}
+
+	.side-part-name
+		{
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.13em;
+		text-transform: uppercase;
+		}
+
+	.side-part-count
+		{
+		border-color: transparent;
+		background: var(--bfm-menu-here-2);
+		color: var(--bfm-menu-link);
+		}
+
+	.side-part > summary::before
+		{
+		background: linear-gradient(90deg, var(--bfm-menu-line), transparent);
+		}
+
+	.side-item > a
+		{
+		position: relative;
+		min-height: 3rem;
+		padding-left: 0.375rem;
+		border: 1px solid transparent;
+		border-radius: var(--side-round);
+		}
+
+	.side-item > a:hover
+		{
+		background: var(--bfm-menu-here-2);
+		}
+
+	.side-item > .side-fold > summary
+		{
+		height: 3rem;
+		}
+
+	.side-tile
+		{
+		width: 2.1875rem;
+		height: 2.1875rem;
+		border-radius: 0.75rem;
+		background: linear-gradient(180deg, var(--bfm-menu-here-2), var(--bfm-menu-bg-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu);
+		}
+
+	.side-on > a,
+	.side-on > a:hover
+		{
+		border-color: var(--bfm-own-edge-lit-2);
+		background: linear-gradient(90deg, var(--bfm-menu-here), var(--bfm-menu-here-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu), 0 8px 26px var(--bfm-own-shade);
+		font-weight: 600;
+		}
+
+	/* The mark, lit, at the panel's edge. */
+	.side-on > a::before
+		{
+		content: "";
+		position: absolute;
+		top: 0.6rem;
+		bottom: 0.6rem;
+		left: -0.8125rem;
+		width: 4px;
+		border-radius: 0 4px 4px 0;
+		background: var(--bfm-mark);
+		box-shadow: 0 0 14px 1px var(--bfm-mark);
+		}
+
+	.side-on > a > .side-tile
+		{
+		background: linear-gradient(140deg, var(--bfm-own-tile), var(--bfm-own-tile-2));
+		box-shadow: 0 0 18px var(--bfm-own-glow);
+		color: var(--bfm-own-tile-ink);
+		}
+
+	.side-count,
+	.side-item > .side-fold > summary
+		{
+		z-index: 1;   /* over the line, which is placed for its mark */
+		}
+
+	.side-count
+		{
+		position: relative;
+		}
+
+	.side-count:not(.notify-count)
+		{
+		border-color: var(--bfm-own-edge-lit-2);
+		font-weight: 600;
+		}
+
+	.side-on > .side-count:not(.notify-count)
+		{
+		border-color: transparent;
+		background: var(--bfm-own-tile-2);
+		color: var(--bfm-own-tile-ink);
+		}
+
+	.side-sub
+		{
+		margin: 0.4rem 0.25rem 0.5rem !important;
+		border-radius: 1.3125rem;
+		background: linear-gradient(160deg, var(--bfm-menu-here-2), var(--bfm-menu-bg-2) 60%);
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu);
+		}
+
+	.side-sub a,
+	.side-sub .nav-link
+		{
+		min-height: 2.25rem;
+		padding-inline: 0.8rem;
+		border-radius: 0.9375rem;
+		}
+
+	.side-sub a[aria-current]::after
+		{
+		box-shadow: 0 0 10px 2px var(--bfm-mark);
+		}
+
+	.side-menu .access-group-name
+		{
+		padding-inline: 0.85rem;
+		}
+
+	.side-next
+		{
+		border-radius: 1.3125rem;
+		background: linear-gradient(150deg, var(--bfm-own-lit), var(--bfm-own-lit-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-hi);
+		color: var(--bfm-own-lit-ink);
+		}
+
+	.side-menu .side-next-title
+		{
+		color: var(--bfm-own-lit-ink);
+		}
+
+	.side-next-when,
+	.side-next-where
+		{
+		color: var(--bfm-own-lit-muted);
+		}
+
+	.side-me
+		{
+		border-radius: 1.3125rem;
+		background: linear-gradient(180deg, var(--bfm-menu-here-2), var(--bfm-menu-bg-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu);
+		}
+
+	.side-initials
+		{
+		background: linear-gradient(140deg, var(--bfm-own-tile), var(--bfm-own-tile-2));
+		color: var(--bfm-own-tile-ink);
+		}
+
+	.side-me button
+		{
+		border-radius: 0.75rem;
+		}
+
+	/* A wide window: the menu is a panel of its own, with a lit edge, and the site's name stands at its top. */
+	@supports selector(::details-content)
+		{
+		@media (min-width: 992px)
+			{
+			.has-menu .site-bar
+				{
+				padding-left: 2.1rem;
+				grid-template-columns: calc(var(--bfm-menu-width) - 1.6rem) auto minmax(8rem, 1fr) auto;
+				}
+
+			.has-menu .site-bar::after
+				{
+				left: var(--bfm-menu-width);
+				}
+
+			.menu-hidden .site-bar::after
+				{
+				left: 0;
+				}
+
+			.site-name
+				{
+				position: relative;
+				z-index: 2;
+				}
+
+			.has-menu:not(.menu-hidden) .site-bar .site-name
+				{
+				padding-right: 1.5rem;
+				color: var(--bfm-menu-ink);
+				}
+
+			.has-menu:not(.menu-hidden) .site-bar .site-name:focus-visible
+				{
+				outline-color: var(--bfm-menu-ink);
+				}
+
+			.side-menu
+				{
+				z-index: 1;
+				top: 0.875rem;
+				bottom: 0.875rem;
+				left: 0.875rem;
+				width: calc(var(--bfm-menu-width) - 0.875rem);
+				padding: 4.5rem 0 0.875rem;
+				border: 1px solid transparent;
+				border-radius: 1.75rem;
+				background:
+					radial-gradient(14rem 11rem at 0 0, var(--bfm-own-glow), transparent) padding-box,
+					linear-gradient(180deg, var(--bfm-menu-bg), var(--bfm-menu-bg-2)) padding-box,
+					linear-gradient(160deg, var(--bfm-own-edge-lit), var(--bfm-menu-line) 28%, var(--bfm-menu-line) 70%, var(--bfm-own-edge-lit-2)) border-box;
+				box-shadow: 0 28px 64px var(--bfm-own-shade);
+				}
+
+			.side-scroll
+				{
+				scrollbar-width: none;
+				}
+
+			.side-find .switcher-list
+				{
+				max-height: min(18rem, calc(100vh - 16rem));
+				}
+			}
+		}
+
+	/* A narrow window: the header is the menu's own color, and so is what it opens. */
+	@media (max-width: 991.98px)
+		{
+		.has-menu .site-bar
+			{
+			height: var(--side-head);
+			padding-top: 0;
+			background: var(--bfm-menu-bg);
+			pointer-events: auto;
+			}
+
+		.has-menu .site-bar::after
+			{
+			content: none;
+			}
+
+		.has-menu .site-bar .site-name
+			{
+			color: var(--bfm-menu-ink);
+			}
+
+		.has-menu .site-menu > summary
+			{
+			border-color: var(--bfm-menu-line);
+			background: linear-gradient(180deg, var(--bfm-menu-here), var(--bfm-menu-here-2));
+			box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu);
+			color: var(--bfm-menu-ink);
+			}
+
+		.has-menu .site-bar :is(a, button, summary):focus-visible
+			{
+			outline-color: var(--bfm-menu-ink);
+			}
+
+		.site-menu-body
+			{
+			border-radius: 0 0 var(--bfm-radius-lg) var(--bfm-radius-lg);
+			background: linear-gradient(180deg, var(--bfm-menu-bg), var(--bfm-menu-bg-2));
+			box-shadow: 0 28px 64px var(--bfm-own-shade);
+			}
+		}
+
+	/* ---- the title ----------------------------------------------------- */
+
+	main.boot > :is(.page-title, .project-head) h1
+		{
+		letter-spacing: -0.02em;
+		}
+
+	.title-tile
+		{
+		background-image: radial-gradient(circle at 34% 24%, var(--bfm-own-gloss-hi), transparent 46%);
+		box-shadow: 0 0 22px var(--bfm-own-glow);
+		}
+
+	.title-number:not(.title-number-late)
+		{
+		background: linear-gradient(180deg, var(--bfm-surface), var(--bfm-surface-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss);
+		}
+
+	.title-number
+		{
+		padding: 0.38rem 1rem;
+		}
+
+	/* The tabs are pills, the one you are on filled. */
+	main.boot > :is(.page-title, .project-head):first-child + .nav-underline
+		{
+		--bs-nav-underline-gap: 0.25rem 0.35rem;
+		--bs-nav-underline-border-width: 0;
+		}
+
+	main.boxes.boot > :is(.page-title, .project-head):first-child + .nav-underline
+		{
+		border-bottom: 0;
+		}
+
+	main.boot .nav-underline .nav-link
+		{
+		padding: 0.45rem 1.05rem;
+		border: 0;
+		border-radius: 999px;
+		}
+
+	main.boot .nav-underline .nav-link:hover
+		{
+		background: var(--bfm-surface);
+		}
+
+	main.boot .nav-underline .nav-link:is(.active, .active:hover)
+		{
+		background: var(--bfm-own-pill);
+		color: var(--bfm-own-pill-ink);
+		}
+
+	/* ---- boxes --------------------------------------------------------- */
+
+	main.boot:not(.boxes)
+		{
+		background: linear-gradient(180deg, var(--bfm-surface) 14rem, var(--bfm-surface-2));
+		box-shadow: 0 30px 40px -24px var(--bfm-own-shade);
+		}
+
+	main.boot:not(.boxes) > :is(.page-title, .project-head):first-child::after,
+	main.boot:not(.boxes) > :is(.page-title, .project-head):first-child + .nav-underline::after
+		{
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss);
+		}
+
+	main.auth
+		{
+		background: linear-gradient(180deg, var(--bfm-surface), var(--bfm-surface-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss), 0 18px 40px var(--bfm-own-shade);
+		}
+
+	.boxes .box,
+	.boxes .page-side > form
+		{
+		background: linear-gradient(180deg, var(--bfm-surface), var(--bfm-surface-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss), 0 18px 40px var(--bfm-own-shade);
+		}
+
+	/* A heading is words on its box, not a bar across it. */
+	main.boot > h2:not(.visually-hidden),
+	main.boot > section > h2:first-child:not(.visually-hidden),
+	.page-main > h2:not(.visually-hidden),
+	.page-main > section > h2:first-child:not(.visually-hidden),
+	main.boot .items-head,
+	main.boxes.boot .box > :is(h2, .items-head):first-child,
+	.box-loose > :first-child > h2:first-child
+		{
+		border-bottom-color: transparent;
+		background: none;
+		}
+
+	main.boxes.boot .page-side .box > h2:first-child
+		{
+		padding-top: 0.7rem;
+		font-size: 1.0625rem;
+		}
+
+	main.boxes.boot .page-side .box > h2:first-child + *
+		{
+		margin-top: -0.6rem;
+		}
+
+	/* A strip across a box's foot. */
+	.box > :is(.ptree, .discussion-list, .file-list, .feed, ul.items) + .button-row,
+	.box > .quick-add,
+	.box > .file-form,
+	main.boot .box > .comment-form
+		{
+		background: var(--bfm-surface-sunk-2);
+		}
+
+	/* The one box in full color: what is due for you. Its words take the colors made to be read on it. */
+	main.boot .due.box
+		{
+		--bfm-ink: var(--bfm-own-lit-ink);
+		--bfm-ink-muted: var(--bfm-own-lit-muted);
+		--bfm-link: var(--bfm-own-lit-ink);
+		--bfm-link-hover: var(--bfm-own-lit-ink);
+		--bfm-focus: var(--bfm-own-lit-ink);
+		--bfm-line: var(--bfm-own-lit-line);
+		--bfm-line-strong: var(--bfm-own-lit-muted);
+		--bfm-bad: var(--bfm-own-lit-bad);
+		--bfm-bad-ink: var(--bfm-own-lit-bad-ink);
+		--bfm-surface-sunk: var(--bfm-own-lit-hover);
+		border-color: transparent;
+		background: linear-gradient(160deg, var(--bfm-own-lit), var(--bfm-own-lit-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-hi), 0 18px 46px var(--bfm-own-glow);
+		color: var(--bfm-ink);
+		}
+
+	/* ---- small things -------------------------------------------------- */
+
+	.pcolor
+		{
+		border-radius: 50%;
+		}
+
+	main.boot .items .tick
+		{
+		border-radius: 0.4375rem;
+		}
+
+	main.boot .items .tick:not(.tick-on)
+		{
+		background: var(--bfm-surface-sunk-2);
+		}
+
+	.btn
+		{
+		--bs-btn-border-radius: 999px;
+		}
+
+	.btn-primary
+		{
+		border-color: transparent;
+		border-radius: 999px;
+		background-image: linear-gradient(180deg, var(--bfm-accent-2), var(--bfm-accent));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-hi), 0 6px 20px var(--bfm-own-glow);
+		}
+
+	.btn-primary:hover
+		{
+		background-image: linear-gradient(180deg, var(--bfm-accent-2), var(--bfm-accent-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-hi), 0 6px 24px var(--bfm-own-glow);
+		}
+
+	.btn-secondary
+		{
+		border-radius: 999px;
+		background-image: linear-gradient(180deg, var(--bfm-surface-3), var(--bfm-surface));
+		box-shadow: inset 0 1px 0 var(--bfm-own-gloss);
+		}
+
+	main .form-control,
+	main .form-select
+		{
+		background-color: var(--bfm-surface-sunk-2);
+		}
+
+	.alert
+		{
+		border-radius: var(--bfm-radius);
+		}
+	}

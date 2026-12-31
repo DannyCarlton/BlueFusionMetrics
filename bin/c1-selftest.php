@@ -530,6 +530,10 @@ try
 	$check('visits: one the person can no longer see is left out of it', !in_array($draft, array_column($as($cl)['projects']->openedLast(), 'id'), true));
 	$q('UPDATE projects SET archived_at = NOW() WHERE account_id = :a AND id = :p', ['a' => $accountId, 'p' => $projA]);
 	$check('visits: an archived one is left out of it', !in_array($projA, array_column($as($s1)['projects']->openedLast(), 'id'), true));
+	// The side menu's count (LOOK Part 6a).
+	$mine = $as($s1)['projects'];
+	$check('side menu: its count is the length of the Projects page\'s list, archived ones left out', $mine->shownCount() === count($mine->tree())
+		&& !in_array($projA, array_column($mine->tree(), 'id'), true) && $mine->shownCount() > 0, (string) $mine->shownCount());
 	$q('UPDATE projects SET archived_at = NULL WHERE account_id = :a AND id = :p', ['a' => $accountId, 'p' => $projA]);
 	$q('DELETE FROM project_visits WHERE account_id = :a AND user_id = :u', ['a' => $accountId, 'u' => $cl]);
 

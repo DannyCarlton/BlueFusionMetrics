@@ -934,6 +934,32 @@ try
 		&& str_contains(json_encode($dueA), 'AnnSecret3') && str_contains(json_encode($dueA), 'Ann3') && !str_contains(json_encode($dueA), 'Over3'));
 	$check('due: a tool has none', $t3->dueForMe() === null);
 
+	// The side menu's "Next due" (LOOK Part 6a): the first of "Due for you" that is not overdue.
+	$firstOf = static function (?array $due): ?int
+		{
+		foreach ($due['sections'][0]['groups'] ?? [] as $g)
+			{
+			if ($g['key'] !== 'overdue')
+				{
+				return $g['items'][0]['id'];
+				}
+			}
+
+		return null;
+		};
+	$next = $P3['items']->nextDue();
+	$check('next due: the first still to come, with its project; overdue, done, binned, archived and not started ones passed over', ($next['title'] ?? '') === 'Today3'
+		&& $next['projectName'] === 'Math3' && $next['projectId'] === $math3 && $next['today'] === $today && $next['id'] === $firstOf($due), json_encode($next));
+	$soon = time() + 60;
+	$items->create($math3, $u3, 2, 'InAMinute3', $ann3, ['due_at' => gmdate('Y-m-d H:i:s', $soon)]);
+	$im3 = (int) $q("SELECT id FROM items WHERE account_id = :a AND title = 'InAMinute3'", ['a' => $accountId])->fetchColumn();
+	$q('INSERT INTO item_assignees (account_id, item_id, user_id, assigned_by_id, assigned_at) VALUES (:a, :i, :u, NULL, NOW())', ['a' => $accountId, 'i' => $im3, 'u' => $par3]);
+	$next = $as($par3)['items']->nextDue();
+	$check('next due: a time comes before the end of its day', ($next['title'] ?? '') === 'InAMinute3' && $next['id'] === $firstOf($as($par3)['items']->dueForMe()), json_encode($next));
+	$q('DELETE FROM items WHERE account_id = :a AND id = :i', ['a' => $accountId, 'i' => $im3]);
+	$check('next due: a child\'s is her own', in_array($A3['items']->nextDue()['title'] ?? '', ['AnnSecret3'], true) && $A3['items']->nextDue()['id'] === $firstOf($dueA));
+	$check('next due: none for someone with nothing to come, or a tool', $as($str3)['items']->nextDue() === null && $as($bob3)['items']->nextDue() === null && $t3->nextDue() === null);
+
 	// =======================================================================
 	// N  The numbers beside a title, and the list each leads to (LOOK Part 5)
 	// =======================================================================

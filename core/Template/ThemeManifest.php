@@ -21,6 +21,9 @@ namespace Bfm\Core\Template;
  *     "styles":      ["css/tokens.css"],        stylesheets, in the order they load (at least one)
  *     "scripts":     ["js/x.js"],               optional: scripts every page loads, in order
  *     "dark":        true,                      whether its settings have a dark block (Part 3)
+ *     "starts":      "dark",                    optional: how it looks for a visitor and for anyone who has not
+ *                                               chosen Light or dark (LOOK Part 6b), one of STARTS; "device"
+ *                                               when left out: as each person's device is set
  *     "picture":     "picture.png",             optional: a PNG, JPEG or WebP for the Look tab
  *     "arrangement": "top"                      optional: where the menu is and how a page is laid out,
  *                                               one of ARRANGEMENTS (LOOK Part 2); "top" when left out,
@@ -40,7 +43,7 @@ final class ThemeManifest
 	{
 	public const FILE = 'theme.json';
 
-	public const FIELDS = ['name', 'title', 'version', 'description', 'author', 'licence', 'needs', 'styles', 'scripts', 'dark', 'picture', 'arrangement'];
+	public const FIELDS = ['name', 'title', 'version', 'description', 'author', 'licence', 'needs', 'styles', 'scripts', 'dark', 'starts', 'picture', 'arrangement'];
 
 	/**
 	 * The arrangements core has (LOOK Part 2, 2026-12-29), the first the one a
@@ -50,6 +53,9 @@ final class ThemeManifest
 	 * down the left (LOOK Part 3, core/templates/frame-side.tpl).
 	 */
 	public const ARRANGEMENTS = ['top', 'side'];
+
+	/** How a theme may start (LOOK Part 6b, LOOK-Q22 A), the first the one a theme gets that says nothing. */
+	public const STARTS = ['device', 'light', 'dark'];
 
 	/** Three whole numbers, as module.json's versions (ModuleManifest::VERSION). */
 	public const VERSION = '/\A(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\z/';
@@ -82,6 +88,7 @@ final class ThemeManifest
 		public readonly bool $dark,
 		public readonly ?string $picture,
 		public readonly string $arrangement,
+		public readonly string $starts,
 	)
 		{
 		}
@@ -268,6 +275,18 @@ final class ThemeManifest
 			$faults[] = '`dark` must be true or false: whether the theme\'s settings have a dark block.';
 			}
 
+		// ------------------------------------------------------------ starts
+		$starts = array_key_exists('starts', $data) ? $data['starts'] : self::STARTS[0];
+
+		if (!is_string($starts) || !in_array($starts, self::STARTS, true))
+			{
+			$faults[] = '`starts` must be one of "' . implode('", "', self::STARTS) . '": how the theme looks for anyone who has not chosen Light or dark.';
+			}
+		elseif ($starts === 'dark' && $dark === false)
+			{
+			$faults[] = '`starts` is "dark", and `dark` is false: a theme starts dark only when its settings have a dark block.';
+			}
+
 		// ----------------------------------------------------------- picture
 		$picture = $data['picture'] ?? null;
 
@@ -307,6 +326,7 @@ final class ThemeManifest
 			$dark,
 			is_string($picture) ? $picture : null,
 			(string) $arrangement,
+			(string) $starts,
 		), 'faults' => []];
 		}
 

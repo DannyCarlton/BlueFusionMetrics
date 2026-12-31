@@ -376,6 +376,49 @@ final class ItemService
 		}
 
 	/**
+	 * The person's next item due, for the foot of the side menu (LOOK Part
+	 * 6a): the first of "Due for you" (dueForMe()) that is not overdue, or
+	 * null. While acting for someone, that person's. Two small queries, on every
+	 * page of that arrangement.
+	 *
+	 * @return array{id:int, projectId:int, title:string, projectName:string, due:array{day:string, time:?string, moment:int, overdue:bool}, today:string}|null
+	 */
+	public function nextDue(): ?array
+		{
+		$me = $this->subjectId();
+
+		if ($me === null)
+			{
+			return null;
+			}
+
+		$zone  = $this->zone();
+		$now   = time();
+		$today = ItemDates::today($zone, $now);
+		$best  = null;
+
+		foreach ($this->items->nextAssignedTo($me, $this->dueProjectIds(), $today, gmdate('Y-m-d H:i:s', $now)) as $i)
+			{
+			$due = ItemDates::view($i['dueOn'], $i['dueAt'], $zone, $now);
+
+			if ($due !== null && !$due['overdue']
+				&& ($best === null || [$due['moment'], $i['priority']] < [$best['due']['moment'], $best['priority']]))
+				{
+				$best = ['id' => $i['id'], 'projectId' => $i['projectId'], 'title' => $i['title'], 'priority' => $i['priority'], 'due' => $due];
+				}
+			}
+
+		if ($best === null)
+			{
+			return null;
+			}
+
+		unset($best['priority']);
+
+		return $best + ['projectName' => (string) ($this->engine->projects()[$best['projectId']]['name'] ?? ''), 'today' => $today];
+		}
+
+	/**
 	 * Items in each project's bin (the ones clicked), for the site bin's
 	 * line per project (plan section 7): projects where the person may see
 	 * items and add or change them. The project's own bin page shows exactly
@@ -422,19 +465,8 @@ final class ItemService
 		$now   = time();
 		$today = ItemDates::today($zone, $now);
 		$tree  = $this->engine->projects();
-		$seen  = $this->visibleProjectIds();
-		$set   = array_flip($seen);
-		$mine  = [];
-
-		foreach ($seen as $pid)
-			{
-			if (ProjectTree::firstWith($tree, $pid, 'archivedAt') === null
-				&& ProjectTree::firstWith($tree, $pid, 'deletedAt') === null
-				&& $this->can('item.view', $pid))
-				{
-				$mine[] = $pid;
-				}
-			}
+		$set   = array_flip($this->visibleProjectIds());
+		$mine  = $this->dueProjectIds();
 
 		$sections = [$this->dueSection($me, true, $mine, $tree, $set, $zone, $today, $now)];
 
@@ -1440,6 +1472,21 @@ final class ItemService
 	private function subtreeOf(array $i): array
 		{
 		return array_merge([(int) $i['id']], ProjectTree::beneath($this->items->forProject((int) $i['projectId']), (int) $i['id']));
+		}
+
+	/**
+	 * The projects whose items may be "due" for the person: those they may
+	 * see items in, not archived and not in the bin.
+	 *
+	 * @return list<int>
+	 */
+	private function dueProjectIds(): array
+		{
+		$tree = $this->engine->projects();
+
+		return array_values(array_filter($this->visibleProjectIds(), fn (int $p): bool => ProjectTree::firstWith($tree, $p, 'archivedAt') === null
+			&& ProjectTree::firstWith($tree, $p, 'deletedAt') === null
+			&& $this->can('item.view', $p)));
 		}
 
 	/**

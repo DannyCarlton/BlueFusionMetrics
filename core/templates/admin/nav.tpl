@@ -27,14 +27,10 @@
      it holds a link.
 
      The groups themselves are admin/groups.tpl. In the "side" arrangement
-     (LOOK Part 3) the page has no menu of its own: the groups go into the
-     site's menu at the left (frame-side.tpl's "menu-rest"), in place of the
-     {projects} opened last. --}}
-@if (($arrangement ?? 'top') === 'side')
-@section('menu-rest')
-@include('admin/groups')
-@endsection
-@else
+     (LOOK Part 3) the page has no menu of its own: the groups fold out under
+     Access in the site's menu at the left (side-menu.tpl), and this draws
+     nothing. --}}
+@if (($arrangement ?? 'top') !== 'side')
 <nav class="access-menu" aria-label="Access">
 <details class="access-menu-fold">
 	<summary class="btn btn-secondary">Menu: <span class="access-menu-here">{{ bfm_access_tab($tab, $canRoles)['words'] }}</span></summary>

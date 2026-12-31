@@ -1,0 +1,195 @@
+/*
+ * The Blue Fusion theme's colors (LOOK Part 6b, 2026-12-31). Written by
+ * devstatus/scripts/look-p6-fusion/gentheme.py from the sample page Danny
+ * chose; never edited by hand. Its shapes are in look.css.
+ *
+ * Every setting is in all three blocks, the two dark ones the same. One
+ * ending in -2 or -3 is another end of a gradient over the setting it is
+ * named after, and is held to the same readability; one beginning own- is
+ * this theme's own (core/Template/ThemeTokens).
+ */
+
+:root {
+  --bfm-bg: #e6edf7;
+  --bfm-surface: #ffffff;
+  --bfm-surface-sunk: #edf3fb;
+  --bfm-line: #d3deed;
+  --bfm-line-strong: #adbdd4;
+  --bfm-accent: #1557c2;
+  --bfm-accent-ink: #ffffff;
+  --bfm-link: #1557c2;
+  --bfm-link-hover: #0d3d8c;
+  --bfm-focus: #1557c2;
+  --bfm-bar-bg: #e6edf7;
+  --bfm-bar-ink: #17315f;
+  --bfm-bar-link: #2c3f5c;
+  --bfm-bar-link-hover: #0d3d8c;
+  --bfm-bar-line: #d3deed;
+  --bfm-bar-muted: #46597a;
+  --bfm-menu-bg: #17315f;
+  --bfm-menu-ink: #ffffff;
+  --bfm-menu-link: #d6e2f6;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-muted: #a9bddd;
+  --bfm-menu-line: #2f4b7d;
+  --bfm-menu-here: #2a508f;
+  --bfm-mark: #ff9326;
+  --bfm-count-bg: #ff9326;
+  --bfm-count-ink: #1d1000;
+  --bfm-surface-2: #f6f9fe;
+  --bfm-surface-3: #ffffff;
+  --bfm-surface-sunk-2: #f3f7fd;
+  --bfm-menu-bg-2: #0c1c3b;
+  --bfm-menu-here-2: #1f3f78;
+  --bfm-own-gloss-menu: #ffffff26;
+  --bfm-own-tile: #d3e4ff;
+  --bfm-own-tile-2: #8ab6fb;
+  --bfm-own-tile-ink: #0b1f42;
+  --bfm-own-gloss: #ffffff;
+  --bfm-own-gloss-hi: #ffffff99;
+  --bfm-own-glow: #1557c240;
+  --bfm-bg-2: #e5eefd;
+  --bfm-bg-3: #e5edfc;
+  --bfm-own-shade: #1c335a24;
+  --bfm-own-edge-lit: #7fb2ff;
+  --bfm-own-edge-lit-2: #5d8fdc;
+  --bfm-own-orb: #a9cbff;
+  --bfm-own-accent-deep: #0b2f70;
+  --bfm-accent-2: #2467d4;
+  --bfm-own-pill: #17315f;
+  --bfm-own-pill-ink: #ffffff;
+  --bfm-own-lit: #1b5fcd;
+  --bfm-own-lit-2: #123f8f;
+  --bfm-own-lit-ink: #ffffff;
+  --bfm-own-lit-muted: #e0ebfd;
+  --bfm-own-lit-line: #ffffff33;
+  --bfm-own-lit-hover: #ffffff14;
+  --bfm-own-lit-bad: #ffe2bd;
+  --bfm-own-lit-bad-ink: #3a1c00;
+  --bfm-ink: #17202b;
+  --bfm-ink-muted: #526175;
+}
+
+:root[data-bs-theme="dark"] {
+  --bfm-bg: #070e1d;
+  --bfm-surface: #14233f;
+  --bfm-surface-sunk: #1a2c4e;
+  --bfm-line: #223557;
+  --bfm-line-strong: #38507a;
+  --bfm-accent: #5aa9ff;
+  --bfm-accent-ink: #06122a;
+  --bfm-link: #8fc4ff;
+  --bfm-link-hover: #c2deff;
+  --bfm-focus: #8fc4ff;
+  --bfm-bar-bg: #070e1d;
+  --bfm-bar-ink: #ffffff;
+  --bfm-bar-link: #d3e0f5;
+  --bfm-bar-link-hover: #ffffff;
+  --bfm-bar-line: #223557;
+  --bfm-bar-muted: #a5b7d3;
+  --bfm-menu-bg: #152647;
+  --bfm-menu-ink: #ffffff;
+  --bfm-menu-link: #cbd9f0;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-muted: #a8bbd8;
+  --bfm-menu-line: #263b61;
+  --bfm-menu-here: #21406f;
+  --bfm-mark: #ff9a33;
+  --bfm-count-bg: #ff9a33;
+  --bfm-count-ink: #1d1000;
+  --bfm-surface-2: #0d1930;
+  --bfm-surface-3: #1d3259;
+  --bfm-surface-sunk-2: #0a1428;
+  --bfm-menu-bg-2: #0a1428;
+  --bfm-menu-here-2: #182f56;
+  --bfm-own-gloss-menu: #ffffff1f;
+  --bfm-own-tile: #d6ebff;
+  --bfm-own-tile-2: #7dbbff;
+  --bfm-own-tile-ink: #06122a;
+  --bfm-own-gloss: #ffffff1f;
+  --bfm-own-gloss-hi: #ffffff80;
+  --bfm-own-glow: #3d8bff4d;
+  --bfm-bg-2: #15366e;
+  --bfm-bg-3: #0c2149;
+  --bfm-own-shade: #00000073;
+  --bfm-own-edge-lit: #5aa9ffb3;
+  --bfm-own-edge-lit-2: #5aa9ff59;
+  --bfm-own-orb: #e4f2ff;
+  --bfm-own-accent-deep: #123f8f;
+  --bfm-accent-2: #8cc6ff;
+  --bfm-own-pill: #eaf1fc;
+  --bfm-own-pill-ink: #0a1630;
+  --bfm-own-lit: #a8d4ff;
+  --bfm-own-lit-2: #5aa9ff;
+  --bfm-own-lit-ink: #071530;
+  --bfm-own-lit-muted: #12305c;
+  --bfm-own-lit-line: #07153029;
+  --bfm-own-lit-hover: #ffffff33;
+  --bfm-own-lit-bad: #740d0d;
+  --bfm-own-lit-bad-ink: #ffffff;
+  --bfm-ink: #eaf1fc;
+  --bfm-ink-muted: #a5b7d3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) {
+    --bfm-bg: #070e1d;
+    --bfm-surface: #14233f;
+    --bfm-surface-sunk: #1a2c4e;
+    --bfm-line: #223557;
+    --bfm-line-strong: #38507a;
+    --bfm-accent: #5aa9ff;
+    --bfm-accent-ink: #06122a;
+    --bfm-link: #8fc4ff;
+    --bfm-link-hover: #c2deff;
+    --bfm-focus: #8fc4ff;
+    --bfm-bar-bg: #070e1d;
+    --bfm-bar-ink: #ffffff;
+    --bfm-bar-link: #d3e0f5;
+    --bfm-bar-link-hover: #ffffff;
+    --bfm-bar-line: #223557;
+    --bfm-bar-muted: #a5b7d3;
+    --bfm-menu-bg: #152647;
+    --bfm-menu-ink: #ffffff;
+    --bfm-menu-link: #cbd9f0;
+    --bfm-menu-link-hover: #ffffff;
+    --bfm-menu-muted: #a8bbd8;
+    --bfm-menu-line: #263b61;
+    --bfm-menu-here: #21406f;
+    --bfm-mark: #ff9a33;
+    --bfm-count-bg: #ff9a33;
+    --bfm-count-ink: #1d1000;
+    --bfm-surface-2: #0d1930;
+    --bfm-surface-3: #1d3259;
+    --bfm-surface-sunk-2: #0a1428;
+    --bfm-menu-bg-2: #0a1428;
+    --bfm-menu-here-2: #182f56;
+    --bfm-own-gloss-menu: #ffffff1f;
+    --bfm-own-tile: #d6ebff;
+    --bfm-own-tile-2: #7dbbff;
+    --bfm-own-tile-ink: #06122a;
+    --bfm-own-gloss: #ffffff1f;
+    --bfm-own-gloss-hi: #ffffff80;
+    --bfm-own-glow: #3d8bff4d;
+    --bfm-bg-2: #15366e;
+    --bfm-bg-3: #0c2149;
+    --bfm-own-shade: #00000073;
+    --bfm-own-edge-lit: #5aa9ffb3;
+    --bfm-own-edge-lit-2: #5aa9ff59;
+    --bfm-own-orb: #e4f2ff;
+    --bfm-own-accent-deep: #123f8f;
+    --bfm-accent-2: #8cc6ff;
+    --bfm-own-pill: #eaf1fc;
+    --bfm-own-pill-ink: #0a1630;
+    --bfm-own-lit: #a8d4ff;
+    --bfm-own-lit-2: #5aa9ff;
+    --bfm-own-lit-ink: #071530;
+    --bfm-own-lit-muted: #12305c;
+    --bfm-own-lit-line: #07153029;
+    --bfm-own-lit-hover: #ffffff33;
+    --bfm-own-lit-bad: #740d0d;
+    --bfm-own-lit-bad-ink: #ffffff;
+    --bfm-ink: #eaf1fc;
+    --bfm-ink-muted: #a5b7d3;
+  }
+}

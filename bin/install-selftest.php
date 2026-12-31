@@ -86,8 +86,8 @@ $db = [
 
 $fresh = Installer::settings($db, 'https://pm.example.com', null);
 $check('settings: new install id made when there is no config', AuthCookies::isValidInstallId($fresh['install_id']));
-$check('settings: defaults single / default / no mail / no cron',
-	$fresh['tenancy'] === 'single' && $fresh['theme'] === 'default' && $fresh['mail'] === null && $fresh['cron'] === null);
+$check('settings: defaults single / Blue Fusion (LOOK Part 6b), which is there / no mail / no cron',
+	$fresh['tenancy'] === 'single' && $fresh['theme'] === 'blue-fusion' && is_file(dirname(__DIR__) . '/themes/blue-fusion/theme.json') && $fresh['mail'] === null && $fresh['cron'] === null);
 
 $again = Installer::settings($db, 'https://pm.example.com', null);
 $check('settings: two fresh installs get different ids', $again['install_id'] !== $fresh['install_id']);
@@ -112,6 +112,9 @@ $check('settings: secret keys are lower-case hex only', !Installer::isValidSecre
 $check('settings: tenancy, theme, mail and cron kept',
 	$kept['tenancy'] === 'subdomain' && $kept['theme'] === 'dark'
 	&& $kept['mail'] === $existing['mail'] && $kept['cron'] === 'server');
+$noTheme = $existing;
+unset($noTheme['app']['theme']);
+$check('settings: a site set up again whose config.php names no theme stays on the standard look', Installer::settings($db, 'https://x.example', $noTheme)['theme'] === 'default');
 $check('settings: new app url used, not the old one', $kept['app_url'] === 'https://pm.example.com');
 
 $badId = $existing;
@@ -349,7 +352,7 @@ try
 		$check('config: every db value exact (quotes, backslash, "?>", "*/", "$", newline)', $first['db'] === $db, json_encode($first['db']));
 		// Not json_encode($first['app']) on failure: it would print the key.
 		$check('config: app url, theme, debug off, install id, secret key',
-			$first['app'] === ['url' => 'https://pm.example.com', 'theme' => 'default', 'debug' => false, 'install_id' => $fresh['install_id'], 'secret_key' => $fresh['secret_key']],
+			$first['app'] === ['url' => 'https://pm.example.com', 'theme' => 'blue-fusion', 'debug' => false, 'install_id' => $fresh['install_id'], 'secret_key' => $fresh['secret_key']],
 			implode(', ', array_keys($first['app'])));
 		$check('config: no mail or cron block before the mail step', !isset($first['mail']) && !isset($first['cron']));
 		$check('config: tenancy single', ($first['tenancy']['mode'] ?? '') === 'single');

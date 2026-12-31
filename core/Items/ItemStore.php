@@ -613,6 +613,44 @@ final class ItemStore extends TenantRepository
 		}
 
 	/**
+	 * The first of openAssignedTo() still to come (LOOK Part 6a): at most two,
+	 * the first due on a day from $today on and the first due at a moment from
+	 * $now (UTC) on. ItemService::nextDue() says which of the two is sooner.
+	 *
+	 * @param list<int> $projectIds
+	 * @return list<array<string,mixed>> each as shape() returns
+	 */
+	public function nextAssignedTo(int $userId, array $projectIds, string $today, string $now): array
+		{
+		if ($projectIds === [])
+			{
+			return [];
+			}
+
+		[$in, $params] = self::inList($projectIds);
+		$out           = [];
+
+		foreach (['due_on' => $today, 'due_at' => $now] as $column => $from)
+			{
+			$row = $this->scoped(
+				'SELECT ' . self::COLUMNS . ' FROM {T} WHERE {SCOPE}'
+				. " AND project_id IN ({$in}) AND completed_at IS NULL AND deleted_at IS NULL"
+				. " AND {$column} >= :from AND (start_on IS NULL OR start_on <= :today)"
+				. ' AND id IN (SELECT item_id FROM item_assignees WHERE account_id = :aid AND user_id = :uid)'
+				. " ORDER BY {$column}, priority, title, id LIMIT 1",
+				$params + ['from' => $from, 'today' => $today, 'aid' => $this->tenant->accountId(), 'uid' => $userId],
+			)->fetch();
+
+			if ($row !== false)
+				{
+				$out[] = self::shape($row);
+				}
+			}
+
+		return $out;
+		}
+
+	/**
 	 * Every item's notes in one project (bin left out), for Copy project:
 	 * forProject() leaves notes out.
 	 *

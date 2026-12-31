@@ -154,6 +154,68 @@ if (!function_exists('bfm_access_tab'))
 		}
 	}
 
+if (!function_exists('bfm_access_count'))
+	{
+	/**
+	 * How many Access pages the person's menu lists (LOOK Part 6a): one for
+	 * each link admin/groups.tpl draws from the same answers. A page added
+	 * there is added here; template-selftest counts the links.
+	 */
+	function bfm_access_count(bool $people, bool $roles, bool $settings, bool $look, bool $modules, bool $moduleSettings, bool $updates, bool $log): int
+		{
+		// Who can do what (or What I can do) and All {projects} are everyone's; settings.manage opens seven pages.
+		return 2 + (int) $people + (int) $roles + 7 * (int) $settings + (int) $look
+			+ (int) $modules + (int) $moduleSettings + (int) $updates + (int) $log;
+		}
+	}
+
+if (!function_exists('bfm_due_soon'))
+	{
+	/**
+	 * When the side menu's "Next due" is (LOOK Part 6a), in the viewer's day
+	 * and time: "today", "tomorrow, 3:00 PM", "Sat Jan 9"; the year only when
+	 * it is not this one.
+	 *
+	 * @param array{day:string, time:?string, moment:int, overdue:bool} $due ItemDates::view()'s answer
+	 * @param string $today the viewer's day
+	 */
+	function bfm_due_soon(array $due, string $today): string
+		{
+		$utc  = new \DateTimeZone('UTC');
+		$day  = new \DateTimeImmutable($due['day'], $utc);
+		$now  = new \DateTimeImmutable($today, $utc);
+		$text = match ($due['day'])
+			{
+			$today                                 => 'today',
+			$now->modify('+1 day')->format('Y-m-d') => 'tomorrow',
+			default                                => $day->format($day->format('Y') === $now->format('Y') ? 'D M j' : 'D M j, Y'),
+			};
+
+		return $due['time'] === null ? $text : $text . ', ' . (new \DateTimeImmutable($due['time'], $utc))->format('g:i A');
+		}
+	}
+
+if (!function_exists('bfm_initials'))
+	{
+	/**
+	 * A person's initials for the round mark beside their name (LOOK Part
+	 * 6a): the first letter or figure of the first word and of the last, in
+	 * capitals. '' for a name with neither.
+	 */
+	function bfm_initials(string $name): string
+		{
+		preg_match_all('/(?<![\p{L}\p{N}\p{M}\'\x{2019}])[\p{L}\p{N}]\p{M}*/u', $name, $m);
+		$first = $m[0] ?? [];
+
+		return mb_strtoupper(match (count($first))
+			{
+			0       => '',
+			1       => $first[0],
+			default => $first[0] . $first[count($first) - 1],
+			}, 'UTF-8');
+		}
+	}
+
 if (!function_exists('bfm_title_numbers'))
 	{
 	/**

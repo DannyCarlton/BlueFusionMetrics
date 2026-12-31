@@ -26,6 +26,24 @@
 		--bfm-ink: #000;
 		--bfm-ink-muted: #333;
 		--bfm-line: #000;
+
+		/* The colors that carry a meaning, as tokens.css has them in light: Dark's are made for a dark page, and a
+		   link or an overdue date printed in them was too pale to read (LOOK Part 6b: a site may start dark). */
+		--bfm-surface-sunk: #fff;
+		--bfm-accent: #1557c2;
+		--bfm-accent-ink: #fff;
+		--bfm-link: #1557c2;
+		--bfm-link-hover: #1557c2;
+		--bfm-ok: #1d7834;
+		--bfm-ok-ink: #fff;
+		--bfm-warn: #ad5100;
+		--bfm-warn-ink: #fff;
+		--bfm-bad: #c42b29;
+		--bfm-bad-ink: #fff;
+		--bfm-info: #1d62bd;
+		--bfm-info-ink: #fff;
+		--bfm-note-bg: #fff;
+		--bfm-note-ink: #674f00;
 		}
 
 	body

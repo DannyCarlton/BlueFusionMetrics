@@ -125,7 +125,9 @@ final class Installer
 		$key = $app['secret_key'] ?? null;
 
 		$tenancy = $existing['tenancy']['mode'] ?? 'single';
-		$theme   = $app['theme'] ?? 'default';
+		// A new site starts with Blue Fusion (LOOK-Q21 A). One set up again keeps its own theme, and one whose
+		// config.php names none has been on the standard look: it stays there (LOOK-Q11 A).
+		$theme   = $app['theme'] ?? ($existing === null ? self::NEW_THEME : 'default');
 		$cron    = $existing['cron']['mode'] ?? null;
 
 		return [
@@ -270,6 +272,9 @@ final class Installer
 
 	/** 'app' settings the installer does not manage, kept as they were (U1 decisions item 3). */
 	private const APP_KEPT = ['error_pages', 'debug', 'extra_origins'];
+
+	/** The theme a new site starts with, until its Owner chooses on Access > Look (LOOK Part 6b). */
+	public const NEW_THEME = 'blue-fusion';
 
 	/** Whole blocks the installer does not manage, kept as they were, in config.sample.php's order. */
 	private const BLOCKS_KEPT = ['files', 'modules'];

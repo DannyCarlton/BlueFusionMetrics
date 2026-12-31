@@ -26,8 +26,9 @@ return [
 		// its files in public/themes/<name>/. Templates missing from it fall
 		// back to themes/default, then core/templates (decision D8); its
 		// stylesheets load after the default theme's. A faulty theme.json is
-		// logged and the default theme's styles are used alone.
-		'theme' => 'default',
+		// logged and the default theme's styles are used alone. A new site
+		// starts with 'blue-fusion' (1.4.0); 'default' is the look before it.
+		'theme' => 'blue-fusion',
 		// 'themed': error pages use the theme's errors/error.tpl, falling back
 		// to the built-in page if that template fails. 'plain': always the
 		// built-in page (fewest moving parts, e.g. while repairing a theme).

@@ -17,9 +17,10 @@ namespace Bfm\Core\Auth;
  * asked them to choose their own; RequireLogin sends every page but the
  * password page there until they do.
  *
- * look (M3 Part 3 step 3d, Q4 A): 'light', 'dark', or null for Same as my
- * device. layout.tpl prints it as data-bs-theme; always the logged-in
- * person's own, also while acting for someone.
+ * look (M3 Part 3 step 3d, Q4 A): 'light', 'dark', 'device' for Same as my
+ * device, or null for someone who has not chosen (LOOK Part 6b). layout.tpl
+ * prints the first two as data-bs-theme; always the logged-in person's own,
+ * also while acting for someone.
  */
 final class CurrentUser
 	{

@@ -83,8 +83,10 @@
 
      Light or dark (M3 Part 3 step 3d, Q4 A): a logged-in person who chose
      Light or Dark on the account page gets data-bs-theme on <html>, which
-     tokens.css's blocks and Bootstrap 5.3 read; Same as my device (and a
-     visitor) gets none, and tokens.css follows the device. Always the
+     tokens.css's blocks and Bootstrap 5.3 read; Same as my device gets
+     none, and tokens.css follows the device. A visitor, and anyone who has
+     not chosen ($currentUser->look null), gets how the theme starts
+     ($startLook, theme.json's "starts"; LOOK Part 6b), or none. Always the
      logged-in person's own choice, also while acting for someone. Every
      page layout must keep it (template-check rule 14).
 
@@ -107,8 +109,10 @@
      bar's {Projects} button and the side menu's "Find {projects}" line;
      menu.js is the side menu's own. --}}
 <!doctype html>
-@if ($currentUser !== null && $currentUser->look !== null)
+@if ($currentUser !== null && in_array($currentUser->look, ['light', 'dark'], true))
 <html lang="en" data-bs-theme="{{ $currentUser->look }}">
+@elseif (($startLook ?? null) !== null && ($currentUser === null || $currentUser->look === null))
+<html lang="en" data-bs-theme="{{ $startLook }}">
 @else
 <html lang="en">
 @endif

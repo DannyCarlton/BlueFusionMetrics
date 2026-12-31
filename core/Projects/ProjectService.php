@@ -863,6 +863,17 @@ final class ProjectService
 		}
 
 	/**
+	 * How many projects tree() lists: the count beside {Projects} in the side
+	 * menu (LOOK Part 6a). No query: the permission check already holds the tree.
+	 */
+	public function shownCount(): int
+		{
+		$tree = $this->engine->projects();
+
+		return count(array_filter($this->visibleIds(), static fn (int $id): bool => ProjectTree::firstWith($tree, $id, 'archivedAt') === null));
+		}
+
+	/**
 	 * Ready-made sets for the create and setup forms; a sub-project's form
 	 * starts from its parent's own names and labels.
 	 *

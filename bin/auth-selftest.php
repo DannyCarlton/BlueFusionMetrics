@@ -1201,13 +1201,17 @@ try
 
 	$r    = $get('/account/look', $nck);
 	$body = $r->body();
-	$check('look: 200, the three choices, Same as my device ticked to start',
+	// LOOK Part 6b: until someone chooses, their pages start as the theme in use does (Blue Fusion: dark; the rest: the device's).
+	$start     = $container->get(\Bfm\Core\Template\ThemeAssets::class)->startLook();
+	$plainHtml = '<html lang="en">';
+	$startHtml = $start === null ? $plainHtml : '<html lang="en" data-bs-theme="' . $start . '">';
+	$check('look: 200, the three choices, how the theme starts ticked, and a line saying nothing is chosen yet',
 		$r->status === 200 && $lookDb($userId) === null
-		&& preg_match('~value="device"\s+checked~', $body) === 1
+		&& preg_match('~value="' . ($start ?? 'device') . '"\s+checked~', $body) === 1 && str_contains($body, 'You have not chosen yet, so your pages ')
 		&& str_contains($body, 'value="light"') && str_contains($body, 'value="dark"'));
 	$check('look: the tab in the account nav, marked current',
 		str_contains($body, 'href="/account/look" aria-current=page'));
-	$check('look: Same as my device -> no data-bs-theme on <html>', $htmlTag($body) === '<html lang="en">');
+	$check('look: not chosen -> <html> as the theme starts', $htmlTag($body) === $startHtml, $htmlTag($body));
 	$check('look: visitor -> 303 to login', $get('/account/look', [])->status === 303);
 	$check('look: without form secret -> 403',
 		$outcome(static fn () => $post('/account/look', ['look' => 'dark'], $nck)) === 'http:403');
@@ -1218,13 +1222,13 @@ try
 	$body = $get('/account/look', $nck, ['done' => 'saved'])->body();
 	$check('look: Dark -> <html data-bs-theme="dark">, Dark ticked, "Saved."',
 		$htmlTag($body) === '<html lang="en" data-bs-theme="dark">'
-		&& preg_match('~value="dark"\s+checked~', $body) === 1 && str_contains($body, 'Saved.'));
+		&& preg_match('~value="dark"\s+checked~', $body) === 1 && str_contains($body, 'Saved.') && !str_contains($body, 'not chosen yet'));
 	$check('look: on every page, not only this one',
 		$htmlTag($get('/account/sessions', $nck)->body()) === '<html lang="en" data-bs-theme="dark">');
-	$check('look: logged as look.changed on the person, device to dark', json_decode((string) $q(
+	$check('look: logged as look.changed on the person, none to dark', json_decode((string) $q(
 		"SELECT details FROM activity_log WHERE account_id = :a AND action = 'look.changed' AND target_type = 'user' AND target_id = :u ORDER BY id DESC LIMIT 1",
 		['a' => $accountId, 'u' => $userId]
-	)->fetchColumn(), true) === ['from' => 'device', 'to' => 'dark']);
+	)->fetchColumn(), true) === ['from' => 'none', 'to' => 'dark']);
 
 	$r = $setLook('dark');
 	$check('look: the same again -> done=same, nothing logged',
@@ -1249,10 +1253,11 @@ try
 	$check('look refused: the value is not printed back', !str_contains($setLook('<b>x')->body(), '&lt;b&gt;x'));
 
 	$r = $setLook('device');
-	$check('look: Same as my device -> stored as NULL, the attribute gone', $lookDb($userId) === null
-		&& $htmlTag($get('/account/look', $nck)->body()) === '<html lang="en">');
+	$body = $get('/account/look', $nck)->body();
+	$check('look: Same as my device -> stored as a choice, no attribute whatever the theme starts with', $lookDb($userId) === 'device'
+		&& $htmlTag($body) === $plainHtml && preg_match('~value="device"\s+checked~', $body) === 1 && !str_contains($body, 'not chosen yet'));
 	$check('look: the other person untouched throughout', $lookDb($user2) === null);
-	$check('look: a visitor\'s page carries none', $htmlTag($get('/login', [])->body()) === '<html lang="en">');
+	$check('look: a visitor\'s page is as the theme starts', $htmlTag($get('/login', [])->body()) === $startHtml);
 
 	// --- locked-out users (admins only) ---------------------------------------------------
 	$check('lockouts: non-admin page -> 403',
