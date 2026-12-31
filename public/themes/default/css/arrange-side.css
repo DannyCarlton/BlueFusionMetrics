@@ -521,7 +521,7 @@ h4
 	color: var(--bfm-link);
 	}
 
-/* A part's own line: its name, how many lines it holds, a thin line, the arrow that folds it. */
+/* A part's own line: its name and the arrow that folds it. */
 .side-menu summary
 	{
 	list-style: none;
@@ -537,8 +537,8 @@ h4
 	{
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
-	padding: 0.5rem 0.75rem 0.35rem;
+	gap: 0.6rem;
+	padding: 0.5rem 0.75rem 0.3rem;
 	border-radius: var(--bfm-radius);
 	color: var(--bfm-menu-muted);
 	font-size: 0.8125rem;
@@ -548,7 +548,7 @@ h4
 
 .side-part + .side-part
 	{
-	margin-top: 0.5rem;
+	margin-top: 0.75rem;
 	}
 
 .side-part > summary:hover
@@ -556,31 +556,11 @@ h4
 	color: var(--bfm-menu-link-hover);
 	}
 
-.side-part-count
-	{
-	min-width: 1.3rem;
-	border: 1px solid var(--bfm-menu-line);
-	border-radius: 999px;
-	font-size: 0.6875rem;
-	line-height: 1.15rem;
-	text-align: center;
-	}
-
-.side-part > summary::before
-	{
-	content: "";
-	order: 1;
-	flex: 1;
-	height: 1px;
-	background: var(--bfm-menu-line);
-	}
-
 .side-part > summary::after,
 .side-fold > summary::before
 	{
 	content: "";
 	flex: none;
-	order: 2;
 	width: 0.45rem;
 	height: 0.45rem;
 	border: solid currentColor;
@@ -588,11 +568,7 @@ h4
 	transform: rotate(-45deg);
 	}
 
-.side-part[open] > summary::after
-	{
-	transform: translateY(-2px) rotate(45deg);
-	}
-
+.side-part[open] > summary::after,
 .side-fold > summary::before
 	{
 	transform: translateY(-2px) rotate(45deg);
@@ -603,7 +579,7 @@ h4
 	transform: translateY(2px) rotate(-135deg);
 	}
 
-/* A line: its icon on a tile, its words, a count, and the arrow of the list it folds out. */
+/* A line: its icon, its words, a count, and the arrow of the list it folds out. */
 .side-item
 	{
 	position: relative;
@@ -623,9 +599,9 @@ h4
 	grid-column: 1 / -1;
 	display: flex;
 	align-items: center;
-	gap: 0.7rem;
+	gap: 0.6rem;
 	min-height: 2.75rem;
-	padding: 0.3rem 5rem 0.3rem 0.45rem;
+	padding: 0.3rem 5rem 0.3rem 0.6rem;
 	border-left: 3px solid transparent;
 	border-radius: 0 var(--bfm-radius) var(--bfm-radius) 0;
 	font-size: 0.9375rem;
@@ -644,15 +620,13 @@ h4
 	padding-right: 0.45rem;
 	}
 
-.side-tile
+.side-icon
 	{
 	flex: none;
 	display: grid;
 	place-items: center;
-	width: 2rem;
-	height: 2rem;
-	border: 1px solid var(--bfm-menu-line);
-	border-radius: var(--bfm-radius);
+	width: 1.5rem;
+	height: 1.5rem;
 	}
 
 .side-menu .bi
@@ -666,13 +640,9 @@ h4
 	{
 	grid-row: 1;
 	grid-column: 2;
-	min-width: 1.6rem;
-	margin-right: 0.6rem;
-	padding: 0 0.4rem;
-	border: 1px solid var(--bfm-menu-line);
-	border-radius: 999px;
+	margin-right: 0.75rem;
 	color: var(--bfm-menu-link);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	font-weight: 500;
 	line-height: 1.3rem;
 	text-align: center;
@@ -681,7 +651,8 @@ h4
 
 .side-menu .side-count.notify-count
 	{
-	border-color: transparent;
+	padding: 0 0.45rem;
+	color: var(--bfm-count-ink);
 	font-weight: 600;
 	}
 
@@ -722,26 +693,30 @@ h4
 	color: var(--bfm-menu-ink);
 	}
 
-.side-on > a > .side-tile
-	{
-	border-color: transparent;
-	background: var(--bfm-accent);
-	color: var(--bfm-accent-ink);
-	}
-
 .side-on > .side-count:not(.notify-count)
 	{
-	border-color: var(--bfm-menu-muted);
 	color: var(--bfm-menu-ink);
 	}
 
-/* The list a line folds out: the projects opened last, or the Access area's pages. */
+/* The list a line folds out, the projects opened last or the Access area's pages: it hangs from a line of its own, each
+   project's color a point on that line. */
 .side-sub
 	{
-	margin: 0.3rem 0 0.4rem 0.45rem !important;
-	padding: 0.3rem !important;
-	border: 1px solid var(--bfm-menu-line);
-	border-radius: var(--bfm-radius-lg);
+	position: relative;
+	margin: 0.2rem 0 0.4rem 1.2rem !important;
+	padding: 0.1rem 0 0.1rem 0.75rem !important;
+	}
+
+.side-sub::before
+	{
+	content: "";
+	position: absolute;
+	top: 0.4rem;
+	bottom: 0.4rem;
+	left: 0;
+	width: 2px;
+	border-radius: 2px;
+	background: var(--bfm-menu-line);
 	}
 
 .side-sub a,
@@ -795,10 +770,14 @@ h4
 /* A project's color, ringed so a dark one still shows on the menu; one with no color shows the ring alone. */
 .side-sub .pcolor
 	{
+	position: relative;
 	flex: none;
 	width: 0.75rem;
 	height: 0.75rem;
-	margin: 0 0.1rem;
+	margin: 0 0.1rem 0 calc(-1.725rem + 1px);   /* its middle on the line */
+	border-radius: 50%;
+	outline: 3px solid var(--bfm-menu-bg);
+	outline-offset: 1.5px;
 	box-shadow: 0 0 0 1.5px var(--bfm-menu-ink);
 	}
 
@@ -808,20 +787,24 @@ h4
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 0.6rem;
+	border-top: 1px solid var(--bfm-menu-line);
+	}
+
+.side-menu .side-foot
+	{
+	padding-top: 0.75rem;
 	}
 
 .side-next
 	{
 	position: relative;
 	display: grid;
-	gap: 0.15rem;
-	padding: 0.65rem 0.85rem 0.7rem;
-	border-radius: var(--bfm-radius-lg);
-	background: var(--bfm-accent);
-	color: var(--bfm-accent-ink);
+	gap: 0.1rem;
+	padding: 0 0.75rem 0.65rem;
+	border-bottom: 1px solid var(--bfm-menu-line);
+	color: var(--bfm-menu-link);
 	font-size: 0.8125rem;
-	font-weight: 500;
-	line-height: 1.35;
+	line-height: 1.4;
 	}
 
 .side-menu .side-next-title
@@ -831,7 +814,7 @@ h4
 	overflow-wrap: anywhere;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
-	color: var(--bfm-accent-ink);
+	color: var(--bfm-menu-ink);
 	font-size: 0.9375rem;
 	font-weight: 600;
 	}
@@ -845,11 +828,12 @@ h4
 	{
 	content: "";
 	position: absolute;
-	inset: 0;   /* all of the box opens it */
+	inset: 0;   /* all of it opens the item */
 	}
 
 .side-next:has(:focus-visible)
 	{
+	border-radius: var(--bfm-radius-sm);
 	outline: var(--bfm-focus-width) solid var(--bfm-menu-ink);
 	outline-offset: 2px;
 	}
@@ -862,8 +846,8 @@ h4
 .side-next-where
 	{
 	overflow: hidden;
+	color: var(--bfm-menu-muted);
 	font-family: var(--bfm-font);
-	font-weight: 400;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	}
@@ -872,10 +856,8 @@ h4
 	{
 	display: flex;
 	align-items: center;
-	gap: 0.6rem;
-	padding: 0.5rem 0.6rem;
-	border: 1px solid var(--bfm-menu-line);
-	border-radius: var(--bfm-radius-lg);
+	gap: 0.65rem;
+	padding: 0 0.75rem;
 	}
 
 .side-initials
@@ -928,19 +910,18 @@ h4
 
 .side-me button
 	{
-	padding: 0.3rem 0.6rem;
-	border: 1px solid var(--bfm-menu-line);
-	border-radius: var(--bfm-radius);
+	padding: 0.35rem 0;
+	border: 0;
 	background: none;
 	color: var(--bfm-menu-link);
-	font-size: 0.75rem;
+	font-size: 0.8125rem;
 	white-space: nowrap;
 	}
 
 .side-me button:hover
 	{
-	background: var(--bfm-menu-here);
 	color: var(--bfm-menu-link-hover);
+	text-decoration: underline;
 	}
 
 /* A narrow window: Notifications and the person are in the opened menu; the header's links to them are the wide
@@ -1023,8 +1004,7 @@ h4
 			background: var(--bfm-menu-bg);
 			}
 
-		.side-find,
-		.side-foot
+		.side-find
 			{
 			padding: 0 0.75rem;
 			}

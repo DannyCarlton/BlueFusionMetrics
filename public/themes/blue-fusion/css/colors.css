@@ -30,7 +30,7 @@
   --bfm-menu-ink: #ffffff;
   --bfm-menu-link: #d6e2f6;
   --bfm-menu-link-hover: #ffffff;
-  --bfm-menu-muted: #a9bddd;
+  --bfm-menu-muted: #b6c8e6;
   --bfm-menu-line: #2f4b7d;
   --bfm-menu-here: #2a508f;
   --bfm-mark: #ff9326;
@@ -42,9 +42,7 @@
   --bfm-menu-bg-2: #0c1c3b;
   --bfm-menu-here-2: #1f3f78;
   --bfm-own-gloss-menu: #ffffff26;
-  --bfm-own-tile: #d3e4ff;
-  --bfm-own-tile-2: #8ab6fb;
-  --bfm-own-tile-ink: #0b1f42;
+  --bfm-own-icon: #8ab6fb;
   --bfm-own-gloss: #ffffff;
   --bfm-own-gloss-hi: #ffffff99;
   --bfm-own-glow: #1557c240;
@@ -103,9 +101,7 @@
   --bfm-menu-bg-2: #0a1428;
   --bfm-menu-here-2: #182f56;
   --bfm-own-gloss-menu: #ffffff1f;
-  --bfm-own-tile: #d6ebff;
-  --bfm-own-tile-2: #7dbbff;
-  --bfm-own-tile-ink: #06122a;
+  --bfm-own-icon: #7dbbff;
   --bfm-own-gloss: #ffffff1f;
   --bfm-own-gloss-hi: #ffffff80;
   --bfm-own-glow: #3d8bff4d;
@@ -165,9 +161,7 @@
     --bfm-menu-bg-2: #0a1428;
     --bfm-menu-here-2: #182f56;
     --bfm-own-gloss-menu: #ffffff1f;
-    --bfm-own-tile: #d6ebff;
-    --bfm-own-tile-2: #7dbbff;
-    --bfm-own-tile-ink: #06122a;
+    --bfm-own-icon: #7dbbff;
     --bfm-own-gloss: #ffffff1f;
     --bfm-own-gloss-hi: #ffffff80;
     --bfm-own-glow: #3d8bff4d;

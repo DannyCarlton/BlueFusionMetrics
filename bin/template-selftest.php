@@ -1103,7 +1103,7 @@ try
 		&& !str_contains($html, 'navbar') && str_contains($html, 'js/switcher.js') && str_contains($html, 'js/menu.js')
 		&& strpos($html, 'id="page"') < strpos($html, '<main') && str_contains($html, 'href="#page"') && str_contains($html, 'data-bs-theme="dark"'));
 	$check('menu: Find; Work: {Projects} with the ones opened last in their order, Notifications; Site: Access with its pages, Help; what is next due; the person, Log out',
-		preg_match('~\A\S*Find \S+ Work ?2 (\S+) ?14 in all Opened last Seven Eight & <i> Notifications ?3 unread Site ?2 Access ?12 pages Access pages People and access .* Help'
+		preg_match('~\A\S*Find \S+ Work (\S+) ?14 in all Opened last Seven Eight & <i> Notifications ?3 unread Site Access ?12 pages Access pages People and access .* Help'
 		. ' Next due: tomorrow, 3:00 PM Test <it> Seven & up AB Ana <b> ?Your account Log out\z~', $words($nav)) === 1, $words($nav));
 	$check('menu: folds: Projects and both parts open, Access shut, each saying how it starts', $open($nav) === 'work projects site'
 		&& substr_count($nav, 'data-fold-start="open"') === 3 && str_contains($nav, 'data-fold="access" data-fold-start="shut"'), $open($nav));

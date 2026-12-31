@@ -36,10 +36,10 @@
 	</div>
 	<div class="side-scroll">
 		<details class="side-part" data-fold="work" data-fold-start="open" {{ ($sideMenu['folds']['work'] ?? true) ? 'open' : '' }}>
-			<summary><span class="side-part-name">Work</span><span class="side-part-count" aria-hidden="true">2</span></summary>
+			<summary><span class="side-part-name">Work</span></summary>
 			<ul class="side-list">
 				<li class="side-item{{ $inProjects ? ' side-on' : '' }}">
-					<a href="{{ $base }}/projects" {{ in_array($pageName ?? '', ['home', 'projects'], true) ? 'aria-current=page' : '' }}><span class="side-tile">@icon('kanban')</span><span class="side-words">{{ bfm_label('project', true) }}</span></a> {{-- icon: its words follow in a span --}}
+					<a href="{{ $base }}/projects" {{ in_array($pageName ?? '', ['home', 'projects'], true) ? 'aria-current=page' : '' }}><span class="side-icon">@icon('kanban')</span><span class="side-words">{{ bfm_label('project', true) }}</span></a> {{-- icon: its words follow in a span --}}
 					@if (($sideMenu['projects'] ?? 0) > 0)
 					<span class="side-count">{{ $sideMenu['projects'] }}<span class="visually-hidden"> in all</span></span>
 					@endif
@@ -55,16 +55,16 @@
 					@endif
 				</li>
 				<li class="side-item{{ ($pageName ?? '') === 'notifications' ? ' side-on' : '' }}">
-					<a href="{{ $base }}/notifications" {{ ($pageName ?? '') === 'notifications' ? 'aria-current=page' : '' }}><span class="side-tile">@icon('bell')</span><span class="side-words">Notifications</span></a> {{-- icon: its word follows in a span --}}
+					<a href="{{ $base }}/notifications" {{ ($pageName ?? '') === 'notifications' ? 'aria-current=page' : '' }}><span class="side-icon">@icon('bell')</span><span class="side-words">Notifications</span></a> {{-- icon: its word follows in a span --}}
 					<span class="side-count notify-count" data-notify-count {{ $notifyCount === 0 ? 'hidden' : '' }}><span data-notify-n>{{ $notifyCount }}</span><span class="visually-hidden"> unread</span></span>
 				</li>
 			</ul>
 		</details>
 		<details class="side-part" data-fold="site" data-fold-start="open" {{ ($sideMenu['folds']['site'] ?? true) ? 'open' : '' }}>
-			<summary><span class="side-part-name">Site</span><span class="side-part-count" aria-hidden="true">2</span></summary>
+			<summary><span class="side-part-name">Site</span></summary>
 			<ul class="side-list">
 				<li class="side-item{{ $onAccess ? ' side-on' : '' }}">
-					<a href="{{ $base }}/admin" data-tour="top-access" {{ $onAccess ? 'aria-current=true' : '' }}><span class="side-tile">@icon('shield-lock')</span><span class="side-words">Access</span></a> {{-- icon: its word follows in a span --}}
+					<a href="{{ $base }}/admin" data-tour="top-access" {{ $onAccess ? 'aria-current=true' : '' }}><span class="side-icon">@icon('shield-lock')</span><span class="side-words">Access</span></a> {{-- icon: its word follows in a span --}}
 					<span class="side-count">{{ bfm_access_count($canPeople, $canRoles, $canSettings, $canLook, $canModules, $canModuleSettings, $canUpdates, $canLog) }}<span class="visually-hidden"> pages</span></span>
 					<details class="side-fold" data-fold="access" data-fold-start="{{ $onAccess ? 'open' : 'shut' }}" {{ ($sideMenu['folds']['access'] ?? $onAccess) ? 'open' : '' }}>
 						<summary><span class="visually-hidden">Access pages</span></summary>
@@ -74,7 +74,7 @@
 					</details>
 				</li>
 				<li class="side-item{{ str_starts_with($pageName ?? '', 'help') ? ' side-on' : '' }}">
-					<a class="site-help" href="{{ $helpHref ?? ($base . '/help') }}" data-tour="help-link" {{ str_starts_with($pageName ?? '', 'help') ? 'aria-current=page' : '' }}><span class="side-tile">@icon('question-circle')</span><span class="side-words">Help</span></a> {{-- icon: its word follows in a span --}}
+					<a class="site-help" href="{{ $helpHref ?? ($base . '/help') }}" data-tour="help-link" {{ str_starts_with($pageName ?? '', 'help') ? 'aria-current=page' : '' }}><span class="side-icon">@icon('question-circle')</span><span class="side-words">Help</span></a> {{-- icon: its word follows in a span --}}
 				</li>
 			</ul>
 		</details>

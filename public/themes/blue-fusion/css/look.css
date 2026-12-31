@@ -15,7 +15,7 @@
 	--bfm-radius: 0.875rem;
 	--bfm-radius-lg: 1.5rem;
 	--bfm-box-pad: 1.5rem;
-	--bfm-menu-width: 19rem;
+	--bfm-menu-width: 18rem;
 	--bfm-head-bar-height: 3.25rem;
 	--bfm-head-bar-size: 1.1875rem;
 	}
@@ -165,52 +165,28 @@
 
 	/* ---- the menu ------------------------------------------------------ */
 
-	.side-menu
-		{
-		--side-round: 1.0625rem;
-		}
-
+	/* A sheet of dark glass down the window's left side, with a line of light along its edge. The line you are in is a
+	   bar of brighter glass that runs into that edge, where the orange mark is lit; a list hangs from a lit thread. */
 	.side-find > .switcher > :is(a, button)
 		{
 		min-height: 2.625rem;
-		padding: 0 1.05rem;
-		border-radius: 999px;
+		border-radius: 0.625rem;
 		background: var(--bfm-menu-bg-2);
 		box-shadow: inset 0 2px 8px var(--bfm-own-shade);
 		}
 
 	.side-part > summary
 		{
-		padding-inline: 0.5rem;
-		}
-
-	.side-part-name
-		{
-		font-size: 0.75rem;
-		font-weight: 600;
-		letter-spacing: 0.13em;
-		text-transform: uppercase;
-		}
-
-	.side-part-count
-		{
-		border-color: transparent;
-		background: var(--bfm-menu-here-2);
 		color: var(--bfm-menu-link);
-		}
-
-	.side-part > summary::before
-		{
-		background: linear-gradient(90deg, var(--bfm-menu-line), transparent);
+		font-weight: 600;
 		}
 
 	.side-item > a
 		{
 		position: relative;
-		min-height: 3rem;
-		padding-left: 0.375rem;
-		border: 1px solid transparent;
-		border-radius: var(--side-round);
+		min-height: 2.875rem;
+		border-left: 0;
+		border-radius: 0.625rem;
 		}
 
 	.side-item > a:hover
@@ -220,46 +196,7 @@
 
 	.side-item > .side-fold > summary
 		{
-		height: 3rem;
-		}
-
-	.side-tile
-		{
-		width: 2.1875rem;
-		height: 2.1875rem;
-		border-radius: 0.75rem;
-		background: linear-gradient(180deg, var(--bfm-menu-here-2), var(--bfm-menu-bg-2));
-		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu);
-		}
-
-	.side-on > a,
-	.side-on > a:hover
-		{
-		border-color: var(--bfm-own-edge-lit-2);
-		background: linear-gradient(90deg, var(--bfm-menu-here), var(--bfm-menu-here-2));
-		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu), 0 8px 26px var(--bfm-own-shade);
-		font-weight: 600;
-		}
-
-	/* The mark, lit, at the panel's edge. */
-	.side-on > a::before
-		{
-		content: "";
-		position: absolute;
-		top: 0.6rem;
-		bottom: 0.6rem;
-		left: -0.8125rem;
-		width: 4px;
-		border-radius: 0 4px 4px 0;
-		background: var(--bfm-mark);
-		box-shadow: 0 0 14px 1px var(--bfm-mark);
-		}
-
-	.side-on > a > .side-tile
-		{
-		background: linear-gradient(140deg, var(--bfm-own-tile), var(--bfm-own-tile-2));
-		box-shadow: 0 0 18px var(--bfm-own-glow);
-		color: var(--bfm-own-tile-ink);
+		height: 2.875rem;
 		}
 
 	.side-count,
@@ -273,91 +210,97 @@
 		position: relative;
 		}
 
-	.side-count:not(.notify-count)
+	/* Glass: the upper half catches the light, and stops at a hard line. */
+	.side-on > a,
+	.side-on > a:hover
 		{
-		border-color: var(--bfm-own-edge-lit-2);
+		margin-right: -0.75rem;
+		border-radius: 0.625rem 0 0 0.625rem;
+		background:
+			linear-gradient(180deg, var(--bfm-own-gloss-menu), transparent) 0 0 / 100% 50% no-repeat,
+			linear-gradient(180deg, var(--bfm-menu-here), var(--bfm-menu-here-2));
+		box-shadow: inset 0 1px 0 var(--bfm-own-edge-lit-2), 0 6px 18px var(--bfm-own-shade);
 		font-weight: 600;
 		}
 
-	.side-on > .side-count:not(.notify-count)
+	.side-on > a::after
 		{
-		border-color: transparent;
-		background: var(--bfm-own-tile-2);
-		color: var(--bfm-own-tile-ink);
+		content: "";
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: 4px;
+		background: var(--bfm-mark);
+		box-shadow: 0 0 14px 1px var(--bfm-mark);
 		}
 
-	.side-sub
+	.side-on > a > .side-icon
 		{
-		margin: 0.4rem 0.25rem 0.5rem !important;
-		border-radius: 1.3125rem;
-		background: linear-gradient(160deg, var(--bfm-menu-here-2), var(--bfm-menu-bg-2) 60%);
-		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu);
+		color: var(--bfm-own-icon);
+		filter: drop-shadow(0 0 6px var(--bfm-own-glow));
 		}
 
-	.side-sub a,
-	.side-sub .nav-link
+	.side-sub::before
 		{
-		min-height: 2.25rem;
-		padding-inline: 0.8rem;
-		border-radius: 0.9375rem;
+		background: linear-gradient(180deg, var(--bfm-own-edge-lit), var(--bfm-own-edge-lit-2) 60%, transparent);
+		box-shadow: 0 0 10px var(--bfm-own-glow);
+		}
+
+	.side-sub a:hover
+		{
+		background: var(--bfm-menu-here-2);
+		}
+
+	.side-sub a[aria-current]
+		{
+		background: linear-gradient(90deg, var(--bfm-menu-here), transparent);
 		}
 
 	.side-sub a[aria-current]::after
 		{
-		box-shadow: 0 0 10px 2px var(--bfm-mark);
+		content: none;
 		}
 
-	.side-menu .access-group-name
+	.side-sub .pcolor
 		{
-		padding-inline: 0.85rem;
+		outline: 0;
 		}
 
-	.side-next
+	.side-sub a[aria-current] .pcolor
 		{
-		border-radius: 1.3125rem;
-		background: linear-gradient(150deg, var(--bfm-own-lit), var(--bfm-own-lit-2));
-		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-hi);
-		color: var(--bfm-own-lit-ink);
+		box-shadow: 0 0 0 1.5px var(--bfm-menu-ink), 0 0 0 4px var(--bfm-mark), 0 0 14px 4px var(--bfm-mark);
 		}
 
-	.side-menu .side-next-title
+	.side-foot
 		{
-		color: var(--bfm-own-lit-ink);
+		border-top-color: var(--bfm-own-edge-lit-2);
+		background: var(--bfm-menu-bg-2);
 		}
 
-	.side-next-when,
-	.side-next-where
+	.side-next-when
 		{
-		color: var(--bfm-own-lit-muted);
-		}
-
-	.side-me
-		{
-		border-radius: 1.3125rem;
-		background: linear-gradient(180deg, var(--bfm-menu-here-2), var(--bfm-menu-bg-2));
-		box-shadow: inset 0 1px 0 var(--bfm-own-gloss-menu);
+		color: var(--bfm-mark);
+		font-weight: 600;
 		}
 
 	.side-initials
 		{
-		background: linear-gradient(140deg, var(--bfm-own-tile), var(--bfm-own-tile-2));
-		color: var(--bfm-own-tile-ink);
+		background:
+			linear-gradient(180deg, var(--bfm-own-gloss-menu), transparent) 0 0 / 100% 50% no-repeat,
+			linear-gradient(180deg, var(--bfm-menu-here), var(--bfm-menu-here-2));
+		box-shadow: inset 0 0 0 1px var(--bfm-own-edge-lit-2);
 		}
 
-	.side-me button
-		{
-		border-radius: 0.75rem;
-		}
-
-	/* A wide window: the menu is a panel of its own, with a lit edge, and the site's name stands at its top. */
+	/* A wide window: the sheet from the window's top to its foot, the site's name on it. */
 	@supports selector(::details-content)
 		{
 		@media (min-width: 992px)
 			{
 			.has-menu .site-bar
 				{
-				padding-left: 2.1rem;
-				grid-template-columns: calc(var(--bfm-menu-width) - 1.6rem) auto minmax(8rem, 1fr) auto;
+				padding-left: 1.25rem;
+				grid-template-columns: calc(var(--bfm-menu-width) - 0.75rem) auto minmax(8rem, 1fr) auto;
 				}
 
 			.has-menu .site-bar::after
@@ -390,23 +333,23 @@
 			.side-menu
 				{
 				z-index: 1;
-				top: 0.875rem;
-				bottom: 0.875rem;
-				left: 0.875rem;
-				width: calc(var(--bfm-menu-width) - 0.875rem);
-				padding: 4.5rem 0 0.875rem;
-				border: 1px solid transparent;
-				border-radius: 1.75rem;
+				top: 0;
+				padding: 4.75rem 0 0;
 				background:
-					radial-gradient(14rem 11rem at 0 0, var(--bfm-own-glow), transparent) padding-box,
-					linear-gradient(180deg, var(--bfm-menu-bg), var(--bfm-menu-bg-2)) padding-box,
-					linear-gradient(160deg, var(--bfm-own-edge-lit), var(--bfm-menu-line) 28%, var(--bfm-menu-line) 70%, var(--bfm-own-edge-lit-2)) border-box;
-				box-shadow: 0 28px 64px var(--bfm-own-shade);
+					linear-gradient(115deg, var(--bfm-own-gloss-menu), transparent 34%) 0 0 / 100% 14rem no-repeat,
+					linear-gradient(180deg, var(--bfm-menu-bg), var(--bfm-menu-bg-2));
+				box-shadow: inset -1px 0 0 var(--bfm-own-edge-lit-2), 0 0 40px var(--bfm-own-shade);
 				}
 
 			.side-scroll
 				{
 				scrollbar-width: none;
+				}
+
+			.side-menu .side-foot
+				{
+				margin-right: 1px;
+				padding-bottom: 0.875rem;
 				}
 
 			.side-find .switcher-list
