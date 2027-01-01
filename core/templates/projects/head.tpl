@@ -28,11 +28,13 @@
 	@endif
 	<h1>
 		@if (($arrangement ?? 'top') === 'side')
-		<span class="title-tile{{ $head['color'] !== null ? ' pcolor-' . $head['color'] : '' }}">@icon('kanban')</span> {{-- icon: the name follows --}}
+		<span class="title-tile{{ $head['color'] !== null ? ' pcolor-' . $head['color'] : '' }}">@icon('kanban')</span><span class="title-words">{{ $head['name'] }}</span> {{-- icon: the name follows in its own span --}}
 		@elseif ($head['color'] !== null)
 		<span class="pcolor pcolor-{{ $head['color'] }}" title="{{ ucfirst($head['color']) }}" aria-hidden="true"></span>
 		@endif
+		@if (($arrangement ?? 'top') !== 'side')
 		{{ $head['name'] }}
+		@endif
 	</h1>
 	@if (($arrangement ?? 'top') === 'side')
 	@include('title-numbers', ['titleNumbers' => bfm_title_numbers(($projectNumbers ?? null) === null ? null : $projectNumbers((int) $head['id']), $base . '/projects/' . $head['id'])])

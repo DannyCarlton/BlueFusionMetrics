@@ -23,6 +23,9 @@
 	/* Not settings: this sheet's own measures. */
 	--side-head: 4rem;
 	--side-gap: 1.25rem;
+	--side-line: 1px;                           /* the line round a box; a theme may make it thicker (LOOK Part 6d) */
+	--side-line-color: var(--bfm-line);
+	--side-in: max(0px, calc(var(--bfm-radius-lg) - var(--side-line)));   /* the corners of what fills a box to its line */
 	scroll-padding-top: calc(var(--side-head) + 1rem);   /* a link into the page stops clear of the header */
 	}
 
@@ -1104,7 +1107,7 @@ main.boot
 	max-width: var(--bfm-frame-width);
 	margin: 0 auto;
 	padding: var(--bfm-box-pad);
-	border: 1px solid var(--bfm-line);
+	border: var(--side-line) solid var(--side-line-color);
 	border-radius: var(--bfm-radius-lg);
 	background: var(--bfm-surface);
 	overflow-wrap: break-word;
@@ -1113,7 +1116,7 @@ main.boot
 /* The login and its kin: a small box, centered. */
 main.auth
 	{
-	max-width: calc(var(--bfm-column-width) + 2 * var(--bfm-box-pad) + 2px);
+	max-width: calc(var(--bfm-column-width) + 2 * var(--bfm-box-pad) + 2 * var(--side-line));
 	}
 
 main.auth h1
@@ -1137,7 +1140,7 @@ main.auth h1
    top, taking its corners. */
 main.boot > :is(.page-title, .project-head):first-child
 	{
-	margin: calc(-1 * var(--bfm-box-pad) - 1px) calc(-1 * var(--bfm-box-pad) - 1px) 0;
+	margin: calc(-1 * var(--bfm-box-pad) - var(--side-line)) calc(-1 * var(--bfm-box-pad) - var(--side-line)) 0;
 	background: var(--bfm-bg);
 	}
 
@@ -1149,8 +1152,8 @@ main.boot > :is(.page-title, .project-head):first-child + .nav-underline::after
 	box-sizing: border-box;
 	height: var(--bfm-radius-lg);
 	margin-top: var(--side-gap);
-	border: solid var(--bfm-line);
-	border-width: 1px 1px 0;
+	border: solid var(--side-line-color);
+	border-width: var(--side-line) var(--side-line) 0;
 	border-radius: var(--bfm-radius-lg) var(--bfm-radius-lg) 0 0;
 	background: var(--bfm-surface);
 	}
@@ -1324,7 +1327,7 @@ main.boot > :is(.page-title, .project-head):first-child + .nav-underline
 	{
 	--bs-nav-underline-gap: 0.25rem 1.6rem;
 	--bs-nav-underline-border-width: 3px;
-	margin: 0 calc(-1 * var(--bfm-box-pad) - 1px);
+	margin: 0 calc(-1 * var(--bfm-box-pad) - var(--side-line));
 	padding-top: 1rem;
 	border-bottom: 0;
 	background:
@@ -1343,14 +1346,14 @@ main.boot > :is(.page-title, .project-head):first-child + .nav-underline::after
 main.boot:not(.boxes) > :is(.page-title, .project-head):first-child + :not(.nav-underline),
 main.boot:not(.boxes) > :is(.page-title, .project-head):first-child + .nav-underline + *
 	{
-	margin-top: calc(var(--bfm-box-pad) - var(--bfm-radius-lg));
+	margin-top: calc(var(--bfm-box-pad) - var(--side-in));
 	}
 
 main.boot:not(.boxes) > :is(.page-title, .project-head):first-child + :is(.page-cols, .access-cols, h2:not(.visually-hidden), section:has(> h2:first-child:not(.visually-hidden))),
 main.boot:not(.boxes) > :is(.page-title, .project-head):first-child + .nav-underline + :is(.page-cols, .access-cols, h2:not(.visually-hidden), section:has(> h2:first-child:not(.visually-hidden)))
 	{
 	position: relative;   /* drawn over the rounded top, which a grid or a tabs row paints late */
-	margin-top: calc(-1 * var(--bfm-radius-lg));
+	margin-top: calc(-1 * var(--side-in));
 	}
 
 /* A name the title already says ("People", first on the People page). */
@@ -1411,7 +1414,8 @@ main.boot > :is(.page-title, .project-head):first-child + section > h2:first-chi
 main.boot > :is(.page-title, .project-head):first-child + .nav-underline + section > h2:first-child,
 .access-main > h2:first-child
 	{
-	border-radius: var(--bfm-radius-lg) var(--bfm-radius-lg) 0 0;
+	border-top-width: 0;   /* the box's own line is there */
+	border-radius: var(--side-in) var(--side-in) 0 0;
 	}
 
 /* Forms and long text keep to a readable width inside the wide box; lists, tables and the item list use all of it. */
@@ -1479,7 +1483,7 @@ main.boxes.boot > :is(.page-title, .project-head):first-child + .nav-underline
 	min-width: 0;
 	margin-bottom: 0;
 	padding: var(--bfm-box-pad);
-	border: 1px solid var(--bfm-line);
+	border: var(--side-line) solid var(--side-line-color);
 	border-radius: var(--bfm-radius-lg);
 	background: var(--bfm-surface);
 	box-shadow: var(--bfm-shadow-1);
@@ -1567,7 +1571,7 @@ main.boxes.boot .box > :is(h2, .items-head):first-child,
 	padding: 0.5rem var(--bfm-box-pad);
 	border: solid var(--bfm-line);
 	border-width: 0 0 1px;
-	border-radius: var(--bfm-radius-lg) var(--bfm-radius-lg) 0 0;
+	border-radius: var(--side-in) var(--side-in) 0 0;
 	background: var(--bfm-surface-sunk);
 	font-size: var(--bfm-head-bar-size);
 	line-height: var(--bfm-line-height-tight);
@@ -1674,7 +1678,7 @@ main.boot > .access-cols:last-child
 	{
 	margin-top: calc(-1 * var(--bfm-box-pad));
 	border-top: 0;
-	border-radius: var(--bfm-radius-lg) var(--bfm-radius-lg) 0 0;
+	border-radius: var(--side-in) var(--side-in) 0 0;
 	}
 
 .access-main > :first-child:not(h2, section),
@@ -1739,7 +1743,7 @@ main.boot :is(.ptree, .due-list, .discussion-list, .file-list, .folder-list, .it
 
 main.boxes.boot .box > :is(.ptree, .due-list, .discussion-list, .file-list, .folder-list, .items):last-child > li:last-child
 	{
-	border-radius: 0 0 var(--bfm-radius-lg) var(--bfm-radius-lg);
+	border-radius: 0 0 var(--side-in) var(--side-in);
 	}
 
 main.boot :is(.ptree, .items) > .depth-1 { --row-in: 0.9rem; }
@@ -2280,23 +2284,27 @@ main.boot .items .tick
 		color: var(--bfm-note-ink);
 		}
 
+	/* The date, and Overdue under it, however many lines either or the title takes: a date of another year, or one with
+	   its time, takes two. */
+	main.boot .items .row-due
+		{
+		display: grid;
+		grid-row: 1 / 4;
+		grid-column: 9;
+		align-content: start;
+		justify-items: start;
+		}
+
 	.items .row-date
 		{
-		grid-row: 1 / 4;
-		grid-column: 9;
+		grid-row: 1;
+		grid-column: auto;
 		}
 
-	.items :is(.row-late, .row-label)
+	.items .row-late
 		{
-		grid-row: 1 / 4;
-		grid-column: 9;
-		justify-self: start;
-		margin: 1.7rem 0 0;   /* under the date, however many lines the title takes */
-		}
-
-	.items .row-label
-		{
-		display: inline-block;
+		grid-row: 2;
+		margin: 0.15rem 0 0;
 		}
 	}
 
@@ -2308,12 +2316,28 @@ main.boot .items .tick
 		grid-template-columns: 1.25rem var(--row-fold) 0.65rem minmax(0, max-content) minmax(0, max-content) minmax(0, max-content) minmax(0, 1fr) 10rem var(--row-when) 6rem var(--row-order);
 		}
 
+	main.boot .items .row-due
+		{
+		display: contents;
+		}
+
+	.items .row-date
+		{
+		grid-row: 1 / 4;
+		grid-column: 9;
+		}
+
+	.items .row-label
+		{
+		display: inline-block;
+		}
+
 	.items :is(.row-late, .row-label)
 		{
 		grid-row: 1;
 		grid-column: 10;
 		justify-self: end;
-		margin-top: 0.1rem;
+		margin: 0.1rem 0 0;
 		}
 	}
 
@@ -2370,7 +2394,7 @@ main.boot .box > .comment-form
 .boxes .box > :is(.quick-add, .file-form, .comment-form):last-child
 	{
 	margin-bottom: calc(-1 * var(--bfm-box-pad));
-	border-radius: 0 0 var(--bfm-radius-lg) var(--bfm-radius-lg);
+	border-radius: 0 0 var(--side-in) var(--side-in);
 	}
 
 .box > :is(.current-value, .hint) + :is(.quick-add, .file-form, .comment-form)

@@ -37,6 +37,9 @@ namespace Bfm\Core\Template;
  *     Any other stays as the theme wrote it. A theme with own-outline,
  *     own-marker, own-edge, own-stripe or own-patch (-2, -3), not named in
  *     "follows", gets settings()'s color of that name.
+ *   - a theme may say which of the four tints its page, and how strongly
+ *     (theme.json's "paper", LOOK Part 6d): a page of cream paper follows
+ *     the menu's cream, in Dark too. Otherwise a little of the header's.
  *   - what says good, late, a warning or a project's color never changes:
  *     where one could not be read on a new page, the page gives way.
  *
@@ -49,7 +52,7 @@ namespace Bfm\Core\Template;
 final class FourColors
 	{
 	/** Changed when what build() writes changes, so the address changes (SiteColors). */
-	public const VERSION = '1';
+	public const VERSION = '2';
 
 	/** The four, in the order they are kept and written. */
 	public const NAMES = ['header', 'menu', 'buttons', 'highlight'];
@@ -162,13 +165,14 @@ final class FourColors
 	 * @param array{0:string, 1:string, 2:string, 3:string} $four #rrggbb each
 	 * @param list<string> $sheets the theme's stylesheets as texts, in load order
 	 * @param array<string, list<string>> $follows theme.json's "follows": one of NAMES => settings without "--bfm-"
+	 * @param array{0:int, 1:float}|null $paper theme.json's "paper": which of the four tints the page, and how much
 	 * @return array{css:string, faults:list<string>, light:array<string,string>, dark:array<string,string>, moved:list<string>}
 	 */
-	public static function build(array $four, array $sheets, bool $dark, array $follows = []): array
+	public static function build(array $four, array $sheets, bool $dark, array $follows = [], ?array $paper = null): array
 		{
 		$merged = self::merged($sheets);
-		$light  = self::fit($four, $merged['light'], false, $follows);
-		$darkV  = $dark ? self::fit($four, $merged['dark'] + $merged['light'], true, $follows) : [];
+		$light  = self::fit($four, $merged['light'], false, $follows, $paper);
+		$darkV  = $dark ? self::fit($four, $merged['dark'] + $merged['light'], true, $follows, $paper) : [];
 		$css    = '/* The four colors ' . implode(' ', $four) . ' (header, menu, buttons, highlight), chosen on Access > Look (LOOK Part 6c).'
 			. " Made by core/Template/FourColors. */\n" . AccentStyle::sheet($light, $darkV);
 
@@ -330,13 +334,14 @@ final class FourColors
 	 *
 	 * @param array<string,string> $t the theme's settings in this look
 	 * @param array<string, list<string>> $follows
+	 * @param array{0:int, 1:float}|null $paper
 	 * @return array<string,string>
 	 */
-	private static function fit(array $four, array $t, bool $dark, array $follows): array
+	private static function fit(array $four, array $t, bool $dark, array $follows, ?array $paper): array
 		{
 		$onPage = self::onPage($t);
 		$soft   = array_map(static fn (string $n): string => $t['--bfm-' . $n], ['ok-soft', 'warn-soft', 'bad-soft', 'info-soft', 'note-bg']);
-		$o      = self::settings($four, $dark, null, self::depth($four, $t, $dark, $onPage, $soft), $soft);
+		$o      = self::patches($four, $dark, self::settings($four, $dark, $paper, self::depth($four, $t, $dark, $onPage, $soft, $paper), $soft), $t);
 
 		if ($onPage)
 			{
@@ -461,13 +466,44 @@ final class FourColors
 		}
 
 	/**
+	 * settings()'s three patches, the boxes a theme tints with the header's
+	 * color, the highlight and the buttons' color, made fit for a page: what
+	 * says late or on track reads on them too, and in Dark each is the box's
+	 * own depth in that hue (a part of the color laid over a dark box would
+	 * make it too pale for the links on it, and the patches all came out gray).
+	 *
+	 * @param array<string,string> $o
+	 * @param array<string,string> $t
+	 * @return array<string,string>
+	 */
+	private static function patches(array $four, bool $dark, array $o, array $t): array
+		{
+		$words = [$o['ink'], $o['link'], $o['ink-muted'], $t['--bfm-ok'], $t['--bfm-warn'], $t['--bfm-bad'], $t['--bfm-info']];
+
+		foreach (['patch' => $four[0], 'patch-2' => $four[3], 'patch-3' => $four[2]] as $name => $color)
+			{
+			$p = $dark ? self::hex(self::hsl($color)[0], 0.42 * min(1.0, self::vivid($color) / 0.5), self::hsl($o['surface'])[2]) : $o[$name];
+
+			for ($n = 0; $n < 40 && self::worst($p, $words) < self::READ - 0.05; $n++)
+				{
+				$p = $dark ? self::mix($p, '#000000', 0.06) : self::mix($p, $o['surface'], 0.1);
+				}
+
+			$o[$name] = $p;
+			}
+
+		return $o;
+		}
+
+	/**
 	 * What a theme's own depth puts in place of settings()'s standard.
 	 *
 	 * @param array<string,string> $t
 	 * @param list<string> $linksOn as settings()'s
+	 * @param array{0:int, 1:float}|null $paper
 	 * @return array<string,string>
 	 */
-	private static function depth(array $four, array $t, bool $dark, bool $onPage, array $linksOn): array
+	private static function depth(array $four, array $t, bool $dark, bool $onPage, array $linksOn, ?array $paper): array
 		{
 		$as = [];
 
@@ -475,10 +511,16 @@ final class FourColors
 			{
 			[$head, $menu] = self::inDark($four);
 
-			// The grounds as dark as the theme's, in the menu's hue; the header and the menu no darker than the theme's.
+			// A header near white would be a gray bar in Dark: it goes as dark as a pale menu does.
+			if (self::vivid($four[0]) < 0.12 && self::lum($four[0]) > 0.6)
+				{
+				$head = self::mix($four[0], '#000000', 0.84);
+				}
+
+			// The grounds as dark as the theme's, in the hue of what tints the page, or the menu's; the header and the menu no darker than the theme's.
 			foreach (['page' => '--bfm-bg', 'box' => '--bfm-surface', 'sunk' => '--bfm-surface-sunk'] as $k => $setting)
 				{
-				$as[$k] = self::tint($t[$setting], $four[1]);
+				$as[$k] = self::tint($t[$setting], $four[$paper[0] ?? 1]);
 				}
 
 			foreach (['header' => [$head, '--bfm-bar-bg', $four[0]], 'menu' => [$menu, '--bfm-menu-bg', $four[1]]] as $k => [$standard, $setting, $chosen])
@@ -491,15 +533,16 @@ final class FourColors
 		else
 			{
 			// The page as deep as the theme's where the header stands on it: nothing else shows the header's color there.
-			$as['page'] = self::mix('#ffffff', $four[0], 0.07);
+			[$tint, $much] = $paper === null ? [$four[0], 0.07] : [$four[$paper[0]], $paper[1]];
+			$as['page']    = self::mix('#ffffff', $tint, $much);
 
 			if ($onPage)
 				{
 				$want = self::hsl($t['--bfm-bg'])[2];
 
-				for ($x = 0.07; $x < 1.0 && self::hsl($as['page'])[2] > $want + 0.002; $x += 0.01)
+				for ($x = $much; $x < 1.0 && self::hsl($as['page'])[2] > $want + 0.002; $x += 0.01)
 					{
-					$as['page'] = self::mix('#ffffff', $four[0], $x);
+					$as['page'] = self::mix('#ffffff', $tint, $x);
 					}
 				}
 

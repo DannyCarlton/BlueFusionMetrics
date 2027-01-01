@@ -1,0 +1,241 @@
+/*
+ * OpenSchoolhouse: Marker, its shapes and lettering (LOOK Part 6d,
+ * 2027-01-01), over the "side" arrangement: heavy titles with a
+ * stroke of marker behind them, thin lines, dark buttons. For older
+ * students.
+ * No color is written here: every one is a setting (colors.css), so the
+ * style keeps its shape in any four colors. Copied into the theme by
+ * devstatus/scripts/look-p6-osh/gentheme.py; edit it there.
+ */
+
+@font-face
+	{
+	font-family: "Bitter";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/bitter/bitter-latin-ext-600-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Bitter";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/bitter/bitter-latin-600-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+@font-face
+	{
+	font-family: "Bitter";
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url("../vendor/bitter/bitter-latin-ext-700-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Bitter";
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url("../vendor/bitter/bitter-latin-700-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+:root
+	{
+	--bfm-font-head: "Bitter", Georgia, "Times New Roman", serif;
+	--bfm-h1: 2.25rem;
+	--bfm-radius-sm: 0.375rem;
+	--bfm-radius: 0.625rem;
+	--bfm-radius-lg: 0.875rem;
+	--bfm-head-bar-height: 3.1rem;
+	--bfm-head-bar-size: 1.25rem;
+	--bfm-side-bar-height: 2.75rem;
+	--bfm-side-bar-size: 1.0625rem;
+	--side-line-color: var(--bfm-line-strong);
+	}
+
+@media (max-width: 767.98px)
+	{
+	:root
+		{
+		--bfm-h1: 1.625rem;
+		}
+	}
+
+/* On a printed page there is nothing of this (print.css). */
+@media screen
+	{
+	h1,
+	h2
+		{
+		font-weight: 700;
+		}
+
+	/* Only titles are in the heavy lettering; what is pressed is in the page's own. */
+	.btn,
+	.nav-underline,
+	.site-bar,
+	.title-number
+		{
+		font-family: var(--bfm-font);
+		}
+
+	.btn,
+	.nav-underline .nav-link,
+	.nav-underline .nav-link.active,
+	.title-number
+		{
+		font-weight: 600;
+		}
+
+	/* ---- the header and the menu ---------------------------------------- */
+
+	.arranged-side .site-bar
+		{
+		border-bottom: 1px solid var(--bfm-line-strong);
+		}
+
+	.arranged-side .site-bar::after
+		{
+		content: none;
+		}
+
+	.site-bar .site-name
+		{
+		font-family: var(--bfm-font-head);
+		font-size: 1.1875rem;
+		font-weight: 700;
+		}
+
+	.side-item > a
+		{
+		border-left: 0;
+		border-radius: var(--bfm-radius);
+		}
+
+	/* The line you are on, with a tick of the marker beside it, which shows on any menu. */
+	.side-on > a,
+	.side-on > a:hover,
+	.side-sub a[aria-current]
+		{
+		background: var(--bfm-count-bg);
+		box-shadow: -4px 0 0 var(--bfm-mark);
+		color: var(--bfm-count-ink);
+		}
+
+	.side-on > .side-count:not(.notify-count),
+	.side-item.side-on > .side-fold > summary,
+	.side-item.side-on > .side-fold > summary:hover
+		{
+		z-index: 1;
+		color: var(--bfm-count-ink);
+		}
+
+	.side-sub a[aria-current]::after
+		{
+		content: none;
+		}
+
+	/* ---- the title ----------------------------------------------------- */
+
+	.title-tile
+		{
+		display: none;
+		}
+
+	/* The stroke lies behind each line of a long title. */
+	main.boot > :is(.page-title, .project-head) h1
+		{
+		display: block;
+		line-height: 1.3;
+		}
+
+	.title-words
+		{
+		padding: 0 0.2em;
+		background: linear-gradient(100deg, transparent 0.1em, var(--bfm-own-marker) 0.2em, var(--bfm-own-marker) calc(100% - 0.25em), transparent calc(100% - 0.12em)) 0 78% / 100% 56% no-repeat;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+		}
+
+	/* ---- boxes --------------------------------------------------------- */
+
+	.boxes .box,
+	.boxes .page-side > form
+		{
+		box-shadow: none;
+		}
+
+	main.boot > h2:not(.visually-hidden),
+	main.boot > section > h2:first-child:not(.visually-hidden),
+	.page-main > h2:not(.visually-hidden),
+	.page-main > section > h2:first-child:not(.visually-hidden),
+	main.boot .items-head,
+	main.boxes.boot .box > :is(h2, .items-head):first-child,
+	.box-loose > :first-child > h2:first-child
+		{
+		border-bottom-color: transparent;
+		background: none;
+		}
+
+	main.boxes.boot .box > :is(h2, .items-head):first-child + :not(.ptree, .due-list, .discussion-list, .file-list, .folder-list, .items, .feed, .table-responsive, .due-group, .comment-list, [hidden])
+		{
+		margin-top: calc(-0.6 * var(--bfm-box-pad));
+		}
+
+	main.boxes.boot .box > .items-head:first-child
+		{
+		padding-top: 1rem;
+		}
+
+	main.boot .due.box > h2
+		{
+		text-decoration: underline var(--bfm-own-marker) 0.45em;
+		text-decoration-skip-ink: none;
+		text-underline-offset: -0.25em;
+		}
+
+	.row-said .new-count,
+	main.boot .discussion-list .new-count
+		{
+		padding: 0 0.35em;
+		background: var(--bfm-own-marker);
+		color: var(--bfm-ink);
+		}
+
+	/* ---- small things -------------------------------------------------- */
+
+	.btn
+		{
+		--bs-btn-border-radius: 999px;
+		}
+
+	.btn-primary,
+	.btn-primary:is(:hover, :active, :focus-visible)
+		{
+		border-color: var(--bfm-ink);
+		border-radius: 999px;
+		background: var(--bfm-ink);
+		color: var(--bfm-surface);
+		}
+
+	.btn-primary .bi
+		{
+		box-sizing: content-box;
+		margin-block: -0.3rem;
+		margin-left: -0.5rem;
+		vertical-align: middle;
+		padding: 0.22rem;
+		border-radius: 50%;
+		background: var(--bfm-own-marker);
+		color: var(--bfm-ink);
+		}
+	}

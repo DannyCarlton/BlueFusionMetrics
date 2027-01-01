@@ -1,0 +1,328 @@
+/*
+ * OpenSchoolhouse: Library, its shapes and lettering (LOOK Part 6d,
+ * 2027-01-01), over the "side" arrangement: book lettering, thin
+ * double lines, square corners, a ribbon for the button that does the
+ * thing. The quiet one.
+ * No color is written here: every one is a setting (colors.css), so the
+ * style keeps its shape in any four colors. Copied into the theme by
+ * devstatus/scripts/look-p6-osh/gentheme.py; edit it there.
+ */
+
+@font-face
+	{
+	font-family: "Newsreader";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url("../vendor/newsreader/newsreader-latin-ext-500-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Newsreader";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url("../vendor/newsreader/newsreader-latin-500-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+@font-face
+	{
+	font-family: "Newsreader";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/newsreader/newsreader-latin-ext-600-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Newsreader";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/newsreader/newsreader-latin-600-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+:root
+	{
+	--bfm-font-head: "Newsreader", Georgia, "Times New Roman", serif;
+	--bfm-h1: 2.625rem;
+	--bfm-radius-sm: 0rem;
+	--bfm-radius: 0rem;
+	--bfm-radius-lg: 0rem;
+	--bfm-head-bar-height: 3.1rem;
+	--bfm-head-bar-size: 1.4375rem;
+	--bfm-side-bar-height: 2.75rem;
+	--bfm-side-bar-size: 1.25rem;
+	--side-gap: 1.5rem;
+	--side-head: 4.5rem;
+	--side-line: 4px;
+	--side-line-color: var(--bfm-line-strong);
+	}
+
+@media (max-width: 767.98px)
+	{
+	:root
+		{
+		--bfm-h1: 1.875rem;
+		--side-head: 3.75rem;
+		}
+	}
+
+/* On a printed page there is nothing of this (print.css). */
+@media screen
+	{
+	h1,
+	h2
+		{
+		font-weight: 500;
+		}
+
+	main.boot > :is(.page-title, .project-head) h1
+		{
+		line-height: 1.05;
+		}
+
+	/* ---- the header ---------------------------------------------------- */
+
+	.arranged-side .site-bar
+		{
+		padding-bottom: 5px;
+		font-size: 1.125rem;
+		}
+
+	.arranged-side .site-bar::after
+		{
+		bottom: 5px;
+		background: linear-gradient(var(--bfm-own-edge) 1px, transparent 1px 2px, var(--bfm-own-edge) 2px);
+		}
+
+	.site-bar .site-name
+		{
+		font-size: 1.5rem;
+		}
+
+	@media (max-width: 1199.98px)
+		{
+		.site-user-name span
+			{
+			max-width: 7rem;   /* the larger letters leave less room */
+			}
+		}
+
+	.site-bar .notify-count
+		{
+		border-radius: 0;
+		}
+
+	/* ---- the menu ------------------------------------------------------ */
+
+	.side-find > .switcher > :is(a, button),
+	.side-item > a,
+	.side-sub a,
+	.side-sub .nav-link
+		{
+		font-size: 1.125rem;
+		line-height: 1.25;
+		}
+
+	.side-part > summary,
+	.side-menu .access-group-name
+		{
+		font-size: 1.0625rem;
+		font-style: italic;
+		}
+
+	.side-count,
+	.side-next,
+	.side-me button
+		{
+		font-size: 1rem;
+		}
+
+	.side-menu .side-next-title,
+	.side-me-name
+		{
+		font-size: 1.125rem;
+		}
+
+	.side-me-what
+		{
+		font-size: 0.9375rem;
+		}
+
+	.side-next-where
+		{
+		font-size: 0.875rem;
+		}
+
+	.side-initials
+		{
+		border-radius: 0;
+		font-size: 1rem;
+		}
+
+	.side-item > a
+		{
+		border-left: 0;
+		}
+
+	/* The line you are on is underlined, as a title in a catalog. */
+	.side-on > a,
+	.side-sub a[aria-current]
+		{
+		background: none;
+		text-decoration: underline var(--bfm-mark) 2px;
+		text-underline-offset: 0.3em;
+		}
+
+	.side-on > a:hover,
+	.side-sub a[aria-current]:hover
+		{
+		background: var(--bfm-menu-here);
+		}
+
+	/* On the side the words of a menu's line are cut short: room for the line under them. */
+	.side-item > a .side-words
+		{
+		padding-bottom: 0.25em;
+		margin-bottom: -0.25em;
+		}
+
+	.side-sub a[aria-current]::after
+		{
+		content: none;
+		}
+
+	/* Each opened last is the back of a book. */
+	.side-sub .pcolor
+		{
+		width: 0.55rem;
+		height: 1.1rem;
+		border-radius: 0;
+		}
+
+	@supports selector(::details-content)
+		{
+		@media (min-width: 992px)
+			{
+			.side-menu
+				{
+				border-right: 4px double var(--bfm-line-strong);
+				}
+			}
+		}
+
+	/* ---- the title ----------------------------------------------------- */
+
+	.title-tile
+		{
+		border-radius: 0;
+		}
+
+	.title-number
+		{
+		border-radius: 0;
+		font-size: 1rem;
+		}
+
+	main.boot > :is(.page-title, .project-head):first-child + .nav-underline
+		{
+		font-size: 1.1875rem;
+		}
+
+	/* ---- boxes --------------------------------------------------------- */
+
+	main.boot:not(.boxes),
+	main.boot:not(.boxes) > :is(.page-title, .project-head):first-child::after,
+	main.boot:not(.boxes) > :is(.page-title, .project-head):first-child + .nav-underline::after,
+	.boxes .box,
+	.boxes .page-side > form
+		{
+		border-style: double;
+		box-shadow: none;
+		}
+
+	main.boot > h2:not(.visually-hidden),
+	main.boot > section > h2:first-child:not(.visually-hidden),
+	.page-main > h2:not(.visually-hidden),
+	.page-main > section > h2:first-child:not(.visually-hidden),
+	main.boot .items-head,
+	main.boxes.boot .box > :is(h2, .items-head):first-child,
+	.box-loose > :first-child > h2:first-child
+		{
+		border-bottom-color: var(--bfm-line-strong);
+		background: none;
+		}
+
+	main.boot :is(.pname, .ititle, .dtitle, .file-name, .folder-name),
+	main.boot .search-title a,
+	main.account .item-box .item-title
+		{
+		font-family: var(--bfm-font-head);
+		font-size: 1.125rem;
+		line-height: 1.35;
+		}
+
+	main.account .item-box .item-title
+		{
+		font-size: 1.75rem;
+		}
+
+	/* ---- small things -------------------------------------------------- */
+
+	:is(.badge, .tone),
+	main.boot .people-state .badge,
+	.row-late
+		{
+		border-radius: 0;
+		font-size: 0.9375rem;
+		line-height: 1.4;
+		}
+
+	.badge
+		{
+		--bs-badge-padding-y: 0.12rem;
+		}
+
+	:is(.table, .tag-table) > thead th
+		{
+		font-size: 1rem;
+		}
+
+	.btn
+		{
+		--bs-btn-padding-y: 0.35rem;
+		--bs-btn-font-size: 1.125rem;
+		--bs-btn-line-height: 1.35;
+		--bs-btn-border-radius: 0;
+		}
+
+	.btn-sm
+		{
+		--bs-btn-padding-y: 0.25rem;
+		--bs-btn-font-size: 1rem;
+		}
+
+	.btn-lg
+		{
+		--bs-btn-font-size: 1.3125rem;
+		}
+
+	/* A ribbon; whole again while it has the focus, whose line the cut would hide. */
+	.btn-primary:not(:focus-visible)
+		{
+		padding-right: calc(var(--bs-btn-padding-x) + 0.75rem);
+		clip-path: polygon(0 0, 100% 0, calc(100% - 0.7rem) 50%, 100% 100%, 0 100%);
+		}
+
+	.btn-primary:focus-visible
+		{
+		padding-right: calc(var(--bs-btn-padding-x) + 0.75rem);
+		}
+	}

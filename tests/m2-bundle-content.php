@@ -20,7 +20,7 @@ declare(strict_types=1);
  *           rows), the theme it was made for offered as "Use the
  *           OpenSchoolhouse look", ticked (M3 Part 8b); applied with every
  *           box ticked: both modules on, the content waiting, nothing of it
- *           made yet, the account's theme openschoolhouse with its Site log
+ *           made yet, the account's theme osh-storybook with its Site log
  *           line naming the bundle
  *   make    (Mia, the next request) the page says the site uses the theme
  *           and loads its stylesheet; it offers "Make the starting
@@ -102,8 +102,8 @@ const BC_LEARN    = 'zqbl';
 const BC_RECORDS  = 'zqbs';
 const BC_COURSE   = 'Getting started with OpenSchoolhouse';
 const BC_KEY      = 'content:getting-started.json';
-const BC_THEME    = 'openschoolhouse';
-const BC_LOOK     = 'theme:openschoolhouse';
+const BC_THEME    = 'osh-storybook';
+const BC_LOOK     = 'theme:osh-storybook';
 
 $stages = ['upload', 'make', 'again', 'remake', 'kit', 'kitmake', 'kid', 'look'];
 $mode   = (string) ($argv[1] ?? 'main');
@@ -443,7 +443,7 @@ if ($mode !== 'main')
 
 			$th = $r['theme'];
 			$check('upload: the theme it was made for, installed and passing, offered, ticked (none chosen; M3 Part 8b)',
-				$th['state'] === 'offer' && $th['wanted'] === BC_THEME && $th['title'] === 'OpenSchoolhouse' && $th['key'] === BC_LOOK
+				$th['state'] === 'offer' && $th['wanted'] === BC_THEME && $th['title'] === 'OpenSchoolhouse: Storybook' && $th['key'] === BC_LOOK
 				&& $th['tick'] === true && $th['stored'] === null && $th['here'] === 'default' && $th['hereTitle'] === 'BlueFusionMetrics'
 				&& $th['faults'] === [] && $r['nothing'] === false, json_encode($th));
 
@@ -451,10 +451,10 @@ if ($mode !== 'main')
 			$check('upload: the review page draws the line with its tick box, ticked, and the theme it was made for', $p['status'] === 200
 				&& str_contains($p['body'], 'name="apply[]" value="' . BC_KEY . '" checked')
 				&& str_contains($plain($p), BC_COURSE . ' Course Units 1, Lessons 3, Quizzes 1, Questions 10, Choices 40, Graded work 1')
-				&& str_contains($plain($p), 'Made for the OpenSchoolhouse theme; this site uses BlueFusionMetrics.')
+				&& str_contains($plain($p), 'Made for the OpenSchoolhouse: Storybook theme; this site uses BlueFusionMetrics.')
 				&& str_contains($plain($p), 'The ticked starting content is made next, on the page that follows.'), $text($p));
 			$check('upload: ... and "Use the OpenSchoolhouse look" under Look, ticked, in the apply form (M3 Part 8b)',
-				str_contains($p['body'], 'name="apply[]" value="' . BC_LOOK . '" checked') && str_contains($plain($p), 'Look Use the OpenSchoolhouse look')
+				str_contains($p['body'], 'name="apply[]" value="' . BC_LOOK . '" checked') && str_contains($plain($p), 'Look Use the OpenSchoolhouse: Storybook look')
 				&& !str_contains($plain($p), 'left unticked'), $text($p));
 
 			$keys = array_merge(array_column($r['changes'], 'key'), [BC_KEY, BC_LOOK]);
@@ -470,10 +470,10 @@ if ($mode !== 'main')
 			$chose   = $rows("SELECT details FROM activity_log WHERE account_id = ? AND action = 'setting.changed'"
 				. " AND JSON_UNQUOTE(JSON_EXTRACT(details, '$.setting')) = 'look.theme'", [$a]);
 			$cd      = json_decode((string) ($chose[0]['details'] ?? ''), true);
-			$check('upload: ... the look ticked: the account\'s theme is openschoolhouse, one Site log line naming the bundle, and the apply\'s line names it (M3 Part 8b)',
+			$check('upload: ... the look ticked: the account\'s theme is osh-storybook, one Site log line naming the bundle, and the apply\'s line names it (M3 Part 8b)',
 				($res['done']['theme'] ?? null) === BC_THEME && $one("SELECT setting_value FROM settings WHERE account_id = ? AND setting_key = 'look.theme'", [$a])
 				=== BC_THEME && count($chose) === 1 && ($cd['from'] ?? null) === 'default' && ($cd['to'] ?? null) === BC_THEME
-				&& ($cd['bundle'] ?? null) === 'OpenSchoolhouse 1.0.0'
+				&& ($cd['bundle'] ?? null) === 'OpenSchoolhouse 1.1.0'
 				&& (json_decode((string) ($applied[0]['details'] ?? ''), true)['theme'] ?? null) === BC_THEME
 				&& (json_decode((string) ($applied[0]['details'] ?? ''), true)['left'] ?? null) === 0,
 				json_encode($res['done']['theme'] ?? null) . ' ' . json_encode($chose) . ' ' . json_encode($applied));
@@ -487,8 +487,8 @@ if ($mode !== 'main')
 				&& str_contains($plain($p), 'The bundle was applied.') && str_contains($p['body'], '/admin/modules/bundle/' . $t . '/content"') && str_contains($p['body'], 'name="content[]" value="' . BC_KEY . '" checked')
 				&& str_contains($plain($p), 'Make the starting content') && !str_contains($p['body'], 'name="current_password"'), $text($p));
 			$check('make: ... the page says the site uses the OpenSchoolhouse theme, and loads its stylesheet after the default\'s (M3 Part 8b)',
-				str_contains($plain($p), 'Made for the OpenSchoolhouse theme, which this site uses.')
-				&& preg_match('~themes/default/css/app\.css.*themes/openschoolhouse/css/openschoolhouse\.css~s', $p['body']) === 1
+				str_contains($plain($p), 'Made for the OpenSchoolhouse: Storybook theme, which this site uses.')
+				&& preg_match('~themes/default/css/app\.css.*themes/osh-storybook/css/look\.css~s', $p['body']) === 1
 				&& !str_contains($p['body'], 'value="' . BC_LOOK . '"'), $text($p));
 
 			$p = $hit(static fn (): Response => modules_bundle_content($req('POST', '/admin/modules/bundle/' . $t . '/content', ['token' => $t],
@@ -657,7 +657,7 @@ if ($mode !== 'main')
 			$p = is_string($t) ? $hit(static fn (): Response => modules_bundle($req('GET', '/admin/modules/bundle/' . $t, ['token' => $t]), $deps)) : [];
 			$check('look: ... the page draws its tick box unticked, saying why, with the apply form', ($p['status'] ?? 0) === 200
 				&& str_contains($p['body'] ?? '', 'name="apply[]" value="' . BC_LOOK . '" >')
-				&& str_contains($plain($p), 'Use the OpenSchoolhouse look') && str_contains($plain($p), 'left unticked: an Owner chose BlueFusionMetrics on Access > Look')
+				&& str_contains($plain($p), 'Use the OpenSchoolhouse: Storybook look') && str_contains($plain($p), 'left unticked: an Owner chose BlueFusionMetrics on Access > Look')
 				&& str_contains($p['body'] ?? '', 'name="current_password"'), $text($p));
 
 			// A page drawn before the theme changed: its hash no longer matches.

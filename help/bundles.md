@@ -2,7 +2,7 @@
 
 A bundle sets up several modules at once: it adds or updates them, switches them on for this site, and sets the settings, words and suggested roles it names. It can also make starting content, such as a sample {project}. You see every change, each with a tick box, before anything happens. Only the site's Owner can apply one, on the [Modules](help:modules) page.
 
-The OpenSchoolhouse bundle (Learning, Homeschool Records, the offer to switch to the OpenSchoolhouse look, which already comes with BlueFusionMetrics, and a sample course "Getting started with OpenSchoolhouse") comes with BlueFusionMetrics: its zip is in the extras {=folder} of the download. Whoever put the site on the web can find it there and hand it to the Owner, or upload it themselves if they are the Owner.
+The OpenSchoolhouse bundle (Learning, Homeschool Records, the offer to switch to the look called OpenSchoolhouse: Storybook, which already comes with BlueFusionMetrics, and a sample course "Getting started with OpenSchoolhouse") comes with BlueFusionMetrics: its zip is in the extras {=folder} of the download. Whoever put the site on the web can find it there and hand it to the Owner, or upload it themselves if they are the Owner.
 
 ## To apply a bundle
 

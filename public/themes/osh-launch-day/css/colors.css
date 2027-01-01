@@ -1,0 +1,114 @@
+/*
+ * OpenSchoolhouse: Launch Day, its colors (LOOK Part 6d, 2027-01-01), worked out
+ * from its four (header #3aa6b9, menu #07303a, buttons #b64627, highlight #ffd166)
+ * as an Owner's own are (core/Template/FourColors). Written by
+ * devstatus/scripts/look-p6-osh/gentheme.py; never edited by hand. Its
+ * shapes and lettering are in look.css.
+ *
+ * Every setting is in all three blocks, the two dark ones the same; one
+ * beginning own- is this theme's own (core/Template/ThemeTokens).
+ */
+
+:root {
+  --bfm-bg: #f1f9fa;
+  --bfm-surface: #ffffff;
+  --bfm-surface-sunk: #edf7f9;
+  --bfm-ink: #1a2127;
+  --bfm-ink-muted: #59626d;
+  --bfm-line: #cde1e4;
+  --bfm-line-strong: #97b5bb;
+  --bfm-link: #b64627;
+  --bfm-link-hover: #7f311b;
+  --bfm-focus: #b64627;
+  --bfm-accent: #b64627;
+  --bfm-accent-ink: #ffffff;
+  --bfm-bar-bg: #f1f9fa;
+  --bfm-bar-link-hover: #7f311b;
+  --bfm-bar-link: #1a2127;
+  --bfm-bar-ink: #1a2127;
+  --bfm-bar-muted: #59626d;
+  --bfm-bar-line: #cde1e4;
+  --bfm-menu-bg: #07303a;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-link: #ffffff;
+  --bfm-menu-ink: #ffffff;
+  --bfm-menu-muted: #b0bdc0;
+  --bfm-menu-line: #3e5e65;
+  --bfm-menu-here: #274b54;
+  --bfm-mark: #ffd166;
+  --bfm-count-bg: #ffd166;
+  --bfm-count-ink: #241d0e;
+  --bfm-own-patch: #dff1f4;
+  --bfm-own-patch-2: #ffecbf;
+  --bfm-own-patch-3: #f8ede9;
+}
+
+:root[data-bs-theme="dark"] {
+  --bfm-bg: #0c181a;
+  --bfm-surface: #182a2d;
+  --bfm-surface-sunk: #21373b;
+  --bfm-ink: #eef1f5;
+  --bfm-ink-muted: #a9b2be;
+  --bfm-line: #374b4f;
+  --bfm-line-strong: #5b6b6e;
+  --bfm-link: #e0866d;
+  --bfm-link-hover: #e9aa99;
+  --bfm-focus: #e0866d;
+  --bfm-accent: #e0866d;
+  --bfm-accent-ink: #1f130f;
+  --bfm-bar-bg: #0c181a;
+  --bfm-bar-link-hover: #e9aa99;
+  --bfm-bar-link: #eef1f5;
+  --bfm-bar-ink: #eef1f5;
+  --bfm-bar-muted: #a9b2be;
+  --bfm-bar-line: #374b4f;
+  --bfm-menu-bg: #020e11;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-link: #ffffff;
+  --bfm-menu-ink: #ffffff;
+  --bfm-menu-muted: #aeb2b3;
+  --bfm-menu-line: #3a4345;
+  --bfm-menu-here: #232d30;
+  --bfm-mark: #ffd166;
+  --bfm-count-bg: #ffd166;
+  --bfm-count-ink: #241d0e;
+  --bfm-own-patch: #142d31;
+  --bfm-own-patch-2: #312814;
+  --bfm-own-patch-3: #311a14;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) {
+    --bfm-bg: #0c181a;
+    --bfm-surface: #182a2d;
+    --bfm-surface-sunk: #21373b;
+    --bfm-ink: #eef1f5;
+    --bfm-ink-muted: #a9b2be;
+    --bfm-line: #374b4f;
+    --bfm-line-strong: #5b6b6e;
+    --bfm-link: #e0866d;
+    --bfm-link-hover: #e9aa99;
+    --bfm-focus: #e0866d;
+    --bfm-accent: #e0866d;
+    --bfm-accent-ink: #1f130f;
+    --bfm-bar-bg: #0c181a;
+    --bfm-bar-link-hover: #e9aa99;
+    --bfm-bar-link: #eef1f5;
+    --bfm-bar-ink: #eef1f5;
+    --bfm-bar-muted: #a9b2be;
+    --bfm-bar-line: #374b4f;
+    --bfm-menu-bg: #020e11;
+    --bfm-menu-link-hover: #ffffff;
+    --bfm-menu-link: #ffffff;
+    --bfm-menu-ink: #ffffff;
+    --bfm-menu-muted: #aeb2b3;
+    --bfm-menu-line: #3a4345;
+    --bfm-menu-here: #232d30;
+    --bfm-mark: #ffd166;
+    --bfm-count-bg: #ffd166;
+    --bfm-count-ink: #241d0e;
+    --bfm-own-patch: #142d31;
+    --bfm-own-patch-2: #312814;
+    --bfm-own-patch-3: #311a14;
+  }
+}

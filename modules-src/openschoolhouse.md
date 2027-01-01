@@ -10,6 +10,15 @@ as each module's own zip would hold them. An Owner uploads that zip under
 The build spec is M2-P9-QUESTIONS-PROPOSED.md's Answers (Danny 2026-11-25
 07:55, all A) and its "Done either way"; the steps are M2-BUILDPLAN.md Part 9.
 
+## 1.1.0 (LOOK Part 6d, 2027-01-01)
+
+- `theme` is osh-storybook, "OpenSchoolhouse: Storybook", the first of the six
+  styles that come with 1.4.0 (LOOK-Q24 A, Q26 B). The red theme,
+  openschoolhouse, stays installed, and a site that uses it keeps it: where an
+  Owner has chosen a theme, the line is offered unticked (M3 Part 8b). On a
+  site older than 1.4.0 the page says the theme is not there. Nothing else
+  changed.
+
 ## 1.0.0 (M2 Part 9 step 9c, 2026-11-25)
 
 - **bundle.json:** name "OpenSchoolhouse", version 1.0.0, `theme`

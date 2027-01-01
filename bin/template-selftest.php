@@ -459,6 +459,13 @@ try
 		'follows a fifth color'     => [['follows' => ['footer' => ['own-pill']]] + $good, '`follows` must be an object'],
 		'follows, a standard name'  => [['follows' => ['menu' => ['menu-bg']]] + $good, '`follows` must be an object'],
 		'follows, a name twice'     => [['follows' => ['menu' => ['own-pill'], 'buttons' => ['own-pill']]] + $good, '`follows` must be an object'],
+		'colors, three of four'     => [['colors' => ['header' => '#4db8f0', 'menu' => '#ffe7a3', 'buttons' => '#d0432c']] + $good, '`colors` must be an object giving each'],
+		'colors, a fifth'           => [['colors' => ['header' => '#4db8f0', 'menu' => '#ffe7a3', 'buttons' => '#d0432c', 'highlight' => '#ffc93c', 'footer' => '#ffffff']] + $good, '`colors` must be an object giving each'],
+		'colors, one by its name'   => [['colors' => ['header' => 'skyblue', 'menu' => '#ffe7a3', 'buttons' => '#d0432c', 'highlight' => '#ffc93c']] + $good, '`colors` must be an object giving each'],
+		'paper of two colors'       => [['paper' => ['header' => 0.1, 'menu' => 0.1]] + $good, '`paper` must be an object naming one'],
+		'paper of a fifth color'    => [['paper' => ['footer' => 0.1]] + $good, '`paper` must be an object naming one'],
+		'paper more than all'       => [['paper' => ['menu' => 1.5]] + $good, '`paper` must be an object naming one'],
+		'paper of nothing'          => [['paper' => ['menu' => 0]] + $good, '`paper` must be an object naming one'],
 		];
 
 	foreach ($cases as $label => [$data, $phrase])
@@ -470,6 +477,11 @@ try
 	$ok = ThemeManifest::read((string) json_encode(['picture' => 'picture.png', 'scripts' => ['js/x.js']] + $good), 'zqcolors', $pub, $coreVersion);
 	$check('theme.json takes a PNG picture and a script', $ok['manifest'] !== null && $ok['manifest']->picture === 'picture.png'
 		&& $ok['manifest']->scripts === ['js/x.js'], implode(' | ', $ok['faults']));
+
+	$ok = ThemeManifest::read((string) json_encode(['colors' => ['highlight' => '#FFC93C', 'header' => '#4db8f0', 'menu' => '#ffe7a3', 'buttons' => '#d0432c'], 'paper' => ['menu' => 0.42]] + $good), 'zqcolors', $pub, $coreVersion);
+	$check('theme.json takes the four colors the theme was drawn in, in any order, and the one that tints the page (LOOK Part 6d); without them, none', $ok['manifest'] !== null
+		&& $ok['manifest']->colors === ['#4db8f0', '#ffe7a3', '#d0432c', '#ffc93c'] && $ok['manifest']->paper === [1, 0.42]
+		&& ThemeManifest::read((string) json_encode($good), 'zqcolors', $pub, $coreVersion)['manifest']?->colors === null, implode(' | ', $ok['faults']));
 
 	$bom = ThemeManifest::read("\u{FEFF}" . json_encode($good), 'zqcolors', $pub, $coreVersion);
 	$check('theme.json may start with a byte-order mark', $bom['manifest'] !== null, implode(' | ', $bom['faults']));
@@ -1025,6 +1037,25 @@ try
 		&& array_keys($b['light']) === array_keys($b['dark']) && $b['dark'] === $b['device'] && $f === [], implode(' | ', array_merge($m['faults'], $f)));
 	$check('the blue-fusion theme: no color outside its settings, and none of its own names but shades and own-', array_merge(...array_map([ThemeTokens::class, 'strayColors'], $own)) === []
 		&& array_filter(array_diff(array_keys($b['light']), ThemeTokens::COLORS), static fn (string $n): bool => preg_match('/\A--bfm-(?:own-[a-z-]+(?:-[2-9])?|[a-z-]+-[2-9])\z/', $n) !== 1) === []);
+	// OpenSchoolhouse's six styles (LOOK Part 6d): each its own colors, shapes and lettering.
+	$six = ['osh-storybook' => 'Storybook', 'osh-launch-day' => 'Launch Day', 'osh-notebook' => 'Notebook', 'osh-patchwork' => 'Patchwork', 'osh-marker' => 'Marker', 'osh-library' => 'Library'];
+	foreach ($six as $name => $title)
+		{
+		$m    = ThemeManifest::load($base, $name, $coreVersion);
+		$pubd = $base . '/public/themes/' . $name;
+		$own  = $m['manifest'] === null ? [] : array_map(static fn (string $f): string => (string) file_get_contents($pubd . '/' . $f), $m['manifest']->styles);
+		$f    = ThemeTokens::check(array_merge($sideSheets, $own), true, count($sideSheets));
+		$b    = ThemeTokens::blocks($own[0] ?? '');
+		$check('the ' . $name . ' theme: no templates or scripts, menu at the left, its four colors named, the same settings in all three blocks, no stray color, light and dark read', $m['manifest'] !== null
+			&& $m['manifest']->title === 'OpenSchoolhouse: ' . $title && $m['manifest']->arrangement === 'side' && $m['manifest']->colors !== null && $m['manifest']->scripts === []
+			&& !is_dir($base . '/themes/' . $name . '/templates') && array_keys($b['light']) === array_keys($b['dark']) && $b['dark'] === $b['device']
+			&& array_merge(...array_map([ThemeTokens::class, 'strayColors'], $own)) === [] && $f === [], implode(' | ', array_merge($m['faults'], $f)));
+		preg_match_all('~url\("([^"]+)"\)~', $own[1] ?? '', $fonts);
+		$gone = array_filter($fonts[1], static fn (string $u): bool => !str_starts_with($u, '../vendor/') || !is_file($pubd . '/css/' . $u));
+		$check('the ' . $name . ' theme: its lettering is beside it, with its licence, and it loads nothing else', count($fonts[1]) >= 2 && $gone === [] && count(glob($pubd . '/vendor/*/OFL.txt') ?: []) === 1
+			&& count(glob($pubd . '/vendor/*/*.woff2') ?: []) === count($fonts[1]), implode(', ', $gone));
+		}
+
 	$op = static fn (string ...$names): array => array_map(static fn (array $p): string => substr($p[0], 6) . ' on ' . substr($p[1], 6), ThemeTokens::ownPairs($names));
 	$check('own settings: another shade of a background is held to all that is read on it', in_array('ink-muted on surface-2', $op('--bfm-surface-2'), true)
 		&& in_array('accent-ink on accent-3', $op('--bfm-accent-3'), true) && $op('--bfm-space-2', '--bfm-line-2') === []);
@@ -1390,15 +1421,15 @@ try
 	$hard = [['#777777', '#808080', '#767676', '#7f7f7f'], ['#ff0000', '#00ff00', '#0000ff', '#ffff00'], ['#ffff00', '#ffffff', '#ffff00', '#ffffff'], ['#000000', '#000000', '#000000', '#000000'],
 		['#ffffff', '#ffffff', '#ffffff', '#ffffff'], ['#00ffff', '#ff00ff', '#888888', '#101010']];
 	$fourOn = [];
-	foreach (['blue-fusion', 'navy', 'midnight', 'navy-blue'] as $name)
+	foreach (array_merge(['blue-fusion', 'navy', 'midnight', 'navy-blue'], array_keys($six)) as $name)
 		{
 		$m      = ThemeManifest::load($base, $name, $coreVersion)['manifest'];
 		$sheets = array_merge($sideSheets, array_map(static fn (string $f): string => (string) file_get_contents($base . '/public/themes/' . $name . '/' . $f), $m === null ? [] : $m->styles));
-		$fourOn[$name] = [$sheets, $m->follows ?? []];
+		$fourOn[$name] = [$sheets, $m->follows ?? [], $m?->paper, $m?->colors];
 		$bad    = [];
-		foreach (array_merge(array_values($ready), $hard, [FourColors::ofTheme($sheets)]) as $cs)
+		foreach (array_merge(array_values($ready), $hard, [$m->colors ?? FourColors::ofTheme($sheets)]) as $cs)
 			{
-			$x  = FourColors::build($cs, $sheets, true, $m->follows ?? []);
+			$x  = FourColors::build($cs, $sheets, true, $m->follows ?? [], $m?->paper);
 			$xb = ThemeTokens::blocks($x['css']);
 			if ($x['faults'] !== [] || $xb['dark'] !== $xb['device'] || array_keys($xb['light']) !== array_keys($xb['dark']) || preg_match_all('~\{~', $x['css']) !== 4)
 				{
@@ -1444,6 +1475,55 @@ try
 	$ex    = FourColors::build($ready['Sunshine'], array_merge($nvSheets, [$extra]), true, []);
 	$check('a theme with an outline, a marker or patches of its own gets the ones worked out', $ex['faults'] === [] && isset($ex['light']['--bfm-own-outline'], $ex['light']['--bfm-own-marker'], $ex['light']['--bfm-own-patch'], $ex['light']['--bfm-own-patch-2'])
 		&& !isset($ex['light']['--bfm-own-stripe']) && $ex['light']['--bfm-own-outline'] !== '#112233', implode(' | ', $ex['faults']));
+	// What the styles add (LOOK Part 6d): the page's tint, the patches, the theme's own four.
+	$off = [];
+	$low = [];
+	foreach (array_keys($six) as $name)
+		{
+		[$ss, , $sp, $sc] = $fourOn[$name];
+		$sb = ThemeTokens::blocks($ss[count($sideSheets)]);
+		$x  = FourColors::build($sc ?? $hard[0], $ss, true, [], $sp);
+		foreach ($x['light'] as $n => $v)
+			{
+			if (($sb['light'][$n] ?? null) !== $v)
+				{
+				$off[] = $name . ' ' . $n;
+				}
+			}
+		if ($x['moved'] !== [])
+			{
+			$off[] = $name . ' moved';
+			}
+		foreach (array_merge(array_values($ready), $hard) as $cs)
+			{
+			$x = FourColors::build($cs, $ss, true, [], $sp);
+			foreach ([$x['light'] + ThemeTokens::blocks(implode("\n", $ss))['light'], $x['dark'] + ThemeTokens::blocks(implode("\n", $ss))['dark']] as $v)
+				{
+				foreach (['--bfm-own-patch', '--bfm-own-patch-2', '--bfm-own-patch-3'] as $p)
+					{
+					foreach (isset($v[$p]) ? ['ink', 'ink-muted', 'link', 'ok', 'warn', 'bad', 'info'] : [] as $w)
+						{
+						if (ThemeTokens::ratio(ThemeTokens::rgba($v['--bfm-' . $w]), ThemeTokens::rgba($v[$p])) < ThemeTokens::TEXT)
+							{
+							$low[] = $name . ' ' . implode(' ', $cs) . ' ' . $w . ' on ' . $p;
+							}
+						}
+					}
+				}
+			}
+		}
+	$check('each of the six styles is what its own four colors make, with none of them moved', $off === [], implode(', ', array_slice($off, 0, 6)));
+	$check('on a style\'s patches every word reads, what says late or on track too, in every ready-made and hard set, light and dark', $low === [], implode(' | ', array_slice($low, 0, 4)));
+	[$lbSheets, , $lbPaper] = $fourOn['osh-library'];
+	$lb = FourColors::build($ready['Sunshine'], $lbSheets, true, [], $lbPaper);
+	$lp = FourColors::build($ready['Sunshine'], $lbSheets, true);
+	$check('"paper": the page takes the color named, as strongly as the theme says, and its hue in Dark; without it, a little of the header\'s', $lb['light']['--bfm-bg'] !== $lp['light']['--bfm-bg']
+		&& $light($lb['light']['--bfm-bg']) < $light($lp['light']['--bfm-bg']) && abs(AccentStyle::hsl($lb['light']['--bfm-bg'])[0] - AccentStyle::hsl('#236c16')[0]) < 0.02, json_encode([$lb['light']['--bfm-bg'], $lp['light']['--bfm-bg']]));
+	$la = new ThemeAssets($base, 'osh-library', $coreVersion);
+	$check('the theme in use gives its four and its paper to the pages; one that names none, neither', $la->colors() === $fourOn['osh-library'][3] && $la->paper() === [1, 0.42]
+		&& (new ThemeAssets($base, 'navy', $coreVersion))->colors() === null && (new ThemeAssets($base, 'navy', $coreVersion))->paper() === null && str_contains($la->stamp(), 'paper 1 0.42'));
+	$pale = FourColors::build(['#f3effc', '#241a4d', '#5b3fd6', '#ffd23f'], $nvSheets, true);
+	$check('a header near white is no gray bar in Dark', $light($pale['dark']['--bfm-bar-bg']) < 0.2, $pale['dark']['--bfm-bar-bg']);
 	$check('own settings refused: a mark on the menu too faint on it (--bfm-own-menu-...); a see-through light there passes', str_contains($sideCase($inAll('--bfm-own-menu-icon:#3a4a66;')), '--bfm-own-menu-icon #3a4a66 on --bfm-menu-')
 		&& $sideCase($inAll('--bfm-own-menu-gloss:#ffffff26;')) === '');
 	$check('theme.json takes "follows"; the theme in use gives it to the pages', (new ThemeAssets($base, 'blue-fusion', $coreVersion))->follows() === $bfFollows && isset($bfFollows['buttons']) && (new ThemeAssets($base, 'navy', $coreVersion))->follows() === []);

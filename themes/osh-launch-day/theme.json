@@ -1,0 +1,14 @@
+{
+	"name": "osh-launch-day",
+	"title": "OpenSchoolhouse: Launch Day",
+	"version": "1.0.0",
+	"description": "For a schoolhouse: a dark rounded menu and big flat blocks of color, in letters made to be easy to read.",
+	"author": "Carlton Web Development",
+	"licence": "Apache-2.0",
+	"needs": "1.3.1",
+	"styles": ["css/colors.css", "css/look.css"],
+	"dark": true,
+	"arrangement": "side",
+	"colors": {"header": "#3aa6b9", "menu": "#07303a", "buttons": "#b64627", "highlight": "#ffd166"},
+	"paper": {"header": 0.07}
+}

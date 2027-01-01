@@ -10,6 +10,18 @@
 
 Every page uses it at once. New themes are not added on this page: you, or your technical helper, copy them onto your host (see [Adding a theme or a module by {=folder}](help:themes-modules)). Each is checked before it can be chosen: one marked **Faulty** lists what is wrong and cannot be chosen until that is fixed. If the theme in use goes missing or faulty, pages use the standard look and the page says so.
 
+The names that begin with **OpenSchoolhouse** are made for a school:
+
+- **OpenSchoolhouse: Storybook**: thick outlines and a string of pennants, like a picture book.
+- **OpenSchoolhouse: Launch Day**: big flat blocks of color, in letters made to be easy to read.
+- **OpenSchoolhouse: Notebook**: squared paper and handwritten titles.
+- **OpenSchoolhouse: Patchwork**: stitched edges, like a quilt.
+- **OpenSchoolhouse: Marker**: heavy titles with a marker stroke, for older students.
+- **OpenSchoolhouse: Library**: cream paper and book letters. The quiet one.
+- **OpenSchoolhouse**: a red bar along the top.
+
+The first six take four colors of your own choosing (see "To choose your own colors" below), so you can keep the style and change its colors.
+
 ## To add or change the logo
 
 The logo is shown in the top bar of every page, before the site's name, and at the top of printed pages.

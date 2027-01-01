@@ -60,6 +60,12 @@ final class ThemeAssets
 	/** @var array<string, list<string>> theme.json's "follows" of the theme whose styles load last (LOOK Part 6c) */
 	private array $follows = [];
 
+	/** @var array{0:string, 1:string, 2:string, 3:string}|null theme.json's "colors" of that theme (LOOK Part 6d) */
+	private ?array $colors = null;
+
+	/** @var array{0:int, 1:float}|null theme.json's "paper" of that theme (LOOK Part 6d) */
+	private ?array $paper = null;
+
 	/**
 	 * @param string|(\Closure(): string) $activeTheme the theme's name, or (M3 Part 6a) a closure asked on first use
 	 * @param (\Closure(string): void)|null $warn where a faulty active theme is reported
@@ -119,6 +125,8 @@ final class ThemeAssets
 		$this->arrangement = $last->arrangement;
 		$this->starts      = $last->starts;
 		$this->follows     = $last->follows;
+		$this->colors      = $last->colors;
+		$this->paper       = $last->paper;
 
 		foreach ($themes as $m)
 			{
@@ -201,6 +209,32 @@ final class ThemeAssets
 		}
 
 	/**
+	 * The four colors the theme in use was drawn in, or null when it does not
+	 * say (LOOK Part 6d: theme.json's "colors").
+	 *
+	 * @return array{0:string, 1:string, 2:string, 3:string}|null
+	 */
+	public function colors(): ?array
+		{
+		$this->lists();
+
+		return $this->colors;
+		}
+
+	/**
+	 * Which of the four colors tints the page, and how much, or null when the
+	 * theme does not say (LOOK Part 6d: theme.json's "paper").
+	 *
+	 * @return array{0:int, 1:float}|null
+	 */
+	public function paper(): ?array
+		{
+		$this->lists();
+
+		return $this->paper;
+		}
+
+	/**
 	 * The stylesheets of the theme in use as texts, in load order: what an
 	 * Owner's own color or colors are worked out from and checked on.
 	 *
@@ -231,6 +265,11 @@ final class ThemeAssets
 		if ($this->follows !== [])
 			{
 			$parts[] = (string) json_encode($this->follows);
+			}
+
+		if ($this->paper !== null)
+			{
+			$parts[] = 'paper ' . implode(' ', $this->paper);
 			}
 
 		return implode("\n", $parts);

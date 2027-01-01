@@ -31,6 +31,13 @@ namespace Bfm\Core\Template;
  *     "follows":     {"buttons": ["own-pill"]}     optional: which of an Owner's four colors (FourColors::NAMES)
  *                                               each of the theme's own color settings goes with (LOOK Part
  *                                               6c); one not named keeps the color the theme gave it
+ *     "colors":      {"header": "#4db8f0", ...}   optional: the four colors the theme was drawn in, all of
+ *                                               FourColors::NAMES, where an Owner's own start from (LOOK
+ *                                               Part 6d); left out, worked out from its settings, where a
+ *                                               mark may have been made darker to be seen
+ *     "paper":       {"menu": 0.4}              optional: which of the four tints the page, and how strongly,
+ *                                               more than 0 to 1 (LOOK Part 6d); left out, a little of the
+ *                                               header's color
  *   }
  *
  * Every file named lies inside public/themes/<name>/: a path is lower-case
@@ -46,7 +53,7 @@ final class ThemeManifest
 	{
 	public const FILE = 'theme.json';
 
-	public const FIELDS = ['name', 'title', 'version', 'description', 'author', 'licence', 'needs', 'styles', 'scripts', 'dark', 'starts', 'picture', 'arrangement', 'follows'];
+	public const FIELDS = ['name', 'title', 'version', 'description', 'author', 'licence', 'needs', 'styles', 'scripts', 'dark', 'starts', 'picture', 'arrangement', 'follows', 'colors', 'paper'];
 
 	/**
 	 * The arrangements core has (LOOK Part 2, 2026-12-29), the first the one a
@@ -81,6 +88,8 @@ final class ThemeManifest
 	 * @param list<string> $styles  paths under public/themes/<name>/
 	 * @param list<string> $scripts paths under public/themes/<name>/
 	 * @param array<string, list<string>> $follows one of FourColors::NAMES => settings without "--bfm-"
+	 * @param array{0:string, 1:string, 2:string, 3:string}|null $colors the theme's own four, in FourColors::NAMES's order
+	 * @param array{0:int, 1:float}|null $paper which of the four (its place in FourColors::NAMES) tints the page, and how much
 	 */
 	private function __construct(
 		public readonly string $name,
@@ -97,6 +106,8 @@ final class ThemeManifest
 		public readonly string $arrangement,
 		public readonly string $starts,
 		public readonly array $follows,
+		public readonly ?array $colors,
+		public readonly ?array $paper,
 	)
 		{
 		}
@@ -355,6 +366,40 @@ final class ThemeManifest
 				}
 			}
 
+		// ------------------------------------------------------------ colors
+		$colors = null;
+
+		if (array_key_exists('colors', $data))
+			{
+			$raw    = $data['colors'] instanceof \stdClass ? get_object_vars($data['colors']) : [];
+			$colors = count($raw) === count(FourColors::NAMES) && array_diff(FourColors::NAMES, array_keys($raw)) === [] ? FourColors::normalize($raw) : null;
+
+			if ($colors === null)
+				{
+				$faults[] = '`colors` must be an object giving each of "' . implode('", "', FourColors::NAMES) . '" a color written #rrggbb: the four the theme was drawn in.';
+				}
+			}
+
+		// ------------------------------------------------------------- paper
+		$paper = null;
+
+		if (array_key_exists('paper', $data))
+			{
+			$raw   = $data['paper'] instanceof \stdClass ? get_object_vars($data['paper']) : [];
+			$which = array_search((string) array_key_first($raw), FourColors::NAMES, true);
+			$much  = reset($raw);
+
+			if (count($raw) === 1 && $which !== false && (is_int($much) || is_float($much)) && $much > 0 && $much <= 1)
+				{
+				$paper = [$which, (float) $much];
+				}
+			else
+				{
+				$faults[] = '`paper` must be an object naming one of "' . implode('", "', FourColors::NAMES) . '", the color that tints the page,'
+					. ' and how strongly, a number more than 0 and at most 1: {"menu": 0.4}.';
+				}
+			}
+
 		if ($faults !== [])
 			{
 			return ['manifest' => null, 'faults' => $faults];
@@ -375,6 +420,8 @@ final class ThemeManifest
 			(string) $arrangement,
 			(string) $starts,
 			$follows,
+			$colors,
+			$paper,
 		), 'faults' => []];
 		}
 

@@ -1,0 +1,111 @@
+/*
+ * OpenSchoolhouse: Notebook, its colors (LOOK Part 6d, 2027-01-01), worked out
+ * from its four (header #b9c5ff, menu #fff3bf, buttons #3f51c7, highlight #ffd84d)
+ * as an Owner's own are (core/Template/FourColors). Written by
+ * devstatus/scripts/look-p6-osh/gentheme.py; never edited by hand. Its
+ * shapes and lettering are in look.css.
+ *
+ * Every setting is in all three blocks, the two dark ones the same; one
+ * beginning own- is this theme's own (core/Template/ThemeTokens).
+ */
+
+:root {
+  --bfm-bg: #fffdf5;
+  --bfm-surface: #ffffff;
+  --bfm-surface-sunk: #f9faff;
+  --bfm-ink: #292d2f;
+  --bfm-ink-muted: #59626d;
+  --bfm-line: #e4e6f1;
+  --bfm-line-strong: #bbbecf;
+  --bfm-link: #3f51c7;
+  --bfm-link-hover: #2c398b;
+  --bfm-focus: #3f51c7;
+  --bfm-accent: #3f51c7;
+  --bfm-accent-ink: #ffffff;
+  --bfm-bar-bg: #b9c5ff;
+  --bfm-bar-link-hover: #1a1c24;
+  --bfm-bar-link: #1a1c24;
+  --bfm-bar-ink: #1a1c24;
+  --bfm-bar-muted: #3d4154;
+  --bfm-bar-line: #96a0cf;
+  --bfm-menu-bg: #fff3bf;
+  --bfm-menu-link-hover: #24221b;
+  --bfm-menu-link: #24221b;
+  --bfm-menu-ink: #24221b;
+  --bfm-menu-muted: #625d49;
+  --bfm-menu-line: #cfc59b;
+  --bfm-menu-here: #e3d8aa;
+  --bfm-mark: #847231;
+  --bfm-count-bg: #3f51c7;
+  --bfm-count-ink: #ffffff;
+  --bfm-own-outline: #323535;
+  --bfm-own-patch-2: #ffefb4;
+}
+
+:root[data-bs-theme="dark"] {
+  --bfm-bg: #1a1916;
+  --bfm-surface: #282722;
+  --bfm-surface-sunk: #33322c;
+  --bfm-ink: #eef1f5;
+  --bfm-ink-muted: #a9b2be;
+  --bfm-line: #474741;
+  --bfm-line-strong: #686763;
+  --bfm-link: #8e99de;
+  --bfm-link-hover: #b0b8e8;
+  --bfm-focus: #8e99de;
+  --bfm-accent: #8e99de;
+  --bfm-accent-ink: #14151f;
+  --bfm-bar-bg: #464b61;
+  --bfm-bar-link-hover: #ffffff;
+  --bfm-bar-link: #ffffff;
+  --bfm-bar-ink: #ffffff;
+  --bfm-bar-muted: #e0e1e4;
+  --bfm-bar-line: #6f7384;
+  --bfm-menu-bg: #29271f;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-link: #ffffff;
+  --bfm-menu-ink: #ffffff;
+  --bfm-menu-muted: #bbbab7;
+  --bfm-menu-line: #585750;
+  --bfm-menu-here: #45433c;
+  --bfm-mark: #ffd84d;
+  --bfm-count-bg: #ffd84d;
+  --bfm-count-ink: #241e0b;
+  --bfm-own-outline: #82827f;
+  --bfm-own-patch-2: #352e15;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) {
+    --bfm-bg: #1a1916;
+    --bfm-surface: #282722;
+    --bfm-surface-sunk: #33322c;
+    --bfm-ink: #eef1f5;
+    --bfm-ink-muted: #a9b2be;
+    --bfm-line: #474741;
+    --bfm-line-strong: #686763;
+    --bfm-link: #8e99de;
+    --bfm-link-hover: #b0b8e8;
+    --bfm-focus: #8e99de;
+    --bfm-accent: #8e99de;
+    --bfm-accent-ink: #14151f;
+    --bfm-bar-bg: #464b61;
+    --bfm-bar-link-hover: #ffffff;
+    --bfm-bar-link: #ffffff;
+    --bfm-bar-ink: #ffffff;
+    --bfm-bar-muted: #e0e1e4;
+    --bfm-bar-line: #6f7384;
+    --bfm-menu-bg: #29271f;
+    --bfm-menu-link-hover: #ffffff;
+    --bfm-menu-link: #ffffff;
+    --bfm-menu-ink: #ffffff;
+    --bfm-menu-muted: #bbbab7;
+    --bfm-menu-line: #585750;
+    --bfm-menu-here: #45433c;
+    --bfm-mark: #ffd84d;
+    --bfm-count-bg: #ffd84d;
+    --bfm-count-ink: #241e0b;
+    --bfm-own-outline: #82827f;
+    --bfm-own-patch-2: #352e15;
+  }
+}

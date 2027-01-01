@@ -1,0 +1,394 @@
+/*
+ * OpenSchoolhouse: Storybook, its shapes and lettering (LOOK Part 6d,
+ * 2027-01-01), over the "side" arrangement: thick outlines, a hard shadow
+ * under boxes and buttons, a string of pennants under the header. No color is
+ * written here: every one is a setting (colors.css), so the style keeps its
+ * shape in any four colors. Copied into the theme by
+ * devstatus/scripts/look-p6-osh/gentheme.py; edit it there.
+ */
+
+@font-face
+	{
+	font-family: "Baloo 2";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/baloo-2/baloo-2-latin-ext-600-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Baloo 2";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/baloo-2/baloo-2-latin-600-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+@font-face
+	{
+	font-family: "Baloo 2";
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url("../vendor/baloo-2/baloo-2-latin-ext-700-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Baloo 2";
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url("../vendor/baloo-2/baloo-2-latin-700-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+:root
+	{
+	--bfm-font-head: "Baloo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--bfm-h1: 2.5rem;
+	--bfm-radius-sm: 0.5rem;
+	--bfm-radius: 0.875rem;
+	--bfm-radius-lg: 1.25rem;
+	--bfm-head-bar-height: 3rem;
+	--bfm-head-bar-size: 1.3125rem;
+	--bfm-side-bar-height: 2.625rem;
+	--bfm-side-bar-size: 1.1875rem;
+	--side-gap: 1.6rem;
+	--side-line: 3px;
+	--side-line-color: var(--bfm-own-outline);
+	}
+
+@media (max-width: 767.98px)
+	{
+	:root
+		{
+		--bfm-h1: 1.75rem;
+		}
+	}
+
+/* On a printed page there is nothing of this (print.css). */
+@media screen
+	{
+	:root
+		{
+		scroll-padding-top: calc(var(--side-head) + 2.25rem);
+		}
+
+	h1,
+	h2
+		{
+		font-weight: 700;
+		}
+
+	main.boot > :is(.page-title, .project-head) h1
+		{
+		line-height: 1;
+		}
+
+	.site-bar,
+	.btn,
+	.nav-underline .nav-link,
+	.nav-underline .nav-link.active
+		{
+		font-weight: 600;
+		}
+
+	/* ---- the header and its pennants ----------------------------------- */
+
+	.arranged-side .site-bar
+		{
+		border-bottom: 3px solid var(--bfm-own-outline);
+		font-size: 0.9375rem;
+		}
+
+	.site-bar .site-name
+		{
+		font-size: 1.25rem;
+		font-weight: 700;
+		}
+
+	/* Four in turn, each the tip of a cone; the shadow draws the string's lower edge. Under the header's own opened menu. */
+	.arranged-side .site-bar::after
+		{
+		z-index: -1;
+		inset: 100% 0 auto;
+		height: 20px;
+		margin-top: 3px;
+		background:
+			conic-gradient(from -38deg at 14px 100%, var(--bfm-accent) 76deg, transparent 0) 0 0 / 116px 18px repeat-x,
+			conic-gradient(from -38deg at 43px 100%, var(--bfm-own-edge) 76deg, transparent 0) 0 0 / 116px 18px repeat-x,
+			conic-gradient(from -38deg at 72px 100%, var(--bfm-bar-bg) 76deg, transparent 0) 0 0 / 116px 18px repeat-x,
+			conic-gradient(from -38deg at 101px 100%, var(--bfm-surface) 76deg, transparent 0) 0 0 / 116px 18px repeat-x;
+		filter: drop-shadow(0 2px 0 var(--bfm-own-outline));
+		}
+
+	.site-bar .menu-switch,
+	.site-menu > summary
+		{
+		border: 2.5px solid var(--bfm-own-outline);
+		border-radius: 999px;
+		background: var(--bfm-bar-bg);
+		box-shadow: 0 3px 0 var(--bfm-own-outline);
+		}
+
+	.site-bar .site-search input[type="search"]
+		{
+		border: 2.5px solid var(--bfm-own-outline);
+		}
+
+	.site-page
+		{
+		padding-top: 2.75rem;
+		}
+
+	/* ---- the menu ------------------------------------------------------ */
+
+	.site-menu-body
+		{
+		border-bottom: 3px solid var(--bfm-own-outline);
+		}
+
+	.side-find > .switcher > :is(a, button)
+		{
+		border: 2.5px solid var(--bfm-menu-muted);
+		}
+
+	.side-part > summary
+		{
+		font-size: 0.9375rem;
+		font-weight: 600;
+		}
+
+	.side-item > a
+		{
+		border-left: 0;
+		border-radius: var(--bfm-radius);
+		font-size: 1.0625rem;
+		font-weight: 600;
+		}
+
+	.side-sub a,
+	.side-sub .nav-link
+		{
+		font-size: 1rem;
+		font-weight: 600;
+		line-height: 1.25;
+		}
+
+	.side-on > a,
+	.side-on > a:hover,
+	.side-sub a[aria-current]
+		{
+		background: var(--bfm-surface);
+		box-shadow: inset 0 0 0 2.5px var(--bfm-own-outline), 0 3px 0 var(--bfm-own-outline);
+		color: var(--bfm-ink);
+		}
+
+	.side-on > .side-count:not(.notify-count),
+	.side-item.side-on > .side-fold > summary,
+	.side-item.side-on > .side-fold > summary:hover
+		{
+		z-index: 1;
+		color: var(--bfm-ink);
+		}
+
+	.side-sub a[aria-current]::after
+		{
+		content: none;
+		}
+
+	.side-sub::before
+		{
+		width: 3px;
+		}
+
+	.side-foot,
+	.side-next
+		{
+		border-width: 2px;
+		}
+
+	.side-me-name
+		{
+		font-size: 1rem;
+		}
+
+	@supports selector(::details-content)
+		{
+		@media (min-width: 992px)
+			{
+			.arranged-side .site-bar::after
+				{
+				z-index: 1;   /* over the menu, which stands under the header here */
+				}
+
+			.side-menu
+				{
+				padding-top: 2.1rem;
+				border-right: 3px solid var(--bfm-own-outline);
+				}
+			}
+		}
+
+	/* ---- the title ----------------------------------------------------- */
+
+	.title-tile
+		{
+		border: 3px solid var(--bfm-own-outline);
+		box-shadow: 0 4px 0 var(--bfm-own-outline);
+		}
+
+	.title-number
+		{
+		border: 2.5px solid var(--bfm-own-outline);
+		box-shadow: 0 3px 0 var(--bfm-own-outline);
+		font-size: 0.9375rem;
+		font-weight: 600;
+		line-height: 1.35;
+		}
+
+	.title-number:hover,
+	.title-number-late:hover
+		{
+		border-color: var(--bfm-own-outline);
+		box-shadow: 0 1px 0 var(--bfm-own-outline);
+		transform: translateY(2px);
+		}
+
+	main.boot > :is(.page-title, .project-head):first-child + .nav-underline
+		{
+		--bs-nav-underline-border-width: 6px;
+		background:
+			linear-gradient(var(--bfm-own-outline), var(--bfm-own-outline)) 0 calc(100% - var(--side-gap) - var(--bfm-radius-lg)) / 100% 3px no-repeat,
+			var(--bfm-bg);
+		font-size: 1.0625rem;
+		}
+
+	main.boxes.boot > :is(.page-title, .project-head):first-child + .nav-underline
+		{
+		border-bottom: 3px solid var(--bfm-own-outline);
+		background: none;
+		}
+
+	/* ---- boxes --------------------------------------------------------- */
+
+	main.boot:not(.boxes),
+	.boxes .box,
+	.boxes .page-side > form
+		{
+		box-shadow: 0 6px 0 var(--bfm-own-outline);
+		}
+
+	main.boot > h2:not(.visually-hidden),
+	main.boot > section > h2:first-child:not(.visually-hidden),
+	.page-main > h2:not(.visually-hidden),
+	.page-main > section > h2:first-child:not(.visually-hidden),
+	main.boot .items-head,
+	main.boxes.boot .box > :is(h2, .items-head):first-child,
+	.box-loose > :first-child > h2:first-child
+		{
+		border-color: var(--bfm-own-outline);
+		border-bottom-width: 3px;
+		background: var(--bfm-own-patch);
+		}
+
+	main.boot:not(.boxes) h2:not(:first-child):not(.visually-hidden)
+		{
+		border-top-width: 3px;
+		}
+
+	main.boxes.boot .page-side .box > h2:first-child
+		{
+		background: var(--bfm-own-patch-2);
+		}
+
+	main.boot :is(.ptree, .due-list, .discussion-list, .file-list, .folder-list, .items) > li,
+	.feed-line,
+	.box > .comment-list > li
+		{
+		border-top-width: 2px;
+		}
+
+	/* ---- small things -------------------------------------------------- */
+
+	:is(.badge, .tone)
+		{
+		border: 2px solid var(--bfm-own-outline);
+		font-size: 0.8125rem;
+		line-height: 1.4;
+		}
+
+	.badge
+		{
+		--bs-badge-padding-y: 0.1rem;
+		}
+
+	.text-bg-secondary
+		{
+		box-shadow: none;
+		}
+
+	.row-late
+		{
+		box-shadow: 0 0 0 2px var(--bfm-own-outline);
+		}
+
+	.btn
+		{
+		--bs-btn-border-radius: 999px;
+		--bs-btn-font-size: 1rem;
+		--bs-btn-line-height: 1.35;
+		}
+
+	.btn-sm
+		{
+		--bs-btn-font-size: 0.9375rem;
+		}
+
+	.btn-lg
+		{
+		--bs-btn-font-size: 1.1875rem;
+		}
+
+	:is(.btn-primary, .btn-secondary, .btn-danger),
+	:is(.btn-primary, .btn-secondary, .btn-danger):hover
+		{
+		border: 2.5px solid var(--bfm-own-outline);
+		border-radius: 999px;
+		box-shadow: 0 3px 0 var(--bfm-own-outline);
+		}
+
+	:is(.btn-primary, .btn-secondary, .btn-danger):is(:hover, :active)
+		{
+		box-shadow: 0 1px 0 var(--bfm-own-outline);
+		transform: translateY(2px);
+		}
+
+	.form-control,
+	.form-select
+		{
+		border: 2.5px solid var(--bfm-own-outline);
+		}
+
+	.form-check-input
+		{
+		border: 2px solid var(--bfm-own-outline);
+		}
+
+	main.boot .items .tick
+		{
+		border: 2.5px solid var(--bfm-own-outline);
+		border-radius: 0.4375rem;
+		}
+
+	.alert
+		{
+		border: 2.5px solid var(--bfm-own-outline);
+		border-radius: var(--bfm-radius);
+		}
+	}

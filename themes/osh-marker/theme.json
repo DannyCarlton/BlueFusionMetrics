@@ -1,0 +1,13 @@
+{
+	"name": "osh-marker",
+	"title": "OpenSchoolhouse: Marker",
+	"version": "1.0.0",
+	"description": "For a schoolhouse with older students: heavy titles with a marker stroke behind them, on plain white.",
+	"author": "Carlton Web Development",
+	"licence": "Apache-2.0",
+	"needs": "1.3.1",
+	"styles": ["css/colors.css", "css/look.css"],
+	"dark": true,
+	"arrangement": "side",
+	"colors": {"header": "#f3effc", "menu": "#241a4d", "buttons": "#5b3fd6", "highlight": "#ffd23f"}
+}

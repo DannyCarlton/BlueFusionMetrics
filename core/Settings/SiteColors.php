@@ -99,7 +99,7 @@ final class SiteColors
 	/** @return array{0:string, 1:string, 2:string, 3:string} the theme's own four, to start from */
 	public function ofTheme(): array
 		{
-		return FourColors::ofTheme($this->assets->texts());
+		return $this->assets->colors() ?? FourColors::ofTheme($this->assets->texts());
 		}
 
 	/** Whether the header of the theme in use stands on the page itself. */
@@ -116,7 +116,7 @@ final class SiteColors
 	 */
 	public function build(array $four): array
 		{
-		return FourColors::build($four, $this->assets->texts(), $this->assets->dark(), $this->assets->follows());
+		return FourColors::build($four, $this->assets->texts(), $this->assets->dark(), $this->assets->follows(), $this->assets->paper());
 		}
 
 	/** The current stylesheet's version, or null when no colors are chosen or the theme takes none. */

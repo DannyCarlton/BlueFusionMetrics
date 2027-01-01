@@ -1,0 +1,253 @@
+/*
+ * OpenSchoolhouse: Patchwork, its shapes and lettering (LOOK Part 6d,
+ * 2027-01-01), over the "side" arrangement: a seam of stitches
+ * round every box and along the header and the menu, heading bars in
+ * patches of the four colors.
+ * No color is written here: every one is a setting (colors.css), so the
+ * style keeps its shape in any four colors. Copied into the theme by
+ * devstatus/scripts/look-p6-osh/gentheme.py; edit it there.
+ */
+
+@font-face
+	{
+	font-family: "Fredoka";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url("../vendor/fredoka/fredoka-latin-ext-500-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Fredoka";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url("../vendor/fredoka/fredoka-latin-500-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+@font-face
+	{
+	font-family: "Fredoka";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/fredoka/fredoka-latin-ext-600-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+2C60-2C7F, U+A720-A7FF;
+	}
+
+@font-face
+	{
+	font-family: "Fredoka";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../vendor/fredoka/fredoka-latin-600-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+	}
+
+:root
+	{
+	--bfm-font-head: "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--bfm-h1: 2rem;
+	--bfm-radius-sm: 0.5rem;
+	--bfm-radius: 0.75rem;
+	--bfm-radius-lg: 1.25rem;
+	--bfm-head-bar-height: 3rem;
+	--bfm-head-bar-size: 1.1875rem;
+	--bfm-side-bar-height: 2.625rem;
+	--bfm-side-bar-size: 1.0625rem;
+	--side-gap: 2rem;
+	--side-head: 4.5rem;
+	--side-line: 2px;
+	--side-line-color: var(--bfm-line-strong);
+	--patch-hem: 6px;   /* the cloth outside the stitches */
+	}
+
+@media (max-width: 767.98px)
+	{
+	:root
+		{
+		--bfm-h1: 1.5rem;
+		--side-head: 3.75rem;
+		--side-gap: 1.6rem;
+		}
+	}
+
+/* On a printed page there is nothing of this (print.css). */
+@media screen
+	{
+	/* ---- the header and the menu ---------------------------------------- */
+
+	.arranged-side .site-bar::after
+		{
+		inset: auto 0 6px;
+		height: 0;
+		border-bottom: 2px dashed var(--bfm-own-edge);
+		background: none;
+		}
+
+	.arranged-side .site-bar
+		{
+		padding-bottom: 6px;
+		}
+
+	.site-bar .site-name
+		{
+		font-size: 1.1875rem;
+		}
+
+	.side-item > a
+		{
+		border-left: 0;
+		border-radius: 999px;
+		}
+
+	.side-sub a,
+	.side-sub .nav-link
+		{
+		border-radius: 999px;
+		}
+
+	.side-on > a,
+	.side-on > a:hover,
+	.side-sub a[aria-current]
+		{
+		background: var(--bfm-bar-bg);
+		color: var(--bfm-bar-ink);
+		}
+
+	:is(.side-on > a, .side-sub a[aria-current]):not(:focus-visible)
+		{
+		outline: 2px dashed var(--bfm-bar-ink);
+		outline-offset: -5px;
+		}
+
+	.side-on > .side-count:not(.notify-count),
+	.side-item.side-on > .side-fold > summary,
+	.side-item.side-on > .side-fold > summary:hover
+		{
+		z-index: 1;
+		color: var(--bfm-bar-ink);
+		}
+
+	.side-sub a[aria-current] .side-words
+		{
+		padding-left: 0.35rem;   /* clear of the stitches */
+		}
+
+	.side-sub a[aria-current]::after
+		{
+		content: none;
+		}
+
+	@supports selector(::details-content)
+		{
+		@media (min-width: 992px)
+			{
+			.side-menu
+				{
+				padding-right: 0.65rem;
+				background:
+					repeating-linear-gradient(var(--bfm-menu-muted) 0 8px, transparent 8px 14px) right 7px top 0 / 2px 100% no-repeat,
+					var(--bfm-menu-bg);
+				}
+			}
+		}
+
+	/* ---- boxes --------------------------------------------------------- */
+
+	/* The stitches are the box's line; the cloth goes on a little outside them, as a shadow that is no shadow. */
+	main.boot:not(.boxes),
+	.boxes .box,
+	.boxes .page-side > form
+		{
+		border-style: dashed;
+		box-shadow: 0 0 0 var(--patch-hem) var(--bfm-surface);
+		}
+
+	main.boot:not(.boxes) > :is(.page-title, .project-head):first-child,
+	main.boot:not(.boxes) > :is(.page-title, .project-head):first-child + .nav-underline
+		{
+		margin-right: calc(-1 * var(--bfm-box-pad) - var(--side-line) - var(--patch-hem));
+		margin-left: calc(-1 * var(--bfm-box-pad) - var(--side-line) - var(--patch-hem));
+		padding-right: var(--patch-hem);
+		padding-left: var(--patch-hem);
+		}
+
+	main.boot:not(.boxes) > :is(.page-title, .project-head):first-child
+		{
+		margin-top: calc(-1 * var(--bfm-box-pad) - var(--side-line) - var(--patch-hem));
+		padding-top: var(--patch-hem);
+		}
+
+	main.boot:not(.boxes) > :is(.page-title, .project-head):first-child::after,
+	main.boot:not(.boxes) > :is(.page-title, .project-head):first-child + .nav-underline::after
+		{
+		border-style: dashed;
+		box-shadow: 0 0 0 var(--patch-hem) var(--bfm-surface);
+		}
+
+	main.boot > h2:not(.visually-hidden),
+	main.boot > section > h2:first-child:not(.visually-hidden),
+	.page-main > h2:not(.visually-hidden),
+	.page-main > section > h2:first-child:not(.visually-hidden),
+	main.boot .items-head,
+	main.boxes.boot .box > :is(h2, .items-head):first-child,
+	.box-loose > :first-child > h2:first-child
+		{
+		border-color: var(--bfm-line-strong);
+		border-style: dashed;
+		background: var(--bfm-own-patch);
+		}
+
+	main.boxes.boot :is(.page-main, .page-side) > .box:nth-child(3n+2) > :is(h2, .items-head):first-child
+		{
+		background: var(--bfm-own-patch-3);
+		}
+
+	main.boxes.boot :is(.page-main, .page-side) > .box:nth-child(3n) > :is(h2, .items-head):first-child
+		{
+		background: var(--bfm-own-patch-2);
+		}
+
+	main.boot :is(.ptree, .due-list, .discussion-list, .file-list, .folder-list, .items) > li,
+	.feed-line,
+	.box > .comment-list > li
+		{
+		border-top-style: dashed;
+		}
+
+	/* ---- small things -------------------------------------------------- */
+
+	.btn
+		{
+		--bs-btn-padding-y: 0.5rem;
+		--bs-btn-padding-x: 1.25rem;
+		--bs-btn-border-radius: 999px;
+		}
+
+	.btn-sm
+		{
+		--bs-btn-padding-y: 0.35rem;
+		--bs-btn-padding-x: 1rem;
+		}
+
+	.btn-primary
+		{
+		border-radius: 999px;
+		}
+
+	.btn-primary:not(:focus-visible)
+		{
+		outline: 2px dashed var(--bfm-accent-ink);
+		outline-offset: -5px;
+		}
+
+	.btn-secondary
+		{
+		border-radius: 999px;
+		}
+	}
