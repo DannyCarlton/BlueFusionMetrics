@@ -8,9 +8,9 @@ BlueFusionMetrics is a website you put on your own web hosting to keep a group's
 
 BlueFusionMetrics is open-source project management you run on your own server: projects with items, sub-items and due dates, comments, discussions, files and folders, tags, notifications, activity and search, for a team, a family or a school. It replaces the abandoned ProjectPier, and works more like Basecamp.
 
-Modules add to the site without changing its core: Learning (courses, lessons, quizzes and a gradebook) and Homeschool Records (school years, days, hours and a transcript), which together make OpenSchoolhouse. The OpenSchoolhouse bundle, in the release zip's extras folder, adds both with their look and a sample course in one upload. In this version modules work only in a site's first account (a site holding several accounts cannot yet give each its own). Themes change its look, and anyone may make one: [THEMES.md](THEMES.md) shows how, with a starter theme and a preview page that needs no website.
+Modules add to the site without changing its core: Learning (courses, lessons, quizzes and a gradebook) and Homeschool Records (school years, days, hours and a transcript), which together make OpenSchoolhouse. The OpenSchoolhouse bundle, in the release zip's extras folder, adds both with their look and a sample course in one upload. In this version modules work only in a site's first account (a site holding several accounts cannot yet give each its own). Themes change its look, and anyone may make one: [THEMES.md](THEMES.md) shows how, with a starter theme (free to use under any license) and a preview page that needs no website.
 
-Licence: Apache License 2.0 ([LICENSE](LICENSE)), copyright 2026 Danny Carlton. The parts it carries under other licences are listed in [THIRD-PARTY.md](THIRD-PARTY.md); the changes in each release are in [CHANGELOG.md](CHANGELOG.md).
+Licence: Apache License 2.0 ([LICENSE](LICENSE)), copyright 2026 Danny Carlton; the starter theme alone (extras/theme-maker/my-theme) may be used under any license ([its note](extras/theme-maker/my-theme/STARTER-LICENSE.txt)). The parts it carries under other licences are listed in [THIRD-PARTY.md](THIRD-PARTY.md); the changes in each release are in [CHANGELOG.md](CHANGELOG.md).
 
 ## What it needs
 

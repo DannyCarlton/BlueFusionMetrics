@@ -22,7 +22,7 @@ A theme holds four kinds of files: one short description (theme.json), styleshee
 ## Your first theme
 
 1. Download the newest BlueFusionMetrics zip from https://bluefusionmetrics.com/download and unzip it. Look in its folder **extras/theme-maker**. It holds the starter theme, **my-theme**, and the preview page, **preview.html**. Keep the rest of the zip's folder too: its stylesheets help once you change shapes.
-2. Copy the folder **my-theme** to a place of your own, such as your Documents folder.
+2. Copy the folder **my-theme** to a place of your own, such as your Documents folder. What you make from it is yours, under any license you like. You may delete the file STARTER-LICENSE.txt in your copy, which says so.
 3. Choose a short name for your theme: small letters, digits and dashes, beginning with a letter, such as **autumn**. In your copy, rename these three folders to it:
    - my-theme (the outer folder)
    - themes/my-theme, inside it
@@ -188,7 +188,7 @@ If a theme goes wrong on a site, its Owner can always get back: Access > Look, a
 
 1. On the preview page, read **Please look at**. When there is nothing to look at, it is not shown. Then click **Check every page as it is drawn** once more.
 2. Set `"version"` in theme.json. When you change the theme later, make it higher: 1.0.1, 1.1.0.
-3. Say in `"licence"` what others may do with it. (The line is spelled "licence".) If it has a font in it, name both: `"MIT; the font OFL-1.1"`. Put the license's text in the outer folder, as a file named LICENSE, and a copy in public/themes/autumn, since only the two inner folders go onto a site. https://choosealicense.com has the texts.
+3. Say in `"licence"` what others may do with it, in place of "Your license". The choice is yours: the starter theme asks nothing of you. (The line is spelled "licence".) If it has a font in it, name both: `"MIT; the font OFL-1.1"`. Put the license's text in the outer folder, as a file named LICENSE, and a copy in public/themes/autumn, since only the two inner folders go onto a site. https://choosealicense.com has the texts.
 4. Zip the outer folder, autumn. Zip the folder itself, not the files in it, and keep both inner folders named exactly as in theme.json.
 5. Beside the zip, give people these lines:
 

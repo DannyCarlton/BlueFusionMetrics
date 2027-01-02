@@ -1,0 +1,12 @@
+The starter theme, my-theme: copyright 2027 Danny Carlton.
+
+You may use it, change it, give it away and sell it, whole or in part, and put
+what you make from it under any license you like. You need not name its maker
+or keep this file.
+
+It comes as it is, with no warranty of any kind. Its maker is not liable for
+anything that comes of using it.
+
+This covers the files in this folder only. The rest of BlueFusionMetrics, the
+preview page included, is under the Apache License 2.0 (LICENSE, at the top of
+the package).

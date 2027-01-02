@@ -126,7 +126,8 @@
 			out.push(p + ' asks for ' + asked + (real === null ? ', which is not in the theme\'s own folder. The site loads nothing from another address: put the file in the theme.' : ', and there is no ' + real + ' in the theme.'));
 		}
 		for (const [p, text] of css) { if (/@import\b/.test(text)) { out.push(p + ' uses @import: name that stylesheet in theme.json\'s "styles" instead.'); } }
-		if (/"(Your name|My theme)"/.test(theme.json || '') && name !== data.starter) { out.push('theme.json still says "Your name" or "My theme".'); }
+		const left = name === data.starter ? [] : ["Your name", "My theme", "Your license"].filter((w) => (theme.json || '').includes('"' + w + '"'));
+		if (left.length) { out.push('theme.json still says ' + left.map((w) => '"' + w + '"').join(' and ') + '.'); }
 		if (Object.keys(theme.files).some((p) => /\.(woff2?|ttf|otf)$/i.test(p)) && !all.some((p) => /(licen[cs]e|ofl|copying)[^\/]*$/i.test(p))) { out.push('It brings a font and no license for it: put the font\'s license file beside it.'); }
 		return out;
 	}
