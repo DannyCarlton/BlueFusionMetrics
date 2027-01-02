@@ -41,6 +41,7 @@ const REQUIRED = [
 	'core/version.php', 'core/Update/release-keys.php', 'config/config.sample.php', 'public/index.php', 'public/install.php',
 	'.github/workflows/ci.yml', 'setup/build.php', 'setup/first.php', 'setup/SetupRun.php', 'setup/SetupPages.php', 'tests/ci-setup.php', 'tests/repo-check.php', 'tests/tenant-scope-check.php',
 	'extras/ai-help/SETUP-HELPER.md', 'extras/ai-help/START-PROMPT.txt', 'extras/ai-help/AGENTS.md',
+	'THEMES.md', 'extras/theme-maker/preview.html', 'extras/theme-maker/my-theme/themes/my-theme/theme.json',
 	];
 
 const MAX_BYTES = 1048576;

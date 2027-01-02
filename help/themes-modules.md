@@ -11,7 +11,7 @@ These steps use the **{=File} Manager** in cPanel, the most common control panel
 A theme comes as two {=folders} with the same name, such as autumn. One holds a {=file} called theme.json; the other holds the theme's pictures and styles. The theme's maker says which is which.
 
 1. In the {=File} Manager, go to your home {=folder} (the house icon at the top left). Click **Upload**, choose the theme's zip {=file}, and wait until it is done. Go back to the {=File} Manager tab and click **Reload**.
-2. Click the zip {=file} once, click **Extract**, then **Extract {=Files}**, and click **Reload**. Depending on how its maker packed it, you now see the theme's two {=folders} (such as autumn and autumn) side by side in a new {=folder}, or a single new {=folder} to open first. Double-click each to find the one that holds theme.json.
+2. Click the zip {=file} once, click **Extract**, then **Extract {=Files}**, and click **Reload**. You now see a new {=folder}, such as autumn. Double-click it: inside are two more, themes and public. The first {=folder} you want is autumn inside themes: it holds theme.json. The second is autumn inside public and then themes. (If the maker packed it another way, open the {=folders} until you find these two.)
 3. Copy the {=folder} that holds theme.json into bfm/themes: click it once, click **Copy**, delete the path in the box, type /bfm/themes, and click **Copy {=File}(s)**.
 4. Copy the other {=folder} the same way, typing /bfm/public/themes.
 5. Delete what is left in your home {=folder}: the zip {=file} and the {=folders} Extract made (click each once, then **Delete**).
@@ -43,9 +43,11 @@ Nothing from the module shows on any page until step 5. If the site could not co
 
 - Uploading a module's zip on **Access** > **Modules** shows everything it brings before anything changes. Copying the {=folder} by hand skips that page, so read the module's own notes first.
 - If you remove a module with **Remove from the site**, a {=folder} you copied in by hand stays: the list says **Removed; its {=folder} is still on the server** (the server is the computer at your host where the site runs). Delete its {=folders} in the {=File} Manager (bfm/modules/ and bfm/public/modules/, each followed by the module's short name, such as bfm/modules/learn and bfm/public/modules/learn), or accept it again to bring the module back.
+- A theme made for others holds only looks: theme.json, stylesheets, fonts and pictures. If you find a {=file} ending in .php, .js or .tpl in one, it holds programs, and programs can do anything on your site. Add such a theme only if you know and trust its maker.
+- To make a theme of your own, read THEMES.md in the release zip.
 - A bundle (a set of modules that come together) never carries a theme (see [Bundles](help:bundles)).
 
 ## For a technical helper
 
-- A theme is two {=folders} named as the theme (lower-case letters, digits, - and _, starting with a letter): themes/name/theme.json and public/themes/name (stylesheets, scripts, picture). **Access** > **Look** runs the theme check before it may be chosen; browsers fetch changed stylesheets at once (version marks on every address).
+- A theme is two {=folders} named as the theme (lower-case letters, digits, - and _, starting with a letter): themes/name/theme.json and public/themes/name (stylesheets, scripts, picture). **Access** > **Look** runs the theme check before it may be chosen (it finds faults, not bad intent: templates and scripts in a theme are code); browsers fetch changed stylesheets at once (version marks on every address).
 - A module {=folder} holds module.json; copied into modules, it is checked as an upload would be, and no page uses it until the Owner confirms. The site copies its public {=files} into public/modules; if it cannot write there, the page names the {=folder} to copy by hand (the web server's user needs write access to modules and public/modules).

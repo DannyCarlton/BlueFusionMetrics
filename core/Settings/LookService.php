@@ -86,6 +86,9 @@ use Bfm\Core\Template\ThemeTokens;
  *                whatever theme is in use (LOOK Part 6e): the tab itself. A
  *                stylesheet can hide anything, the way back too, so an
  *                Owner can always choose another theme here
+ *   drawLogin()  the same for a login page that leads back to the tab (LOOK
+ *                Part 7): an Owner who is logged out can always get in to
+ *                choose another theme, whatever the one in use hides
  *   drawTheme()  draws it in any installed theme's stylesheets: the sample
  *                the tab shows of a theme that brings no picture
  *   offered()    whether to offer this Owner the new look (LOOK-Q11 A): on
@@ -94,8 +97,8 @@ use Bfm\Core\Template\ThemeTokens;
  *                a site keeps its look through an update
  *   closeOffer() No thanks: gone for every Owner of this site
  *
- * Every method but mayUse(), offered(), logoFile(), accentFile() and
- * colorsFile() answers 403 to anyone else. Themes are still
+ * Every method but mayUse(), offered(), logoFile(), accentFile(),
+ * colorsFile() and drawLogin() answers 403 to anyone else. Themes are still
  * installed only by whoever runs the server (copying a folder; Q7 C
  * refused uploads): nothing here writes a theme's files.
  *
@@ -131,6 +134,9 @@ final class LookService
 	)
 		{
 		}
+
+	/** The tab's address, from the site's own. */
+	public const TAB = '/admin/settings/look';
 
 	/** The largest logo upload: 5 MB, or less if the site's largest file is less. */
 	public const LOGO_MAX_BYTES = 5 * 1048576;
@@ -222,6 +228,26 @@ final class LookService
 		{
 		$this->authorize();
 
+		return $this->standard();
+		}
+
+	/**
+	 * The login page for a visitor whom this tab sent there ($return, where
+	 * logging in leads, already made safe): drawn as the tab is. Anyone may
+	 * see it so; nothing is read or changed but the look of this one page.
+	 */
+	public function drawLogin(string $return): void
+		{
+		$path = (string) strtok($return, '?#');
+
+		if ($path === self::TAB || str_starts_with($path, self::TAB . '/'))
+			{
+			$this->standard();
+			}
+		}
+
+	private function standard(): bool
+		{
 		if ($this->choice->active() === ThemeAssets::DEFAULT_THEME)
 			{
 			return false;

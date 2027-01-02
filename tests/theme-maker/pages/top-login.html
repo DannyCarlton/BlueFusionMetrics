@@ -1,0 +1,19 @@
+
+<header class="site-bar navbar navbar-expand-md"> <a class="site-name navbar-brand" href="#">Riverside Library</a>
+<nav class="site-user navbar-nav" aria-label="Site"> <a class="nav-link site-help" href="#">Help</a> <a class="nav-link" href="#">Log in</a>
+</nav>
+</header>
+<main class="boot auth">
+<h1>Log in</h1>
+<form id="login-form">
+<div class="mb-3"> <label class="form-label" for="login_name">Login name</label> <input class="form-control" id="login_name" type="text" spellcheck="false" value="">
+</div>
+<div class="mb-3"> <label class="form-label" for="password">Password</label> <span class="bfm-password" style="--bfm-password-inset: 44px;"><input class="form-control" id="password" type="password" value=""><button type="button" class="bfm-password__toggle" aria-pressed="false" aria-label="Show password"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="bfm-password__icon-show"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"></path><circle cx="12" cy="12" r="2.75"></circle></svg><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="bfm-password__icon-hide"><path d="M9.9 5.7A10.7 10.7 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.4 4.2"></path><path d="M6.4 7.6A17.4 17.4 0 0 0 2 12s3.6 6.5 10 6.5a10.9 10.9 0 0 0 3.9-.7"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path><path d="M3.5 3.5l17 17"></path></svg></button></span><p class="bfm-password__caps" aria-live="polite">Caps Lock is on.</p>
+</div>
+<fieldset class="mb-3"> <legend class="form-label">Keep me logged in</legend> <label class="form-check"> <input class="form-check-input" type="radio" value="browser" checked=""> <span>This session only</span> </label> <label class="form-check"> <input class="form-check-input" type="radio" value="fixed"> <span>7 days</span> </label> <label class="form-check"> <input class="form-check-input" type="radio" value="idle"> <span>Indefinitely</span> <span class="form-text d-block">Only on a computer that is yours and secured.</span> </label>
+</fieldset> <button type="submit" class="btn btn-primary">Log in</button>
+</form>
+<p class="auth-links"><a href="#">Forgot your password?</a></p>
+<div class="passkey-login" hidden="">
+</div>
+</main>

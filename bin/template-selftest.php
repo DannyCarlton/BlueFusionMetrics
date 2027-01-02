@@ -1685,6 +1685,9 @@ try
 		}
 	$check('bfm_json leaves no raw < > & \' "', preg_match('/[<>&\']/', bfm_json(['a' => '<b>&\'"'])) === 0, bfm_json(['a' => '<b>&\'"']));
 	$check('bfm_e(null) is empty', bfm_e(null) === '');
+
+	// ------------------------------------------- theme makers (LOOK Part 7)
+	require $base . '/tests/theme-maker.php';
 	}
 finally
 	{

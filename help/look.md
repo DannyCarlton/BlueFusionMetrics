@@ -64,6 +64,7 @@ The color must be dark enough to read as link text on the theme's pages, and wor
 ## Good to know
 
 - If a newly chosen theme with its menu along the top makes the accent color hard to read, pages use the theme's own colors and the page says so: choose another color, or the theme's own.
-- If a theme ever hides the way to this page, type your site's address in the browser with /admin/settings/look after it.
+- If a theme ever hides the way to this page, type your site's address in the browser with /admin/settings/look after it. If you have to log in first, that login page is in the standard look too.
+- Anyone can make a theme, with no website and no programming. The guide is the {=file} THEMES.md in the release zip, and on the GitHub page.
 - A bundle of modules made for a theme can offer to switch the site to it when it is applied (see [Bundles](help:bundles)).
 - Each change is in the [Site log](help:site-log).

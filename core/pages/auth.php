@@ -193,6 +193,9 @@ if (!function_exists('auth_login_page'))
 			$length = 'browser';
 			}
 
+		// On the way to Access > Look: in the standard look, as that page is, so no theme can keep an Owner out (LOOK Part 7).
+		$deps->look()->drawLogin($return);
+
 		return Response::html($deps->view()->render('auth/login', [
 			'loginName' => $loginName,
 			'error'     => $error,

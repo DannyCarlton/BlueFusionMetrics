@@ -173,7 +173,7 @@ final class ThemeCheck
 			{
 			foreach (ThemeTokens::strayColors((string) file_get_contents($file)) as $p)
 				{
-				$faults[] = substr($file, strlen($basePath) + 1) . ' ' . $p . ' is a color outside the settings: use a setting from tokens.css';
+				$faults[] = substr($file, strlen($basePath) + 1) . ' ' . $p . ' is a color outside the settings: use a setting (THEMES.md lists them)';
 				}
 			}
 

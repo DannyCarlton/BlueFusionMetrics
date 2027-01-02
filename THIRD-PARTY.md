@@ -19,4 +19,5 @@ the parts below, each unchanged and each under its own licence, whose text sits 
 | Tables worked out from the Unicode Character Database (composed forms; letters without their accents for search) | Unicode 15.1 (nfc-table) | core/Text/nfc-table.php, core/Search/fold-table.php | Unicode License v3, copyright 2004-2025 Unicode, Inc. (its text is in core/Text/UNICODE-LICENSE.txt) |
 
 bootstrap-device-dark.css, beside Bootstrap, is made from Bootstrap's own stylesheet (its dark-only rules) and is under the
-same licence.
+same licence. extras/theme-maker/preview.html, one file made from the site's own pages, holds Bootstrap, the icons and Poppins
+unchanged, under the same licences.

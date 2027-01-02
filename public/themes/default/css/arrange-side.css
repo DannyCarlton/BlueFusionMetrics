@@ -1786,6 +1786,12 @@ main.boot a:is(.pname, .ititle, .dtitle, .file-name, .folder-name):hover
 	text-decoration: underline;
 	}
 
+/* A name in a table's first column: room for a word, so that on a phone the table scrolls in its box before it breaks one (LOOK Part 7). */
+main.boot .table > tbody > tr > td:first-child:has(> a:not(.btn))
+	{
+	min-width: 7.5rem;
+	}
+
 /* The same title in a table's first column and in the search results. */
 main.boot .table > tbody > tr > td:first-child > a:not(.btn),
 main.boot .search-title a

@@ -1,0 +1,272 @@
+/*
+ * My theme: its colors.
+ *
+ * Every color is here three times over: for Light, for Dark, and for Dark again
+ * on a device that is set to dark. The second and the third must be the same.
+ * Change a color in Light, and give its partner in both dark blocks the color
+ * that suits a dark page.
+ *
+ * A color is written #rgb or #rrggbb (or #rrggbbaa, to see through it). What
+ * each one is for is in THEMES.md, under "Every setting". Any line you leave
+ * out keeps the standard look's color; leave it out of all three blocks then.
+ */
+
+/* ---- Light -------------------------------------------------------------- */
+
+:root {
+  /* the page */
+  --bfm-bg: #ecf3ee;
+  --bfm-surface: #ffffff;
+  --bfm-surface-sunk: #f4f9f5;
+  --bfm-inverse: #17352b;
+
+  /* the words */
+  --bfm-ink: #16231d;
+  --bfm-ink-muted: #4f6359;
+  --bfm-ink-inverse: #f1f7f3;
+
+  /* lines */
+  --bfm-line: #d5e2da;
+  --bfm-line-strong: #afc4b8;
+  --bfm-line-inverse: #ffffff14;
+
+  /* buttons and links */
+  --bfm-accent: #1c6b4b;
+  --bfm-accent-ink: #ffffff;
+  --bfm-link: #1c6b4b;
+  --bfm-link-hover: #0f4a32;
+  --bfm-focus: #1c6b4b;
+
+  /* the header */
+  --bfm-bar-bg: #17352b;
+  --bfm-bar-ink: #ffffff;
+  --bfm-bar-link: #d3e6dc;
+  --bfm-bar-link-hover: #ffffff;
+  --bfm-bar-line: #17352b;
+  --bfm-bar-muted: #a9c6b7;
+  --bfm-logo-bg: #ffffff;
+
+  /* the menu at the left */
+  --bfm-menu-bg: #17352b;
+  --bfm-menu-ink: #ffffff;
+  --bfm-menu-link: #d3e6dc;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-muted: #a3c0b1;
+  --bfm-menu-line: #2f5345;
+  --bfm-menu-here: #28503f;
+  --bfm-mark: #f2b134;
+  --bfm-count-bg: #f2b134;
+  --bfm-count-ink: #1f1600;
+
+  /* good, watch, problem, information */
+  --bfm-ok: #1d7834;
+  --bfm-ok-ink: #ffffff;
+  --bfm-ok-soft: #e4f3e7;
+  --bfm-warn: #ad5100;
+  --bfm-warn-ink: #ffffff;
+  --bfm-warn-soft: #fcede0;
+  --bfm-bad: #c42b29;
+  --bfm-bad-ink: #ffffff;
+  --bfm-bad-soft: #fbeaea;
+  --bfm-info: #1d62bd;
+  --bfm-info-ink: #ffffff;
+  --bfm-info-soft: #e5eefa;
+
+  /* the note box */
+  --bfm-note-bg: #fff8e1;
+  --bfm-note-line: #efdca2;
+  --bfm-note-ink: #674f00;
+
+  /* the colors a project may have */
+  --bfm-project-red: #d32f2f;
+  --bfm-project-orange: #e65100;
+  --bfm-project-amber: #b26a00;
+  --bfm-project-yellow: #8f7a00;
+  --bfm-project-lime: #5b8c00;
+  --bfm-project-green: #2e7d32;
+  --bfm-project-teal: #00796b;
+  --bfm-project-cyan: #0083a3;
+  --bfm-project-blue: #1e63c4;
+  --bfm-project-indigo: #3f4fb3;
+  --bfm-project-purple: #7b3fb0;
+  --bfm-project-gray: #6b7280;
+
+  /* shadows */
+  --bfm-shadow-1: 0 1px 2px #1018281a;
+  --bfm-shadow-2: 0 1px 2px #1018281a, 0 6px 16px -4px #1018282e;
+  --bfm-shadow-3: 0 1px 3px #1018281f, 0 12px 28px -6px #10182838;
+}
+
+/* ---- Dark, when someone chose Dark -------------------------------------- */
+
+:root[data-bs-theme="dark"] {
+  /* the page */
+  --bfm-bg: #0d1512;
+  --bfm-surface: #15211c;
+  --bfm-surface-sunk: #1b2a24;
+  --bfm-inverse: #e6f1ea;
+
+  /* the words */
+  --bfm-ink: #e3ede7;
+  --bfm-ink-muted: #98afa3;
+  --bfm-ink-inverse: #15211c;
+
+  /* lines */
+  --bfm-line: #25372f;
+  --bfm-line-strong: #3a5247;
+  --bfm-line-inverse: #0000001f;
+
+  /* buttons and links */
+  --bfm-accent: #55c794;
+  --bfm-accent-ink: #07140e;
+  --bfm-link: #74d6a9;
+  --bfm-link-hover: #a6e8ca;
+  --bfm-focus: #74d6a9;
+
+  /* the header */
+  --bfm-bar-bg: #0a1712;
+  --bfm-bar-ink: #ffffff;
+  --bfm-bar-link: #c9ddd2;
+  --bfm-bar-link-hover: #ffffff;
+  --bfm-bar-line: #22362d;
+  --bfm-bar-muted: #9ab3a6;
+  --bfm-logo-bg: #ffffff;
+
+  /* the menu at the left */
+  --bfm-menu-bg: #0a1712;
+  --bfm-menu-ink: #ffffff;
+  --bfm-menu-link: #c9ddd2;
+  --bfm-menu-link-hover: #ffffff;
+  --bfm-menu-muted: #93ab9f;
+  --bfm-menu-line: #22362d;
+  --bfm-menu-here: #1a3328;
+  --bfm-mark: #f5bb4a;
+  --bfm-count-bg: #f5bb4a;
+  --bfm-count-ink: #1f1600;
+
+  /* good, watch, problem, information */
+  --bfm-ok: #5cc96e;
+  --bfm-ok-ink: #09101b;
+  --bfm-ok-soft: #15291c;
+  --bfm-warn: #ffa35c;
+  --bfm-warn-ink: #09101b;
+  --bfm-warn-soft: #32240f;
+  --bfm-bad: #ff7577;
+  --bfm-bad-ink: #09101b;
+  --bfm-bad-soft: #381a1c;
+  --bfm-info: #6aa6f5;
+  --bfm-info-ink: #09101b;
+  --bfm-info-soft: #16243a;
+
+  /* the note box */
+  --bfm-note-bg: #2f2814;
+  --bfm-note-line: #4a4020;
+  --bfm-note-ink: #e8c25a;
+
+  /* the colors a project may have */
+  --bfm-project-red: #f26b6b;
+  --bfm-project-orange: #ff8a3d;
+  --bfm-project-amber: #f0a92e;
+  --bfm-project-yellow: #e8d23a;
+  --bfm-project-lime: #a3d94a;
+  --bfm-project-green: #5cc46a;
+  --bfm-project-teal: #3cc1b0;
+  --bfm-project-cyan: #4fc8e8;
+  --bfm-project-blue: #6aa2f2;
+  --bfm-project-indigo: #8c96f0;
+  --bfm-project-purple: #c08af0;
+  --bfm-project-gray: #9aa4b0;
+
+  /* shadows */
+  --bfm-shadow-1: 0 1px 2px #00000066;
+  --bfm-shadow-2: 0 1px 2px #00000066, 0 6px 16px -4px #0000008c;
+  --bfm-shadow-3: 0 1px 3px #00000073, 0 12px 28px -6px #00000099;
+}
+
+/* ---- Dark again, when their device is dark: the same as the block above --- */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme="light"]) {
+    /* the page */
+    --bfm-bg: #0d1512;
+    --bfm-surface: #15211c;
+    --bfm-surface-sunk: #1b2a24;
+    --bfm-inverse: #e6f1ea;
+
+    /* the words */
+    --bfm-ink: #e3ede7;
+    --bfm-ink-muted: #98afa3;
+    --bfm-ink-inverse: #15211c;
+
+    /* lines */
+    --bfm-line: #25372f;
+    --bfm-line-strong: #3a5247;
+    --bfm-line-inverse: #0000001f;
+
+    /* buttons and links */
+    --bfm-accent: #55c794;
+    --bfm-accent-ink: #07140e;
+    --bfm-link: #74d6a9;
+    --bfm-link-hover: #a6e8ca;
+    --bfm-focus: #74d6a9;
+
+    /* the header */
+    --bfm-bar-bg: #0a1712;
+    --bfm-bar-ink: #ffffff;
+    --bfm-bar-link: #c9ddd2;
+    --bfm-bar-link-hover: #ffffff;
+    --bfm-bar-line: #22362d;
+    --bfm-bar-muted: #9ab3a6;
+    --bfm-logo-bg: #ffffff;
+
+    /* the menu at the left */
+    --bfm-menu-bg: #0a1712;
+    --bfm-menu-ink: #ffffff;
+    --bfm-menu-link: #c9ddd2;
+    --bfm-menu-link-hover: #ffffff;
+    --bfm-menu-muted: #93ab9f;
+    --bfm-menu-line: #22362d;
+    --bfm-menu-here: #1a3328;
+    --bfm-mark: #f5bb4a;
+    --bfm-count-bg: #f5bb4a;
+    --bfm-count-ink: #1f1600;
+
+    /* good, watch, problem, information */
+    --bfm-ok: #5cc96e;
+    --bfm-ok-ink: #09101b;
+    --bfm-ok-soft: #15291c;
+    --bfm-warn: #ffa35c;
+    --bfm-warn-ink: #09101b;
+    --bfm-warn-soft: #32240f;
+    --bfm-bad: #ff7577;
+    --bfm-bad-ink: #09101b;
+    --bfm-bad-soft: #381a1c;
+    --bfm-info: #6aa6f5;
+    --bfm-info-ink: #09101b;
+    --bfm-info-soft: #16243a;
+
+    /* the note box */
+    --bfm-note-bg: #2f2814;
+    --bfm-note-line: #4a4020;
+    --bfm-note-ink: #e8c25a;
+
+    /* the colors a project may have */
+    --bfm-project-red: #f26b6b;
+    --bfm-project-orange: #ff8a3d;
+    --bfm-project-amber: #f0a92e;
+    --bfm-project-yellow: #e8d23a;
+    --bfm-project-lime: #a3d94a;
+    --bfm-project-green: #5cc46a;
+    --bfm-project-teal: #3cc1b0;
+    --bfm-project-cyan: #4fc8e8;
+    --bfm-project-blue: #6aa2f2;
+    --bfm-project-indigo: #8c96f0;
+    --bfm-project-purple: #c08af0;
+    --bfm-project-gray: #9aa4b0;
+
+    /* shadows */
+    --bfm-shadow-1: 0 1px 2px #00000066;
+    --bfm-shadow-2: 0 1px 2px #00000066, 0 6px 16px -4px #0000008c;
+    --bfm-shadow-3: 0 1px 3px #00000073, 0 12px 28px -6px #00000099;
+  }
+}

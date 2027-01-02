@@ -1,0 +1,12 @@
+{
+	"name": "my-theme",
+	"title": "My theme",
+	"version": "1.0.0",
+	"description": "One or two sentences about it: what it looks like, and who it is for.",
+	"author": "Your name",
+	"licence": "Apache-2.0",
+	"needs": "1.3.1",
+	"styles": ["css/colors.css", "css/look.css"],
+	"dark": true,
+	"arrangement": "side"
+}

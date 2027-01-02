@@ -441,6 +441,22 @@ require_once $basePath . '/core/pages/account.php';
 		$check('LD ... it still shows navy in use and its four colors', preg_match('~Navy\s*<span class="badge text-bg-success">In use</span>~', $tab->body()) === 1 && str_contains($tab->body(), 'data-look-colors'));
 		$list = implode(' ', $page($accountA, $ownerA)['styles']);
 		$check('LD ... every other page has both', str_contains($list, '/themes/navy/') && str_contains($list, '/look/colors/'), $list);
+		// The login page a visitor is sent to from the tab (LOOK Part 7): no theme can keep an Owner out of it.
+		$login = static function (string $return) use ($basePath, $cfg, $accountA, $appUrl): \Bfm\Core\Http\Response
+			{
+			require_once $basePath . '/core/pages/auth.php';
+			$c = new Container();
+			((require $basePath . '/core/services.php')($cfg))($c);
+			$c->get(TenantContext::class)->bind($accountA);
+			$c->get(SessionContext::class)->bindGuest();
+			$server = ['REQUEST_METHOD' => 'GET', 'REMOTE_ADDR' => '192.0.2.10', 'HTTP_USER_AGENT' => 'c8-selftest'];
+
+			return auth_login_form(new Request('GET', '/login', ['return' => $return], [], $server, [], $appUrl), $c->get(Deps::class));
+			};
+		$lists = array_map(static fn (string $r): string => $sheetsOf($login($r)), ['/', '/admin/settings/look', '/admin/settings/look?done=x', '/admin/settings/looking', '//x.example/admin/settings/look']);
+		$plain = static fn (string $l): bool => str_contains($l, '/arrange-top.css') && !str_contains($l, '/themes/navy/') && !str_contains($l, '/look/');
+		$check('LD the login page on the way to the tab: in the standard look', $plain($lists[1]) && $plain($lists[2]) && str_contains($login('/admin/settings/look')->body(), 'class="site-bar navbar'), $lists[1]);
+		$check('LD ... on the way to any other page: in the site\'s own', !$plain($lists[0]) && !$plain($lists[3]) && !$plain($lists[4]) && str_contains($lists[0], '/themes/navy/'), $lists[3]);
 		$s    = $get('settings_look_theme', $accountA, $ownerA, ['name' => 'blue-fusion'], ['look' => 'dark']);
 		$list = $sheetsOf($s);
 		$check('LD the sample of a theme not in use: its stylesheets, its own colors, dark when asked', $s->status === 200 && str_contains($list, '/themes/blue-fusion/') && !str_contains($list, '/themes/navy/')

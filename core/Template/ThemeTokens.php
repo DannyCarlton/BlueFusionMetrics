@@ -25,6 +25,8 @@ namespace Bfm\Core\Template;
  *   - a setting whose value is not one plain value: var(), color-mix(),
  *     calc() and the like inside a setting cannot be checked
  *   - a color that is not #rgb, #rrggbb or #rrggbbaa (named colors, rgb())
+ *   - (LOOK Part 7) a size that is a bare 0: calc() drops a rule that takes
+ *     a length from it, and boxes lose their inner space
  *   - text against a background it is used on below 4.5 to 1, or below
  *     3 to 1 for large text, marks, the focus outline and project colors
  *     (WCAG 1.4.3 and 1.4.11, as c1-selftest checked the project colors)
@@ -419,6 +421,10 @@ final class ThemeTokens
 				elseif ((in_array($name, self::COLORS, true) || in_array($name, $ownColors, true)) && self::rgba($value) === null)
 					{
 					$faults[] = $name . ' (' . $mode . ') is ' . $value . ': a color is written #rgb, #rrggbb or #rrggbbaa.';
+					}
+				elseif ($mode === 'light' && $value === '0' && in_array($name, self::SIZES, true))
+					{
+					$faults[] = $name . ' is 0: write 0px. The stylesheets reckon with it, and a sum with a bare 0 in it is thrown away whole.';
 					}
 				}
 

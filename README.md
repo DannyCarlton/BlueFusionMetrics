@@ -8,7 +8,7 @@ BlueFusionMetrics is a website you put on your own web hosting to keep a group's
 
 BlueFusionMetrics is open-source project management you run on your own server: projects with items, sub-items and due dates, comments, discussions, files and folders, tags, notifications, activity and search, for a team, a family or a school. It replaces the abandoned ProjectPier, and works more like Basecamp.
 
-Modules add to the site without changing its core: Learning (courses, lessons, quizzes and a gradebook) and Homeschool Records (school years, days, hours and a transcript), which together make OpenSchoolhouse. The OpenSchoolhouse bundle, in the release zip's extras folder, adds both with their look and a sample course in one upload. In this version modules work only in a site's first account (a site holding several accounts cannot yet give each its own). Themes change its look.
+Modules add to the site without changing its core: Learning (courses, lessons, quizzes and a gradebook) and Homeschool Records (school years, days, hours and a transcript), which together make OpenSchoolhouse. The OpenSchoolhouse bundle, in the release zip's extras folder, adds both with their look and a sample course in one upload. In this version modules work only in a site's first account (a site holding several accounts cannot yet give each its own). Themes change its look, and anyone may make one: [THEMES.md](THEMES.md) shows how, with a starter theme and a preview page that needs no website.
 
 Licence: Apache License 2.0 ([LICENSE](LICENSE)), copyright 2026 Danny Carlton. The parts it carries under other licences are listed in [THIRD-PARTY.md](THIRD-PARTY.md); the changes in each release are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -56,7 +56,7 @@ Each module carries its own help, in the help folder inside the module (here, mo
 | help | the user guide |
 | themes | each theme's description (its stylesheets are in public/themes) |
 | modules | modules added to this site (written by the site, or copied in by hand) |
-| extras | the AI helper files (ai-help); in the release zip, also the OpenSchoolhouse bundle's zip, uploaded on the Modules page |
+| extras | the AI helper files (ai-help); what people who make themes need (theme-maker: a starter theme and the preview page, see [THEMES.md](THEMES.md)); in the release zip, also the OpenSchoolhouse bundle's zip, uploaded on the Modules page |
 
 ## Working on the code
 
@@ -65,7 +65,7 @@ The GitHub repository holds the package and what the release zip leaves out:
 | In the repository only | Holds |
 |---|---|
 | bin/*-selftest.php | the self-tests, one a part of the site |
-| tests | the self-tests' sections and made-up data; repo-check.php (no development file is committed), tenant-scope-check.php (every query on an account's tables names its account) and ci-setup.php |
+| tests | the self-tests' sections and made-up data; repo-check.php (no development file is committed), tenant-scope-check.php (every query on an account's tables names its account) and ci-setup.php; theme-maker/build.php writes the theme makers' preview page and the tables of THEMES.md (run it with --write after a change to the standard look, or template-selftest fails) |
 | modules-src | the sources of Learning, Homeschool Records and the OpenSchoolhouse bundle |
 | .github/workflows/ci.yml | the checks GitHub runs on every push, with PHP 8.1 and 8.5 on MariaDB 10.11 |
 
