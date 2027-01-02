@@ -7,7 +7,9 @@
        $faults      a refusal's reasons, one sentence each
        $themes      the installed themes, the default first: [name, sound,
                     title, description, version, author, licence, dark,
-                    picture (an address under the install, or null),
+                    starts ("device", "light" or "dark"), arrangement
+                    ("top" or "side"), picture (an address under the
+                    install, or null: a sample page is shown small),
                     faults (theme.json's, for one that is not sound),
                     active]
        $activeName  the theme in use
@@ -42,6 +44,11 @@
                     saved (they are what pages use now), moved (sentences:
                     what was made darker or lighter so it can be read)]
        $colorsError, $colorsFaults  four colors refused, as the accent's
+       $elsewhere   the site's other pages are in another look than this one
+     The page itself is always in the standard look (LOOK Part 6e;
+     LookService::drawStandard()), so that no theme can hide the way back.
+     Each theme is a card (admin/look-theme.tpl), the one in use first, the
+     others by where their menu is.
      Each sound theme not in use has its own small form: choosing runs
      every check first (core/Template/ThemeCheck). The logo's form sends
      one file with do=logo (checked as every upload is: LookService);
@@ -92,49 +99,37 @@
 	<p class="alert alert-warning" role="status">The theme chosen here, {{ $lost }}, is missing or faulty on the server, so pages use the standard look. Choose a theme again, or ask whoever runs the server to put it right.</p>
 	@endif
 
+	@if ($elsewhere)
+	<p class="alert alert-info" role="note">This page is always in the standard look, so that you can change the theme whatever happens. To see your site's own look, open the <a class="alert-link" href="{{ $base }}/projects">{{ bfm_label('project', true) }}</a> page.</p>
+	@endif
+
 	<p class="hint">The theme sets the colors and layout of every page of this site, for everyone. Each person still chooses Light, Dark or Same as my device on their own account. Themes are added on the server by whoever runs it; a theme is checked before it can be chosen.</p>
 
 	@foreach ($themes as $t)
-	<div class="card">
-		<div class="card-body d-flex flex-column flex-sm-row gap-3">
-			@if ($t['picture'] !== null)
-			<img class="img-fluid rounded border flex-shrink-0" src="{{ $base }}/{{ $t['picture'] }}" alt="A sample of the {{ $t['title'] }} theme" width="192" loading="lazy">
-			@endif
-			<div class="flex-grow-1">
-				<h3 class="h5 mb-1">{{ $t['title'] }}
-					@if ($t['active'])
-					<span class="badge text-bg-success">In use</span>
-					@endif
-					@if (!$t['sound'])
-					<span class="badge text-bg-danger">Faulty</span>
-					@endif
-				</h3>
-				@if ($t['sound'])
-				<p class="mb-2">{{ $t['description'] }}</p>
-				<p class="small text-muted mb-2">Version {{ $t['version'] }} · by {{ $t['author'] }} · {{ $t['licence'] }} · {{ $t['dark'] ? 'Light and dark' : 'Light only' }}</p>
-					@if (!$t['active'])
-				<form method="post" action="{{ $base }}/admin/settings/look">
-					@csrf
-					<input type="hidden" name="theme" value="{{ $t['name'] }}">
-					<button type="submit" class="btn btn-primary">@icon('palette')Use this theme</button>
-				</form>
-					@endif
-				@else
-				<p class="mb-1">This theme cannot be chosen. Whoever runs the server can fix its theme.json:</p>
-				<ul class="mb-0">
-					@foreach ($t['faults'] as $f)
-					<li>{{ $f }}</li>
-					@endforeach
-				</ul>
-				@endif
-			</div>
-		</div>
-	</div>
+	@if ($t['active'])
+	<section class="look-part look-now" aria-labelledby="look-now-h">
+	<h3 id="look-now-h">The theme in use</h3>
+	@include('admin/look-theme')
+	</section>
+	@endif
 	@endforeach
 
-	<section class="look-logo" aria-labelledby="look-logo-h">
+	@foreach (['side' => 'Themes with the menu at the left', 'top' => 'Themes with the menu along the top', 'faulty' => 'Themes that cannot be chosen'] as $group => $words)
+	@if (($those = array_filter($themes, fn($t) => !$t['active'] && ($t['sound'] ? $t['arrangement'] : 'faulty') === $group)) !== [])
+	<section class="look-part" aria-labelledby="look-{{ $group }}-h">
+	<h3 id="look-{{ $group }}-h">{{ $words }}</h3>
+	<div class="look-themes">
+		@foreach ($those as $t)
+		@include('admin/look-theme')
+		@endforeach
+	</div>
+	</section>
+	@endif
+	@endforeach
+
+	<section class="look-part look-logo" aria-labelledby="look-logo-h">
 	<h3 id="look-logo-h">Logo</h3>
-	<p class="hint">Shown in the top bar of every page, before the site's name, and at the top of printed pages (a transcript, say). A PNG, JPEG or WebP picture, at most {{ $logoMax }}; a picture wider than {{ $logoFitWidth }} or higher than {{ $logoFitHeight }} pixels is made smaller. SVG is not accepted: it can carry a script. A logo drawn on a see-through background shows on a light patch in the top bar.</p>
+	<p class="hint">Shown at the top of every page, before the site's name, and at the top of printed pages (a transcript, say). A PNG, JPEG or WebP picture, at most {{ $logoMax }}; a picture wider than {{ $logoFitWidth }} or higher than {{ $logoFitHeight }} pixels is made smaller. SVG is not accepted: it can carry a script. A logo drawn on a see-through background shows on a light patch there.</p>
 	@if ($logoError !== null)
 	<p class="alert alert-danger" role="alert">{{ $logoError }}</p>
 	@endif
@@ -153,7 +148,7 @@
 		</div>
 	</div>
 	@else
-	<p>No logo yet: the top bar shows the site's name alone.</p>
+	<p>No logo yet: pages show the site's name alone.</p>
 	@endif
 	<form method="post" action="{{ $base }}/admin/settings/look" enctype="multipart/form-data">
 		@csrf
@@ -169,7 +164,7 @@
 	@if ($colors !== null)
 	@include('admin/look-colors')
 	@else
-	<section class="look-accent" aria-labelledby="look-accent-h">
+	<section class="look-part look-accent" aria-labelledby="look-accent-h">
 	<h3 id="look-accent-h">Accent color</h3>
 	<p class="hint">One color for the buttons, the links and the top bar of every page, for everyone. It must be dark enough to read as link text on this theme's pages, and words on a button of it must read too; a color that cannot be read is refused, with the reason. For people who use Dark, a lighter shade of the same color is used, and the top bar a darker one.</p>
 	@if ($accentError !== null)
@@ -197,7 +192,7 @@
 	@if ($accent['color'] !== null)
 	<div class="card">
 		<div class="card-body d-flex flex-column flex-sm-row gap-3 align-items-sm-center">
-			<span class="look-swatch flex-shrink-0" aria-hidden="true"></span>
+			<svg class="look-swatch flex-shrink-0" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect width="48" height="48" fill="{{ $accent['color'] }}"/></svg>
 			<div class="flex-grow-1">
 				@if ($accent['dark'] !== null)
 				<p class="mb-2">In use: {{ $accent['color'] }} (links in Dark: {{ $accent['dark'] }}).</p>

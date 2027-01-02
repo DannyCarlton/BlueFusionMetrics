@@ -12,7 +12,7 @@
        data-look-saved, data-look-unsaved  the two lines above the sample
        data-look-moved        the list of what was moved
        data-look-show         the button no script needs --}}
-<section class="look-colors" id="look-colors" aria-labelledby="look-colors-h" data-look-colors data-sample="{{ $base }}/admin/settings/look/sample/" data-try="{{ $base }}/admin/settings/look/try/" data-saved="{{ $try['saved'] ? $try['code'] : ($colors['four'] === null ? 'own' : implode('-', array_map(fn($c) => ltrim($c, '#'), $colors['four']))) }}">
+<section class="look-part look-colors" id="look-colors" aria-labelledby="look-colors-h" data-look-colors data-sample="{{ $base }}/admin/settings/look/sample/" data-try="{{ $base }}/admin/settings/look/try/" data-saved="{{ $try['saved'] ? $try['code'] : ($colors['four'] === null ? 'own' : implode('-', array_map(fn($c) => ltrim($c, '#'), $colors['four']))) }}">
 	<h3 id="look-colors-h">Colors</h3>
 	<p class="hint">Choose four colors for the whole site, for everyone: the site works out every other shade from them, light and dark, so that words can always be read. Two colors may still clash, so look at the sample before you save. They stay when you change to another theme that has its menu at the left.</p>
 	@if ($colorsError !== null)

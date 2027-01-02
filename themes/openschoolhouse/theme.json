@@ -7,5 +7,6 @@
 	"licence": "Apache-2.0",
 	"needs": "0.14.0",
 	"styles": ["css/openschoolhouse.css"],
+	"picture": "picture.webp",
 	"dark": true
 }

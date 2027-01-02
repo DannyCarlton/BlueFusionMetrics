@@ -109,6 +109,8 @@ if (!function_exists('projects_index'))
 			// the written steps expecting a tour.
 			// UPD Part 2 (UPD-Q1 A): a newer version, for whoever may install it.
 			'updateOffer'   => projects_update_offer($deps),
+			// LOOK Part 6e (LOOK-Q11 A): the new look, offered to an Owner of a site that kept its old one.
+			'lookOffer'     => projects_look_offer($deps),
 			'tourOffer'     => $deps->help()->tourReady() && $deps->account()->tourOffered(),
 			]);
 		}
@@ -126,6 +128,28 @@ if (!function_exists('projects_update_offer'))
 		catch (\Throwable $e)
 			{
 			$deps->log()->log('warning', 'The box about a new version could not be drawn.', ['error' => $e->getMessage()]);
+
+			return null;
+			}
+		}
+	}
+
+if (!function_exists('projects_look_offer'))
+	{
+	/**
+	 * The new look to offer, or null. The Projects page never fails over this.
+	 *
+	 * @return array{title:string, picture:?string}|null
+	 */
+	function projects_look_offer(Deps $deps): ?array
+		{
+		try
+			{
+			return $deps->look()->offered();
+			}
+		catch (\Throwable $e)
+			{
+			$deps->log()->log('warning', 'The box about the new look could not be drawn.', ['error' => $e->getMessage()]);
 
 			return null;
 			}

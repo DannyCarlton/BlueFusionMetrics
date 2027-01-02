@@ -769,7 +769,8 @@ return static function (array $config): \Closure
 				{
 				$styles = $c->get(ThemeAssets::class)->urls($base)['styles'];
 
-				if ($c->get(TenantContext::class)->isBound())
+				// LOOK Part 6e: not on the Look tab while another theme is in use, nor on a sample of a theme.
+				if ($c->get(TenantContext::class)->isBound() && !$c->get(ThemeAssets::class)->plain())
 					{
 					try
 						{
@@ -2342,6 +2343,8 @@ return static function (array $config): \Closure
 				$c->get(FilesConfig::class),
 				$c->get(\Bfm\Core\Settings\SiteAccent::class),
 				$c->get(\Bfm\Core\Settings\SiteColors::class),
+				$c->get(ThemeAssets::class),
+				$c->get(ThemeResolver::class),
 				);
 			});
 

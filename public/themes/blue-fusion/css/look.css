@@ -100,11 +100,6 @@
 		box-shadow: 0 0 18px var(--bfm-own-glow);
 		}
 
-	.site-logo
-		{
-		background: var(--bfm-menu-ink);
-		}
-
 	.site-bar .menu-switch,
 	.site-bar .side-user a,
 	.site-menu > summary

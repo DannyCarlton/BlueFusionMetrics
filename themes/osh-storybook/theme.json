@@ -10,5 +10,6 @@
 	"dark": true,
 	"arrangement": "side",
 	"colors": {"header": "#4db8f0", "menu": "#ffe7a3", "buttons": "#d0432c", "highlight": "#ffc93c"},
+	"picture": "picture.webp",
 	"paper": {"header": 0.07}
 }

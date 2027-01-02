@@ -3,7 +3,12 @@
      (admin/look-colors.tpl). The frame around it is the site's own
      (frame-side.tpl, with the Owner's own menu, as on the page of all of it) and the parts below carry the
      class names the real pages do, so any theme draws it as it draws those.
-     Nothing on it can be pressed (inert) and no script runs. Data:
+     Nothing on it can be pressed (inert) and no script runs.
+     Since LOOK Part 6e also any installed theme, in its own colors
+     (/admin/settings/look/theme/<name>): the picture of a theme that brings
+     none, and what the site's own themes' pictures are made from
+     (devstatus/scripts/look-p6-tab/). One with its menu on top gets
+     frame-top.tpl and the markup of that arrangement. Data:
        $four   the four colors' code, for the stylesheet they make, or null:
                the theme's own
        $dark   drawn dark
@@ -25,10 +30,16 @@
 <link rel="stylesheet" href="{{ $base }}/admin/settings/look/try/{{ $four }}" data-look-try>
 @endif
 </head>
+@if (($arrangement ?? 'top') === 'side')
 <body class="arranged-side has-menu look-sample-page" inert>
 @include('frame-side', ['pageName' => 'projects'])
 <div class="site-page" id="page">
+@else
+<body class="look-sample-page" inert>
+@include('frame-top')
+@endif
 <main class="boot account has-side boxes">
+	@if (($arrangement ?? 'top') === 'side')
 	<header class="page-title">
 		<div class="title-line">
 			<h1><span class="title-tile">@icon('kanban')</span><span class="title-words">Spring fair</span></h1> {{-- icon: the title follows in its own span --}}
@@ -38,6 +49,11 @@
 			</p>
 		</div>
 	</header>
+	@else
+	<header class="project-head">
+		<h1><span class="pcolor pcolor-teal" aria-hidden="true"></span> Spring fair</h1>
+	</header>
+	@endif
 	<ul class="nav nav-underline">
 		<li class="nav-item"><a class="nav-link active" href="#page">Overview</a></li>
 		<li class="nav-item"><a class="nav-link" href="#page">Plans</a></li>
@@ -87,6 +103,8 @@
 	</div>
 	</div>
 </main>
+@if (($arrangement ?? 'top') === 'side')
 </div>
+@endif
 </body>
 </html>

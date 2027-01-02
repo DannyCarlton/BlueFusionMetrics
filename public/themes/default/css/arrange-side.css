@@ -220,8 +220,14 @@ h4
 	-webkit-line-clamp: 2;
 	}
 
-/* The account's logo, on a small patch of the header's text color, so a dark one drawn on a see-through background
-   still shows. */
+/* A heading after a form stands clear of its button (a course's Teach tab: one form after another). */
+main.boot form + :is(h2, h3, h4)
+	{
+	margin-top: 1.75rem;
+	}
+
+/* The account's logo, on a small light patch, so a dark one drawn on a see-through background still shows. Not the
+   header's text color, as in the "top" arrangement: that is dark where a theme or an Owner has a pale header. */
 .site-logo
 	{
 	flex: 0 0 auto;
@@ -231,7 +237,7 @@ h4
 	object-fit: contain;
 	padding: 0.15rem 0.3rem;
 	border-radius: var(--bfm-radius-sm);
-	background: var(--bfm-bar-ink);
+	background: var(--bfm-logo-bg);
 	}
 
 .site-bar .notify-count

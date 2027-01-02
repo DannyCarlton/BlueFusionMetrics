@@ -48,7 +48,9 @@
      address in it has passed the site's address check (SheetHostBfm). The
      comment thread and Files section inside it are core's own templates,
      drawn by the site and placed by the sheet's parts. On a project page
-     the header holds the <h1>, so a sheet starts at <h2>. --}}
+     the header holds the <h1>, so a sheet starts at <h2>. A site page's
+     sheet starts with its own <h1>: in the "side" arrangement it is taken
+     out of the box and drawn as every page's title is (bfm_split_title()). --}}
 @extends('layout')
 
 @section('title', $title)
@@ -69,6 +71,8 @@
 <main class="boot{{ $head !== null ? ' account' : '' }}">
 	@if ($head !== null)
 	@include('projects/head')
+	@elseif (($arrangement ?? 'top') === 'side' && ($split = bfm_split_title($html)) !== null)
+	@include('title', ['titleIcon' => 'puzzle', 'titleWords' => $split['words']])
 	@endif
 
 	@if ($notice !== null)
@@ -89,11 +93,11 @@
 
 	@if ($html !== null && $behaviors !== null)
 	<div class="module-content" data-bfm-behaviors>
-	{!! $html !!} {{-- raw: drawn by the sheet engine, which escapes every value and allows only the page kind's tags --}}
+	{!! $split['rest'] ?? $html !!} {{-- raw: drawn by the sheet engine, which escapes every value and allows only the page kind's tags --}}
 	<script type="application/json" data-bfm-behaviors-config>{!! $behaviors !!}</script> {{-- raw: ModuleBehaviors::json(), every < > & and quote a \u escape --}}
 	</div>
 	@elseif ($html !== null)
-	{!! $html !!} {{-- raw: drawn by the sheet engine, which escapes every value and allows only the page kind's tags --}}
+	{!! $split['rest'] ?? $html !!} {{-- raw: drawn by the sheet engine, which escapes every value and allows only the page kind's tags --}}
 	@else
 	@if ($head === null)
 	@include('title', ['titleIcon' => 'puzzle', 'titleWords' => $title])

@@ -66,6 +66,9 @@ final class ThemeAssets
 	/** @var array{0:int, 1:float}|null theme.json's "paper" of that theme (LOOK Part 6d) */
 	private ?array $paper = null;
 
+	/** Whether the page is drawn without the colors an Owner chose (drawIn()). */
+	private bool $plain = false;
+
 	/**
 	 * @param string|(\Closure(): string) $activeTheme the theme's name, or (M3 Part 6a) a closure asked on first use
 	 * @param (\Closure(string): void)|null $warn where a faulty active theme is reported
@@ -78,6 +81,26 @@ final class ThemeAssets
 	)
 		{
 		$this->activeTheme = $activeTheme;
+		}
+
+	/**
+	 * From here on this request's page is drawn in $theme, whatever the
+	 * account uses, and without the colors an Owner chose (LOOK Part 6e): the
+	 * Look tab, always in the standard look, and its sample of a theme not
+	 * in use. Asked for after everything about the theme in use was read
+	 * (Settings\LookService::drawStandard(), drawTheme()).
+	 */
+	public function drawIn(string $theme): void
+		{
+		$this->activeTheme = $theme;
+		$this->lists       = null;
+		$this->plain       = true;
+		}
+
+	/** Whether drawIn() said so: the account's own colors are then left out (core/services.php, $themeStyles). */
+	public function plain(): bool
+		{
+		return $this->plain;
 		}
 
 	/**

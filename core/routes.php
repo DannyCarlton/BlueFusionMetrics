@@ -293,6 +293,9 @@ return static function (): \Closure
 			// (an Owner only, as the tab). {four}: "ffd91f-236c16-236c16-ffd91f".
 			$r->get('/admin/settings/look/sample/{four:slug}', ['settings-look.php', 'settings_look_sample'], 'admin.settings.look.sample');
 			$r->get('/admin/settings/look/try/{four:slug}', ['settings-look.php', 'settings_look_try'], 'admin.settings.look.try');
+			// LOOK Part 6e: the same sample in any installed theme ({name}: ThemeCheck's rule for a theme's name is
+			// asked by LookService), for a theme that brings no picture; an Owner only.
+			$r->get('/admin/settings/look/theme/{name:[a-z0-9_-]+}', ['settings-look.php', 'settings_look_theme'], 'admin.settings.look.theme');
 
 			// The Module settings tab (M1 Part 6 step 13, P6-Q2 A): the settings
 			// of each module on for this account. settings.manage, checked by

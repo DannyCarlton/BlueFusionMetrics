@@ -95,6 +95,7 @@
   --bfm-mark:            #ff9326;   /* the mark beside the page you are on */
   --bfm-count-bg:        #ff9326;   /* the count of unread notifications */
   --bfm-count-ink:       #1d1000;
+  --bfm-logo-bg:        #ffffff;   /* behind the logo in the "side" header: always light, whatever the header is */
 
   /* --- project colors (C1 P-6 A) ------------------------------------- */
   /* Stored by name; shown as a mark beside the name, never as the name's
@@ -236,6 +237,7 @@
   --bfm-mark:            #ff9a33;
   --bfm-count-bg:        #ff9a33;
   --bfm-count-ink:       #1d1000;
+  --bfm-logo-bg:        #ffffff;   /* behind the logo in the "side" header: always light, whatever the header is */
 
   --bfm-project-red:    #f26b6b;
   --bfm-project-orange: #ff8a3d;
@@ -315,6 +317,7 @@
     --bfm-mark:            #ff9a33;
     --bfm-count-bg:        #ff9a33;
     --bfm-count-ink:       #1d1000;
+    --bfm-logo-bg:        #ffffff;   /* behind the logo in the "side" header: always light, whatever the header is */
 
     --bfm-project-red:    #f26b6b;
     --bfm-project-orange: #ff8a3d;

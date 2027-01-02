@@ -211,11 +211,6 @@
 				outline-color: var(--bfm-menu-ink);
 				}
 
-			.has-menu:not(.menu-hidden) .site-logo
-				{
-				background: var(--bfm-menu-ink);
-				}
-
 			.side-menu
 				{
 				z-index: 1;

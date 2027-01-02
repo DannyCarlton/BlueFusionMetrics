@@ -216,6 +216,28 @@ if (!function_exists('bfm_initials'))
 		}
 	}
 
+if (!function_exists('bfm_split_title'))
+	{
+	/**
+	 * A module's site page begins with its own <h1> (module-page.tpl). In the
+	 * "side" arrangement a page's title stands above its box, so it is taken
+	 * off here and drawn by title.tpl (LOOK Part 6e).
+	 *
+	 * @return array{words:string, rest:string}|null the title as plain words and the markup after it; null: it does not begin with one
+	 */
+	function bfm_split_title(?string $html): ?array
+		{
+		if ($html === null || preg_match('~\A\s*<h1(?:\s[^>]*)?>(.*?)</h1>~s', $html, $m) !== 1)
+			{
+			return null;
+			}
+
+		$words = trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+		return $words === '' ? null : ['words' => $words, 'rest' => substr($html, strlen($m[0]))];
+		}
+	}
+
 if (!function_exists('bfm_title_numbers'))
 	{
 	/**

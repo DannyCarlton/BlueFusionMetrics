@@ -1,8 +1,8 @@
 {
 	"name": "default",
-	"title": "BlueFusionMetrics",
+	"title": "Blue Bar",
 	"version": "0.1.0",
-	"description": "The standard look, and the templates every other theme falls back to.",
+	"description": "The standard look: a blue bar along the top of every page. Every site had it before 1.4.0.",
 	"author": "Carlton Web Development",
 	"licence": "Apache-2.0",
 	"needs": "0.14.0",

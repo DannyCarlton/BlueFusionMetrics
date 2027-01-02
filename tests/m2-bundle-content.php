@@ -444,14 +444,14 @@ if ($mode !== 'main')
 			$th = $r['theme'];
 			$check('upload: the theme it was made for, installed and passing, offered, ticked (none chosen; M3 Part 8b)',
 				$th['state'] === 'offer' && $th['wanted'] === BC_THEME && $th['title'] === 'OpenSchoolhouse: Storybook' && $th['key'] === BC_LOOK
-				&& $th['tick'] === true && $th['stored'] === null && $th['here'] === 'default' && $th['hereTitle'] === 'BlueFusionMetrics'
+				&& $th['tick'] === true && $th['stored'] === null && $th['here'] === 'default' && $th['hereTitle'] === 'Blue Bar'
 				&& $th['faults'] === [] && $r['nothing'] === false, json_encode($th));
 
 			$p = $hit(static fn (): Response => modules_bundle($req('GET', '/admin/modules/bundle/' . $t, ['token' => $t]), $deps));
 			$check('upload: the review page draws the line with its tick box, ticked, and the theme it was made for', $p['status'] === 200
 				&& str_contains($p['body'], 'name="apply[]" value="' . BC_KEY . '" checked')
 				&& str_contains($plain($p), BC_COURSE . ' Course Units 1, Lessons 3, Quizzes 1, Questions 10, Choices 40, Graded work 1')
-				&& str_contains($plain($p), 'Made for the OpenSchoolhouse: Storybook theme; this site uses BlueFusionMetrics.')
+				&& str_contains($plain($p), 'Made for the OpenSchoolhouse: Storybook theme; this site uses Blue Bar.')
 				&& str_contains($plain($p), 'The ticked starting content is made next, on the page that follows.'), $text($p));
 			$check('upload: ... and "Use the OpenSchoolhouse look" under Look, ticked, in the apply form (M3 Part 8b)',
 				str_contains($p['body'], 'name="apply[]" value="' . BC_LOOK . '" checked') && str_contains($plain($p), 'Look Use the OpenSchoolhouse: Storybook look')
@@ -651,13 +651,13 @@ if ($mode !== 'main')
 
 			$t = $upload($bundleEntries(), 'bc-look');
 			$r = is_string($t) ? $svc->bundleReview($t) : ['theme' => [], 'nothing' => true, 'changes' => []];
-			$check('look: the same bundle offers its look again, unticked, since an Owner chose BlueFusionMetrics', ($r['theme']['state'] ?? '') === 'offer'
+			$check('look: the same bundle offers its look again, unticked, since an Owner chose Blue Bar', ($r['theme']['state'] ?? '') === 'offer'
 				&& ($r['theme']['tick'] ?? true) === false && ($r['theme']['stored'] ?? '') === 'default'
-				&& ($r['theme']['storedTitle'] ?? '') === 'BlueFusionMetrics' && $r['nothing'] === false, json_encode($r['theme'] ?? null));
+				&& ($r['theme']['storedTitle'] ?? '') === 'Blue Bar' && $r['nothing'] === false, json_encode($r['theme'] ?? null));
 			$p = is_string($t) ? $hit(static fn (): Response => modules_bundle($req('GET', '/admin/modules/bundle/' . $t, ['token' => $t]), $deps)) : [];
 			$check('look: ... the page draws its tick box unticked, saying why, with the apply form', ($p['status'] ?? 0) === 200
 				&& str_contains($p['body'] ?? '', 'name="apply[]" value="' . BC_LOOK . '" >')
-				&& str_contains($plain($p), 'Use the OpenSchoolhouse: Storybook look') && str_contains($plain($p), 'left unticked: an Owner chose BlueFusionMetrics on Access > Look')
+				&& str_contains($plain($p), 'Use the OpenSchoolhouse: Storybook look') && str_contains($plain($p), 'left unticked: an Owner chose Blue Bar on Access > Look')
 				&& str_contains($p['body'] ?? '', 'name="current_password"'), $text($p));
 
 			// A page drawn before the theme changed: its hash no longer matches.

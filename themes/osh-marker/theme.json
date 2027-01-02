@@ -9,5 +9,6 @@
 	"styles": ["css/colors.css", "css/look.css"],
 	"dark": true,
 	"arrangement": "side",
-	"colors": {"header": "#f3effc", "menu": "#241a4d", "buttons": "#5b3fd6", "highlight": "#ffd23f"}
+	"colors": {"header": "#f3effc", "menu": "#241a4d", "buttons": "#5b3fd6", "highlight": "#ffd23f"},
+	"picture": "picture.webp"
 }

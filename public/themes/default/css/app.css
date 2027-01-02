@@ -3071,9 +3071,127 @@ video.file-player
 	color: var(--bfm-ink-muted);
 	}
 
+/* A line of words a module calls "progress" (Learning's "1 of 3 lessons
+   done"): Bootstrap's class of that name is a bar, and drew the words small
+   inside it (LOOK Part 6e). */
+p.progress
+	{
+	display: block;
+	height: auto;
+	overflow: visible;
+	border-radius: 0;
+	background: none;
+	font-size: inherit;
+	}
+
+/* The Look tab (LOOK Part 6e): each part clear of the one before. */
+.look-part
+	{
+	margin-top: 1.75rem;
+	}
+
+.look-part > h3
+	{
+	margin-bottom: 0.5rem;
+	}
+
+/* The Look tab's themes (LOOK Part 6e): a card each with a picture of a
+   page in it, or that page itself drawn small. */
+.look-themes
+	{
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+	}
+
+.look-theme
+	{
+	overflow: hidden;
+	}
+
+.look-themes .look-theme
+	{
+	margin: 0;
+	}
+
+.look-theme .card-body
+	{
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	}
+
+.look-theme form
+	{
+	margin-top: auto;
+	padding-top: 0.25rem;
+	}
+
+.look-theme-picture
+	{
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 8 / 5;
+	overflow: hidden;
+	container-type: inline-size;
+	border-bottom: 1px solid var(--bfm-line-strong);
+	}
+
+.look-theme-picture iframe
+	{
+	display: block;
+	border: 0;
+	transform: scale(0.25);
+	transform: scale(tan(atan2(100cqw, 1120px)));   /* as wide as the card */
+	transform-origin: 0 0;
+	pointer-events: none;
+	}
+
+/* The one in use: its picture beside its words. */
+@media (min-width: 576px)
+	{
+	.look-now .look-theme
+		{
+		flex-direction: row;
+		}
+
+	.look-now .look-theme-picture
+		{
+		flex: 0 0 min(45%, 20rem);
+		width: min(45%, 20rem);
+		align-self: flex-start;
+		border-right: 1px solid var(--bfm-line-strong);
+		}
+	}
+
+/* The new look, offered on the Projects page (LOOK Part 6e). */
+.look-offer
+	{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1.25rem;
+	}
+
+.look-offer > div
+	{
+	flex: 1 1 18rem;
+	}
+
+.look-offer-picture
+	{
+	flex: 0 1 15rem;
+	width: 15rem;
+	height: auto;
+	border: 1px solid var(--bfm-line-strong);
+	border-radius: var(--bfm-radius);
+	}
+
 /* The Look tab's accent color (M3 Part 6c): a patch of the color in use,
-   drawn from the setting (an inline style would be refused by the site's
-   content rules), beside its name. */
+   beside its name. The page is always in the standard look, so the patch is
+   filled by the picture itself, not from a setting. */
 .look-swatch
 	{
 	display: inline-block;
@@ -3081,7 +3199,6 @@ video.file-player
 	height: 3rem;
 	border: 1px solid var(--bfm-line-strong);
 	border-radius: var(--bfm-radius);
-	background: var(--bfm-accent);
 	}
 
 /* The Look tab's four colors (LOOK Part 6c): the ready-made sets, the four

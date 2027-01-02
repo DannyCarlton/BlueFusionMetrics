@@ -74,6 +74,17 @@ final class ThemeResolver
 		return $this->activeTheme;
 		}
 
+	/**
+	 * From here on this request's templates are core's own, whatever theme
+	 * the account uses (LOOK Part 6e; ThemeAssets::drawIn() does the same for
+	 * the stylesheets): a theme cannot then hide or change the Look tab.
+	 */
+	public function useDefault(): void
+		{
+		$this->activeTheme = ThemeAssets::DEFAULT_THEME;
+		$this->found       = [];
+		}
+
 	private static function checked(string $theme): string
 		{
 		if (!TemplateName::isThemeName($theme))

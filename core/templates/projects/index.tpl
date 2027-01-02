@@ -28,6 +28,10 @@
                        on /activity (null when there is no more)
      $tourOffer  true while the person has neither said No thanks to the
                  tour nor finished it (T1), and is not acting for someone
+     $lookOffer    the new look, offered to an Owner of a site that kept the
+                 look it had before 1.4.0 (LOOK Part 6e, LOOK-Q11 A), until a
+                 theme is chosen or an Owner says No thanks: [title, picture
+                 (an address under the install, or null)], or null
      $updateOffer  a newer version's number, for an Owner of the first account
                  (UPD Part 2), or null
        $emptyStart the page with no {projects} for someone who may start one
@@ -54,6 +58,26 @@
 	<div class="alert alert-info update-offer" role="status">
 		<p class="mb-0"><strong>BlueFusionMetrics {{ $updateOffer }} is ready.</strong> <a class="alert-link" href="{{ $base }}/admin/updates">See what is new</a></p>
 	</div>
+	@endif
+
+	@if (($lookOffer ?? null) !== null)
+	<section class="alert alert-primary look-offer" aria-labelledby="look-offer-heading">
+		@if ($lookOffer['picture'] !== null)
+		<img class="look-offer-picture" src="{{ $base }}/{{ $lookOffer['picture'] }}" alt="A page in the new look" width="560" height="350">
+		@endif
+		<div>
+			<p id="look-offer-heading" class="fs-5 mb-2"><strong>There is a new look</strong></p>
+			<p>It is called {{ $lookOffer['title'] }}: the menu goes down the left side of every page, and lists are easier to read. There are others to choose from too. Your site stays as it is until you choose one, and you can always change back.</p>
+			<div class="d-flex flex-wrap align-items-center gap-2">
+				<a class="btn btn-primary" href="{{ $base }}/admin/settings/look">See the looks</a>
+				<form method="post" action="{{ $base }}/admin/settings/look" class="inline">
+					@csrf
+					<input type="hidden" name="do" value="offer-close">
+					<button type="submit" class="btn btn-link">No thanks</button>
+				</form>
+			</div>
+		</div>
+	</section>
 	@endif
 
 	@if ($tourOffer ?? false)

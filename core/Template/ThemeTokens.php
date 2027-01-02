@@ -66,7 +66,7 @@ final class ThemeTokens
 		'--bfm-note-bg', '--bfm-note-line', '--bfm-note-ink',
 		'--bfm-bar-bg', '--bfm-bar-ink', '--bfm-bar-link', '--bfm-bar-link-hover', '--bfm-bar-line', '--bfm-bar-muted',
 		'--bfm-menu-bg', '--bfm-menu-ink', '--bfm-menu-link', '--bfm-menu-link-hover', '--bfm-menu-muted', '--bfm-menu-line', '--bfm-menu-here',
-		'--bfm-mark', '--bfm-count-bg', '--bfm-count-ink',
+		'--bfm-mark', '--bfm-count-bg', '--bfm-count-ink', '--bfm-logo-bg',
 		'--bfm-project-red', '--bfm-project-orange', '--bfm-project-amber', '--bfm-project-yellow', '--bfm-project-lime',
 		'--bfm-project-green', '--bfm-project-teal', '--bfm-project-cyan', '--bfm-project-blue', '--bfm-project-indigo',
 		'--bfm-project-purple', '--bfm-project-gray',

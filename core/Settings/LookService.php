@@ -17,6 +17,7 @@ use Bfm\Core\Files\StoredFileStore;
 use Bfm\Core\Files\UploadRefused;
 use Bfm\Core\Files\UploadSource;
 use Bfm\Core\Http\Forbidden;
+use Bfm\Core\Install\Installer;
 use Bfm\Core\Log\ActivityLog;
 use Bfm\Core\Permissions\PermissionEngine;
 use Bfm\Core\Permissions\Permissions;
@@ -27,6 +28,7 @@ use Bfm\Core\Template\TemplateName;
 use Bfm\Core\Template\ThemeAssets;
 use Bfm\Core\Template\ThemeCheck;
 use Bfm\Core\Template\ThemeManifest;
+use Bfm\Core\Template\ThemeResolver;
 use Bfm\Core\Template\ThemeTokens;
 
 /**
@@ -80,9 +82,20 @@ use Bfm\Core\Template\ThemeTokens;
  *   tryColors()  the stylesheet four colors not saved yet make, for the
  *                sample the tab shows
  *   colorsFile() the stylesheet for /look/colors/<version>; anyone
+ *   drawStandard() draws the rest of this request in the standard look,
+ *                whatever theme is in use (LOOK Part 6e): the tab itself. A
+ *                stylesheet can hide anything, the way back too, so an
+ *                Owner can always choose another theme here
+ *   drawTheme()  draws it in any installed theme's stylesheets: the sample
+ *                the tab shows of a theme that brings no picture
+ *   offered()    whether to offer this Owner the new look (LOOK-Q11 A): on
+ *                a site that has its menu on top, until a theme is chosen
+ *                here or an Owner says No thanks (the setting 'look.offer');
+ *                a site keeps its look through an update
+ *   closeOffer() No thanks: gone for every Owner of this site
  *
- * Every method but mayUse(), logoFile(), accentFile() and colorsFile()
- * answers 403 to anyone else. Themes are still
+ * Every method but mayUse(), offered(), logoFile(), accentFile() and
+ * colorsFile() answers 403 to anyone else. Themes are still
  * installed only by whoever runs the server (copying a folder; Q7 C
  * refused uploads): nothing here writes a theme's files.
  *
@@ -113,6 +126,8 @@ final class LookService
 		private readonly FilesConfig $filesConfig,
 		private readonly SiteAccent $accent,
 		private readonly SiteColors $colors,
+		private readonly ThemeAssets $assets,
+		private readonly ThemeResolver $resolver,
 	)
 		{
 		}
@@ -122,6 +137,9 @@ final class LookService
 
 	/** The endings a logo may have. */
 	public const LOGO_ENDINGS = ['png', 'jpg', 'jpeg', 'webp'];
+
+	/** The setting that says the new look was offered here and answered (LOOK Part 6e). No row: not yet. */
+	public const OFFER_KEY = 'look.offer';
 
 	public function mayUse(): bool
 		{
@@ -141,8 +159,8 @@ final class LookService
 
 	/**
 	 * @return array{active:string, stored:?string, configured:string, themes:list<array{name:string, sound:bool,
-	 *   title:string, description:string, version:string, author:string, licence:string, dark:bool, picture:?string,
-	 *   faults:list<string>, active:bool}>}
+	 *   title:string, description:string, version:string, author:string, licence:string, dark:bool, starts:string,
+	 *   arrangement:string, picture:?string, faults:list<string>, active:bool}>}
 	 */
 	public function overview(): array
 		{
@@ -165,6 +183,8 @@ final class LookService
 				'author'      => $m?->author ?? '',
 				'licence'     => $m?->licence ?? '',
 				'dark'        => $m?->dark ?? false,
+				'starts'      => $m?->starts ?? ThemeManifest::STARTS[0],
+				'arrangement' => $m?->arrangement ?? ThemeManifest::ARRANGEMENTS[0],
 				// From the install's root, as ThemeAssets' lists: a page prints {{ $base }}/ before it.
 				'picture'     => $m !== null && $m->picture !== null ? 'themes/' . $name . '/' . $m->picture : null,
 				'faults'      => $loaded['faults'],
@@ -189,6 +209,83 @@ final class LookService
 			'accent'     => $this->accentOverview(),
 			'colors'     => $this->colors->used() ? $this->colorsOverview() : null,
 			];
+		}
+
+	/**
+	 * From here on this request's page is drawn in the standard look, without
+	 * the site's own colors. Call it last: everything above reads the theme
+	 * in use. Nothing changes where the standard look is the one in use.
+	 *
+	 * @return bool whether the page now looks different from the site's others
+	 */
+	public function drawStandard(): bool
+		{
+		$this->authorize();
+
+		if ($this->choice->active() === ThemeAssets::DEFAULT_THEME)
+			{
+			return false;
+			}
+
+		$this->assets->drawIn(ThemeAssets::DEFAULT_THEME);
+		$this->resolver->useDefault();
+
+		return true;
+		}
+
+	/**
+	 * From here on this request's page is drawn in $name's stylesheets, on
+	 * core's own templates. Null, and nothing changed, when there is no sound
+	 * theme of that name on this server.
+	 */
+	public function drawTheme(string $name): ?ThemeManifest
+		{
+		$this->authorize();
+
+		if (!TemplateName::isThemeName($name) || !in_array($name, $this->installed(), true))
+			{
+			return null;
+			}
+
+		$m = ThemeManifest::load($this->basePath, $name, $this->coreVersion)['manifest'];
+
+		if ($m !== null)
+			{
+			$this->assets->drawIn($name);
+			$this->resolver->useDefault();
+			}
+
+		return $m;
+		}
+
+	/** @return array{title:string, picture:?string}|null the look a new site starts with; null: nothing to offer */
+	public function offered(): ?array
+		{
+		if (!$this->mayUse() || $this->store->get(self::OFFER_KEY) !== null)
+			{
+			return null;
+			}
+
+		$active = $this->choice->active();
+
+		if ($active !== ThemeAssets::DEFAULT_THEME
+			&& ThemeManifest::load($this->basePath, $active, $this->coreVersion)['manifest']?->arrangement !== ThemeManifest::ARRANGEMENTS[0])
+			{
+			return null;
+			}
+
+		$new = ThemeManifest::load($this->basePath, Installer::NEW_THEME, $this->coreVersion)['manifest'];
+
+		return $new === null ? null : [
+			'title'   => $new->title,
+			'picture' => $new->picture === null ? null : 'themes/' . $new->name . '/' . $new->picture,
+			];
+		}
+
+	public function closeOffer(): void
+		{
+		$this->authorize();
+		$this->store->set(self::OFFER_KEY, 'closed', $this->permissions->actorId());
 		}
 
 	/**
@@ -707,6 +804,8 @@ final class LookService
 		$this->transaction->run(function () use ($name, $before, $extra): void
 			{
 			$this->store->set(ThemeChoice::KEY, $name, $this->permissions->actorId());
+			// A choice made here answers the offer of the new look, whichever it is.
+			$this->store->set(self::OFFER_KEY, 'closed', $this->permissions->actorId());
 			$this->log->record('setting.changed', 'setting', null, null, ['setting' => ThemeChoice::KEY, 'from' => $before, 'to' => $name] + $extra);
 			});
 

@@ -35,6 +35,11 @@ declare(strict_types=1);
  *       sample and its stylesheet) change nothing; the one accent color
  *       refused there; back on the default theme the accent color again, the
  *       four kept; removed; someone who is no Owner, 403
+ *   LD  LOOK Part 6e: on a theme with the menu at the left the tab itself is
+ *       in the standard look, with none of the account's colors, and says so;
+ *       on the default theme it keeps the accent color; the sample of any
+ *       theme, in its own colors; the offer of the new look: to an Owner who
+ *       has chosen nothing, gone after No thanks or any choice
  */
 
 use Bfm\Core\Auth\AuthConfig;
@@ -57,6 +62,7 @@ use Bfm\Core\Http\NotFound;
 
 require_once dirname(__DIR__) . '/tests/throwaway-accounts.php';
 require_once $basePath . '/core/pages/settings-look.php';
+require_once $basePath . '/core/pages/account.php';
 
 (static function () use ($check, $basePath): void
 	{
@@ -178,11 +184,12 @@ require_once $basePath . '/core/pages/settings-look.php';
 			};
 
 		// What a page of $account loads and shows: its stylesheets (in order)
-		// and its top bar's logo, from the Look tab drawn for its Owner.
+		// and its top bar's logo, from Your account > Light or dark drawn for its
+		// Owner (the Look tab itself is always in the standard look: LD).
 		$page = static function (int $account, int $uid) use ($as, $req): array
 			{
 			$c = $as($account, $uid);
-			$r = settings_look($req('GET', '/admin/settings/look'), $c->get(Deps::class));
+			$r = account_look($req('GET', '/account/look'), $c->get(Deps::class));
 			preg_match_all('~<link rel="stylesheet" href="([^"]+)">~', $r->body(), $m);
 			preg_match('~<img class="site-logo" src="([^"]+)"~', $r->body(), $lm);
 
@@ -414,6 +421,49 @@ require_once $basePath . '/core/pages/settings-look.php';
 			&& $settings($accountA)[SiteColors::KEY] === $kept);
 		$check('LC removed; removing again changes nothing', $look($accountA, $ownerA)->removeColors() === true && $look($accountA, $ownerA)->removeColors() === false
 			&& !isset($settings($accountA)[SiteColors::KEY]));
+
+		// ============================================================== LD
+		$sheetsOf = static function (\Bfm\Core\Http\Response $r): string
+			{
+			preg_match_all('~<link rel="stylesheet" href="([^"]+)">~', $r->body(), $m);
+
+			return implode(' ', $m[1]);
+			};
+		$standard = 'This page is always in the standard look';
+		$tab      = $get('settings_look', $accountA, $ownerA, []);
+		$check('LD on the default theme the tab is as every page: the accent color, no line about it', str_contains($sheetsOf($tab), '/look/accent/') && !str_contains($tab->body(), $standard));
+		$look($accountA, $ownerA)->choose('navy');
+		$look($accountA, $ownerA)->setColors($four);
+		$tab  = $get('settings_look', $accountA, $ownerA, []);
+		$list = $sheetsOf($tab);
+		$check('LD on navy, in four colors: the tab in the standard look, with neither, and it says so', $tab->status === 200 && str_contains($list, '/arrange-top.css') && !str_contains($list, '/arrange-side.css')
+			&& !str_contains($list, '/themes/navy/') && !str_contains($list, '/look/') && str_contains($tab->body(), 'class="site-bar navbar') && str_contains($tab->body(), $standard), $list);
+		$check('LD ... it still shows navy in use and its four colors', preg_match('~Navy\s*<span class="badge text-bg-success">In use</span>~', $tab->body()) === 1 && str_contains($tab->body(), 'data-look-colors'));
+		$list = implode(' ', $page($accountA, $ownerA)['styles']);
+		$check('LD ... every other page has both', str_contains($list, '/themes/navy/') && str_contains($list, '/look/colors/'), $list);
+		$s    = $get('settings_look_theme', $accountA, $ownerA, ['name' => 'blue-fusion'], ['look' => 'dark']);
+		$list = $sheetsOf($s);
+		$check('LD the sample of a theme not in use: its stylesheets, its own colors, dark when asked', $s->status === 200 && str_contains($list, '/themes/blue-fusion/') && !str_contains($list, '/themes/navy/')
+			&& !str_contains($list, '/look/') && str_contains($s->body(), 'data-bs-theme="dark"') && str_contains($s->body(), 'arranged-side') && !str_contains($s->body(), '<script'), $list);
+		$s = $get('settings_look_theme', $accountA, $ownerA, ['name' => 'openschoolhouse']);
+		$check('LD ... one with its menu on top: the bar, no side menu', str_contains($s->body(), 'class="site-bar navbar') && !str_contains($s->body(), 'arranged-side') && str_contains($sheetsOf($s), '/themes/openschoolhouse/'));
+		$check('LD ... a theme not on the server: 404', $refused(static fn () => $get('settings_look_theme', $accountA, $ownerA, ['name' => 'nothere']), NotFound::class) === '');
+
+		$forget = static fn () => $q("DELETE FROM settings WHERE account_id = :a AND setting_key IN ('look.theme', 'look.offer')", ['a' => $accountB]);
+		$forget();
+		$before = $settings($accountA);
+		$check('LD the new look is offered to an Owner who has chosen nothing, not to one who has', ($look($accountB, $ownerB)->offered()['title'] ?? null) === 'Blue Fusion' && $look($accountA, $ownerA)->offered() === null);
+		$q('UPDATE users SET is_owner = 0 WHERE id = :i', ['i' => $ownerB]);
+		$check('LD ... never to someone who is no Owner, who may not answer it or see a sample', $look($accountB, $ownerB)->offered() === null
+			&& $refused(static fn () => $look($accountB, $ownerB)->closeOffer(), Forbidden::class) === ''
+			&& $refused(static fn () => $get('settings_look_theme', $accountB, $ownerB, ['name' => 'navy']), Forbidden::class) === '');
+		$q('UPDATE users SET is_owner = 1 WHERE id = :i', ['i' => $ownerB]);
+		$look($accountB, $ownerB)->closeOffer();
+		$check('LD No thanks: not offered again, the theme as it was, nothing in the other account', $look($accountB, $ownerB)->offered() === null && !isset($settings($accountB)[ThemeChoice::KEY]) && $settings($accountA) === $before);
+		$forget();
+		$look($accountB, $ownerB)->choose('navy');
+		$look($accountB, $ownerB)->choose('default');
+		$check('LD a theme chosen and given up for the old one: not offered again', $look($accountB, $ownerB)->offered() === null);
 		}
 	catch (\Throwable $e)
 		{

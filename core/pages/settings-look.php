@@ -30,12 +30,21 @@ declare(strict_types=1);
  *                                     sample and not saved (303 to
  *                                     ?colors=...; the page without a script)
  *                                  colors-remove  the theme's own colors
+ *                                  offer-close  No thanks to the new look (LOOK
+ *                                     Part 6e; the Projects page's box), 303 to
+ *                                     the Projects page
+ *
+ * The tab is always drawn in the standard look, whatever theme is in use
+ * (LOOK Part 6e): a theme's stylesheet could hide the way back.
+ *
  *   GET  /admin/settings/look?colors=<four>  the tab with those four in the
  *                                sample and the color boxes, not saved
  *   GET  /admin/settings/look/sample/{four}  the sample: a page of the    settings_look_sample
  *                                theme in use, in four colors ("own": the
  *                                theme's own); ?look=light or dark
  *   GET  /admin/settings/look/try/{four}  the stylesheet they make        settings_look_try
+ *   GET  /admin/settings/look/theme/{name}  the sample in any installed   settings_look_theme
+ *                                theme, its own colors; ?look=light or dark
  *
  *   GET  /look/logo/{version}    the logo's picture; public (the top bar    look_logo
  *                                is on the login page too); routes.php
@@ -86,7 +95,7 @@ if (!function_exists('settings_look_page'))
 		// overview() checks the Owner before anything is read (403).
 		$o = $deps->look()->overview();
 
-		$response = Response::html($deps->view()->render('admin/settings-look', [
+		$data = [
 			'tab'        => 'look',
 			'notice'     => $failed ? null : settings_look_notice($request),
 			'error'      => $refused?->getMessage(),
@@ -110,7 +119,12 @@ if (!function_exists('settings_look_page'))
 			'colorsError'   => $colorsRefused?->getMessage(),
 			'colorsFaults'  => $colorsRefused?->faults ?? [],
 			'try'           => $o['colors'] === null ? null : settings_look_trying($request, $deps, $o['colors'], $colorsTyped),
-			]));
+			];
+
+		// Last, once everything about the theme in use is read (LOOK Part 6e).
+		$data['elsewhere'] = $deps->look()->drawStandard();
+
+		$response = Response::html($deps->view()->render('admin/settings-look', $data));
 
 		return $failed ? $response->withStatus(422) : $response;
 		}
@@ -170,6 +184,30 @@ if (!function_exists('settings_look_sample'))
 		return Response::html($deps->view()->render('admin/look-sample', [
 			'four' => $own ? null : $code,
 			'dark' => $request->query('look') === 'dark' && $o['colors']['dark'],
+			]))->withHeader('Cache-Control', 'private, no-store');
+		}
+	}
+
+if (!function_exists('settings_look_theme'))
+	{
+	/**
+	 * GET /admin/settings/look/theme/{name}: the same sample in any sound
+	 * theme on this server, in its own colors: the tab's picture of a theme
+	 * that brings none. The site's own pictures are made from it too.
+	 */
+	function settings_look_theme(Request $request, Deps $deps): Response
+		{
+		// Checks the Owner (403) first.
+		$m = $deps->look()->drawTheme((string) $request->route('name', ''));
+
+		if ($m === null)
+			{
+			throw new NotFound();
+			}
+
+		return Response::html($deps->view()->render('admin/look-sample', [
+			'four' => null,
+			'dark' => $request->query('look') === 'dark' && $m->dark,
 			]))->withHeader('Cache-Control', 'private, no-store');
 		}
 	}
@@ -272,6 +310,13 @@ if (!function_exists('settings_look_save'))
 			$removed = $deps->look()->removeColors();
 
 			return Response::redirect('/admin/settings/look?done=' . ($removed ? 'colors-removed' : 'colors-none'));
+			}
+
+		if ($do === 'offer-close')
+			{
+			$deps->look()->closeOffer();
+
+			return Response::redirect('/projects');
 			}
 
 		$name = $request->post('theme');
@@ -427,9 +472,9 @@ if (!function_exists('settings_look_notice'))
 			{
 			'chosen' => 'Theme chosen. Every page of this site now uses it, for everyone.',
 			'same'   => 'That theme was already in use. Nothing changed.',
-			'logo'         => 'Logo saved. It shows in the top bar of every page, and at the top of printed pages.',
-			'logo-smaller' => 'Logo saved, made smaller to fit (at most ' . LogoPicture::MAX_WIDTH . ' by ' . LogoPicture::MAX_HEIGHT . ' pixels). It shows in the top bar of every page, and at the top of printed pages.',
-			'logo-removed' => 'Logo removed. The top bar shows the site\'s name alone.',
+			'logo'         => 'Logo saved. It shows at the top of every page, and of printed pages.',
+			'logo-smaller' => 'Logo saved, made smaller to fit (at most ' . LogoPicture::MAX_WIDTH . ' by ' . LogoPicture::MAX_HEIGHT . ' pixels). It shows at the top of every page, and of printed pages.',
+			'logo-removed' => 'Logo removed. Pages show the site\'s name alone.',
 			'logo-none'    => 'There was no logo to remove. Nothing changed.',
 			'accent'         => 'Accent color saved. Buttons, links and the top bar of every page now use it, for everyone.',
 			'accent-same'    => 'That is already the accent color. Nothing changed.',

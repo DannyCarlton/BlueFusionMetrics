@@ -563,6 +563,7 @@ try
 
 	// The real layout prints the lists in order, and names no theme folder itself.
 	$twrite('core/templates/layout.tpl', (string) file_get_contents($base . '/core/templates/layout.tpl'));
+	$twrite('core/templates/frame-top.tpl', (string) file_get_contents($base . '/core/templates/frame-top.tpl'));   // its bar (LOOK Part 6e)
 	$twrite('core/templates/zqpage.tpl', "@extends('layout')\n@section('scripts')\n<script src=\"/page.js\" defer></script>\n@endsection\n@section('content')\nhi\n@endsection");
 	$le = new Engine(new ThemeResolver($troot, 'zqcolors'), new Compiler(), $troot . '/cache');
 	$le->setFormSecretSource(static fn (): string => 'S', static fn (): ?string => null);
@@ -777,6 +778,7 @@ try
 	$variant('zqlightonly', ':root{--bfm-bar-bg:#0b6e4f}');
 	// The shipped OpenSchoolhouse theme (M3 Part 8a), as installed.
 	$cwrite('themes/openschoolhouse/theme.json', (string) file_get_contents($base . '/themes/openschoolhouse/theme.json'));
+	$cwrite('public/themes/openschoolhouse/picture.webp', (string) file_get_contents($base . '/public/themes/openschoolhouse/picture.webp'));
 	$cwrite('public/themes/openschoolhouse/css/openschoolhouse.css', (string) file_get_contents($base . '/public/themes/openschoolhouse/css/openschoolhouse.css'));
 	$variant('zqstray', $zqCss . "\n.x { color: #fff; }\n");
 	$variant('zqjson', null, ['title' => '']);
@@ -1026,6 +1028,33 @@ try
 			&& ($b['light']['--bfm-menu-bg'] ?? '') === $menuBg && array_keys($b['light']) === array_keys($b['dark']) && $b['dark'] === $b['device']
 			&& $f === [], implode(' | ', array_merge($m['faults'], $f)));
 		}
+
+	// LOOK Part 6e: the Look tab's picture of each theme, the patch behind the logo, a page drawn in another theme.
+	$odd = [];
+	foreach (glob($base . '/themes/*', GLOB_ONLYDIR) ?: [] as $dir)
+		{
+		$name = basename($dir);
+		$pic  = ThemeManifest::load($base, $name, $coreVersion)['manifest']?->picture;
+		$size = $pic === null ? null : @getimagesize($base . '/public/themes/' . $name . '/' . $pic);
+
+		if ($name === 'default' ? $pic !== null : ($size === null || $size === false || $size[0] !== 560 || $size[1] !== 350 || filesize($base . '/public/themes/' . $name . '/' . $pic) > 40960))
+			{
+			$odd[] = $name;
+			}
+		}
+	$check('each of the site\'s own themes brings a picture, 560 by 350, at most 40 KB; not the default, whose theme.json no missing picture may make faulty', $odd === [], implode(', ', $odd));
+	$b = ThemeTokens::blocks((string) file_get_contents($base . '/public/themes/default/css/tokens.css'));
+	$check('the patch behind a logo in "side" is white in Light and in Dark, whatever the header is', ($b['light']['--bfm-logo-bg'] ?? '') === '#ffffff' && ($b['dark']['--bfm-logo-bg'] ?? '') === '#ffffff'
+		&& preg_match('~\.site-logo\s*\{[^}]*background: var\(--bfm-logo-bg\)~', (string) file_get_contents($base . '/public/themes/default/css/arrange-side.css')) === 1);
+	$da = new ThemeAssets($base, 'navy', $coreVersion);
+	$was = [$da->arrangement(), $da->plain()];
+	$da->drawIn('default');
+	$dr = new ThemeResolver($croot ?? $base, 'navy');
+	$dr->useDefault();
+	$check('a page drawn in another theme than the one in use: its sheets, its arrangement, without the site\'s own colors, core\'s templates', $was === ['side', false]
+		&& $da->arrangement() === 'top' && $da->plain() && array_filter($da->lists()['styles'], static fn (string $s): bool => str_contains($s, 'navy')) === [] && $dr->activeTheme() === 'default');
+	$check('a module\'s site page: its first title taken off as plain words; none when it begins with anything else', bfm_split_title("\n<h1 class=\"x\">Marks &amp; <em>hours</em></h1>\n<p>A</p><h1>B</h1>") === ['words' => 'Marks & hours', 'rest' => "\n<p>A</p><h1>B</h1>"]
+		&& bfm_split_title('<p>A</p><h1>B</h1>') === null && bfm_split_title('<h1> </h1>') === null && bfm_split_title(null) === null);
 
 	// Blue Fusion (LOOK Part 6b): colors and shapes, a theme's own settings, and how it starts.
 	$m   = ThemeManifest::load($base, 'blue-fusion', $coreVersion);
